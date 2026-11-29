@@ -106,7 +106,7 @@ Giữ nguyên mô hình dữ liệu dùng chung ở `@esg/shared` để frontend
 - Kiểu nhập: `PRACTICE`, `INCIDENT`, `PRESENCE`, `NUMBER`, `INTEGER`, `TEXT`, `FUEL_TABLE`, `WORKFORCE_TABLE`.
 - Lựa chọn: `yes/partial/no/unknown/na` (dữ liệu: `known/unknown/na`; văn bản: `provided/unknown/na`).
 - Bản nháp định dạng v2; snapshot báo cáo định dạng v1 gồm hồ sơ doanh nghiệp, câu trả lời theo id câu hỏi, kế hoạch hành động, giao diện (theme), `activeGroupId`.
-- `selectSurvey` lọc theo lĩnh vực chính (`MAN/RET/SER/ICT/CON/AGR/EDU/OTH`) và nhóm nhân sự (`lt-10`, `10-49` là cơ bản; `50-199`, `200-499`, `gte-500` là mở rộng). Bộ câu hỏi v0.1 còn có route theo lĩnh vực phụ và năng lực (`sector_any`, `capability_any`), xem QĐ-04.
+- `selectSurvey` lọc theo lĩnh vực chính (`MAN/RET/SER/ICT/CON/AGR/EDU/OTH`) và nhóm nhân sự (`lt-10`, `10-49` là cơ bản; `50-199`, `200-499`, `gte-500` là mở rộng). Bộ câu hỏi v0.1 còn có route theo lĩnh vực phụ và năng lực (`sector_any`, `capability_any`), xem QĐ-04 (làm ở GĐ 8).
 
 ## 7. Bảo mật và quyền riêng tư
 
@@ -121,7 +121,7 @@ Giữ nguyên mô hình dữ liệu dùng chung ở `@esg/shared` để frontend
 Chưa làm ở giai đoạn này. Để sau này thêm không phải sửa lại lõi:
 
 1. Tệp minh chứng đã lưu theo `question_code` + `report_id`, kèm sha256, mime, kích thước.
-2. Quy tắc minh chứng theo câu hỏi nằm trong ngân hàng câu hỏi (cột `evidence_rule` kiểu `jsonb`, nạp từ tab 18/19 của file câu hỏi) và được giữ nguyên khi nhập, dù chưa được dùng.
+2. Quy tắc minh chứng theo câu hỏi nằm trong ngân hàng câu hỏi (cột `evidence_rule` kiểu `jsonb`, nạp từ tab 18/19 của file kỹ thuật) và được giữ theo mã câu khi nhập file Excel đơn giản, dù chưa được dùng.
 3. Tên bảng dự trữ `evidence_reviews` (chưa tạo): kết quả đánh giá, mô hình, phiên bản prompt, độ tin cậy, trạng thái duyệt của người.
 4. `EvidenceModule` phát sự kiện nội bộ `evidence.uploaded`; hiện không có bên nghe. Sau này một worker đăng ký nghe là đủ.
 

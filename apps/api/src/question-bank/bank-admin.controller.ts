@@ -11,6 +11,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UploadedFiles as Uploads,
@@ -33,6 +34,7 @@ import {
   createBankSchema,
   createQuestionSchema,
   deleteQuestionsSchema,
+  exportBankSchema,
   importBankSchema,
   reorderSchema,
   updateBankSchema,
@@ -60,6 +62,11 @@ export class BankAdminController {
   @Header("Cache-Control", "private, no-store")
   list(): Promise<{ banks: BankSummary[] }> {
     return this.banks.list();
+  }
+
+  @Get("template")
+  async template(@Res() response: Response): Promise<void> {
+    sendTableFile(response, await this.banks.templateFile());
   }
 
   @Post()
@@ -129,8 +136,20 @@ export class BankAdminController {
   }
 
   @Get(":id/export")
-  async export(@Param("id") id: string, @Res() response: Response): Promise<void> {
-    sendTableFile(response, await this.banks.exportFile(parseBody(uuidParamSchema, id)));
+  async export(
+    @Param("id") id: string,
+    @Query() query: unknown,
+    @CurrentAdmin() admin: AdminIdentity,
+    @Res() response: Response,
+  ): Promise<void> {
+    sendTableFile(
+      response,
+      await this.banks.exportFile(
+        parseBody(uuidParamSchema, id),
+        parseBody(exportBankSchema, query).format,
+        admin,
+      ),
+    );
   }
 
   @Post(":id/validate")

@@ -18,15 +18,12 @@ import {
   Notice,
 } from "@/features/backoffice/components/states";
 import { useNotify } from "@/features/backoffice/components/toast";
-import {
-  downloadFile,
-  errorMessage,
-  sendJson,
-} from "@/features/backoffice/lib/api";
+import { errorMessage, sendJson } from "@/features/backoffice/lib/api";
 import { formatDateTime } from "@/features/backoffice/lib/dates";
 import { useResource } from "@/features/backoffice/lib/use-resource";
 
 import { BANK_STATUS_TONES } from "../lib/bank";
+import { downloadBank } from "../lib/download";
 import { ImportDialog } from "./import-dialog";
 
 export function BankListPage() {
@@ -61,10 +58,7 @@ export function BankListPage() {
 
   async function download(bank: BankSummary) {
     try {
-      await downloadFile(
-        `/admin/question-banks/${bank.id}/export`,
-        `bo-cau-hoi-${bank.version}.xlsx`,
-      );
+      await downloadBank(bank);
     } catch (caught) {
       notify(errorMessage(caught, "Không xuất được file Excel."), "error");
     }
@@ -114,8 +108,8 @@ export function BankListPage() {
       ) : null}
       {resource.data && banks.length === 0 ? (
         <Notice>
-          Chưa có bộ câu hỏi nào. Tải Google Sheet về dạng Excel (.xlsx) rồi
-          bấm “Nhập từ Excel”.
+          Chưa có bộ câu hỏi nào. Bấm “Nhập từ Excel” để tải file mẫu trống,
+          hoặc chọn file tải về từ Google Sheet đang dùng.
         </Notice>
       ) : null}
       {resource.data && banks.length > 0 ? (
@@ -219,6 +213,8 @@ export function BankListPage() {
       ) : null}
       {importing ? (
         <ImportDialog
+          published={published}
+          draft={draft}
           onClose={() => setImporting(false)}
           onImported={(bankId) => router.push(`/quan-tri/bo-cau-hoi/${bankId}`)}
         />

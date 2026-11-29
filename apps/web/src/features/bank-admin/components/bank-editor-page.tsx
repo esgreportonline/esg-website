@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { Badge } from "@/features/backoffice/components/badge";
 import { ConfirmDialog } from "@/features/backoffice/components/confirm-dialog";
+import { useAdmin } from "@/features/backoffice/components/admin-shell";
 import { PageHeader } from "@/features/backoffice/components/page-header";
 import {
   LoadError,
@@ -23,7 +24,6 @@ import {
 import { useNotify } from "@/features/backoffice/components/toast";
 import {
   ApiError,
-  downloadFile,
   errorMessage,
   getJson,
   sendJson,
@@ -45,8 +45,10 @@ import {
   shorten,
   type QuestionFilters,
 } from "../lib/bank";
+import { downloadBank, downloadTechnicalBank } from "../lib/download";
 import type { QuestionForm } from "../lib/question-form";
 import type { BulkPatch } from "./bulk-bar";
+import { Section } from "./form-controls";
 import { PublishDialog } from "./publish-dialog";
 import { QuestionEditor, type NewQuestionSeed } from "./question-editor";
 import { QuestionList } from "./question-list";
@@ -63,6 +65,7 @@ type DialogName = "publish" | "version" | "remove-bank";
 export function BankEditorPage({ id }: { id: string }) {
   const router = useRouter();
   const notify = useNotify();
+  const admin = useAdmin();
   const query = useQueryState();
   const resource = useResource<BankDetail>(`/admin/question-banks/${id}`);
   const { replace, reload } = resource;
@@ -235,12 +238,9 @@ export function BankEditorPage({ id }: { id: string }) {
     startNew({ template: form, after: question.id }, question.source);
   }
 
-  async function download() {
+  async function download(task: typeof downloadBank) {
     try {
-      await downloadFile(
-        `/admin/question-banks/${id}/export`,
-        `bo-cau-hoi-${bank.version}.xlsx`,
-      );
+      await task(bank);
     } catch (caught) {
       notify(errorMessage(caught, "Không xuất được file Excel."), "error");
     }
@@ -309,7 +309,7 @@ export function BankEditorPage({ id }: { id: string }) {
             <Button
               variant="secondary"
               leadingIcon={<Download aria-hidden className="size-4" />}
-              onClick={() => void download()}
+              onClick={() => void download(downloadBank)}
             >
               Tải Excel
             </Button>
@@ -404,6 +404,23 @@ export function BankEditorPage({ id }: { id: string }) {
           )}
         </div>
       </div>
+      {admin.role === "admin" ? (
+        <Section title="File kỹ thuật" summary="Chỉ quản trị viên">
+          <p className="text-sm text-muted">
+            File kỹ thuật theo định dạng Google Sheet cũ, có thêm tab cấu hình,
+            quy tắc minh chứng và ca kiểm thử AI. Chỉ dùng khi cần sửa những
+            phần đó; sửa xong thì nhập lại bằng “Nhập từ Excel”.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            leadingIcon={<Download aria-hidden className="size-4" />}
+            onClick={() => void download(downloadTechnicalBank)}
+          >
+            Tải file kỹ thuật
+          </Button>
+        </Section>
+      ) : null}
       {dialog === "publish" ? (
         <PublishDialog
           detail={detail}

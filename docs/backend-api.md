@@ -135,11 +135,12 @@ Tiền tố `/admin/question-banks`. Kiểu dữ liệu ở `packages/shared/src
 | --- | --- | --- | --- |
 | `GET /` | - | `{ banks: BankSummary[] }` (kèm số câu theo trạng thái, số báo cáo đang dùng) | - |
 | `POST /` | `{ fromId?, version?, note? }`; không có `fromId` thì nhân bản bản đang xuất bản | `201 BankDetail` | 404/409 `bank_not_found`, 409 `version_taken` |
-| `POST /import` | Multipart `file` (xlsx ≤ 5 MB), `version?`, `note?`, `dryRun?` (`true`/`false`) | `BankImportResult` `{ ok, imported, issues, version, questions, groups, replacesDraft, bankId }`; còn lỗi thì không ghi gì | 400 `invalid_file`, 413 `file_too_large` |
+| `GET /template` | - | File xlsx mẫu trống định dạng đơn giản (`mau-bo-cau-hoi.xlsx`) | - |
+| `POST /import` | Multipart `file` (xlsx ≤ 5 MB, định dạng đơn giản hoặc kỹ thuật), `version?`, `note?`, `dryRun?` (`true`/`false`) | `BankImportResult` `{ ok, imported, format, issues, changes, version, questions, groups, replacesDraft, bankId }`; còn lỗi thì không ghi gì, file không đúng mẫu thì `format: null` | 400 `invalid_file`, 413 `file_too_large` |
 | `GET /:id` | - | `BankDetail` `{ bank, groups, questions, nextCodes }` | 404 `bank_not_found` |
 | `PATCH /:id` | `{ version?, note? }` | `BankDetail` | 409 `bank_locked`, `version_taken` |
 | `DELETE /:id` | - | `204` | 409 `bank_locked` |
-| `GET /:id/export` | - | File xlsx gồm tab 01–10, 12, 18, 19; nhập lại được | - |
+| `GET /:id/export` | `format?` = `simple` (mặc định) hoặc `technical` | File xlsx nhập lại được. `simple`: tab `Hướng dẫn` và 01–10. `technical`: tab 01–10, 12, 18, 19, chỉ `admin` | 400 `invalid_request`, 403 `forbidden`, 404 `bank_not_found` |
 | `POST /:id/validate` | - | `{ ok, issues, changes: { comparedTo, added, removed, changed } }` so với bản đang xuất bản | - |
 | `POST /:id/publish` | - | `BankDetail`; bản đang xuất bản chuyển sang lưu trữ. Dùng được cho bản nháp và bản lưu trữ | 400 `bank_invalid`, 409 `already_published` |
 | `POST /:id/questions` | `source`, `text`, tùy chọn `code`, `afterId` (`null` là đầu tab) và các trường câu hỏi | `201 BankDetail` | 400 `invalid_request`, `invalid_code`, `invalid_position`, `pillar_required`, `invalid_input_type`; 409 `code_taken` |
@@ -149,6 +150,16 @@ Tiền tố `/admin/question-banks`. Kiểu dữ liệu ở `packages/shared/src
 | `PUT /:id/order` | `{ source, ids }`: đủ mọi câu của tab theo thứ tự mới | `BankDetail` | 409 `order_outdated` |
 
 Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 `bank_locked`; nhóm lưu và thứ tự tính lại sau mỗi lần sửa; đổi nội dung hoặc hướng dẫn thì xóa bản dịch riêng trong `question_texts` của câu đó; duyệt câu mà để trống người, ngày duyệt thì tự điền.
+
+#### Định dạng file Excel (GĐ 7.1)
+
+- **Đơn giản:** tab `Hướng dẫn` (ô `B2` ghi phiên bản nguồn), 10 tab `01`–`10`, tab ẩn `Danh mục` chứa danh sách chọn. Cột: Mã câu, Trụ cột (trừ tab Hồ sơ), Chủ đề, Câu hỏi, Hướng dẫn điền, Bằng chứng gợi ý, Gợi ý cải thiện, Loại trả lời, Đơn vị, Bắt buộc, Mức khai báo, Trạng thái duyệt, Góp ý, Người duyệt, Ngày duyệt. Đủ 10 tab và đủ cột mới nhập được; ô chọn nhận cả nhãn tiếng Việt lẫn mã.
+- **Kỹ thuật:** định dạng Google Sheet cũ. Nhận ra khi có tab 12 hoặc cột `Câu hỏi hiển thị`.
+- Nhập file đơn giản thay toàn bộ câu của bản nháp đích. Bản nháp đích khi không gửi `version`: bản nháp trùng phiên bản nguồn của file, rồi bản nháp sửa gần nhất, rồi số phiên bản mới.
+- Mã câu để trống: dùng lại mã của câu cùng tab, cùng nội dung nếu mã đó chưa bị dòng khác dùng (nên nhập lại cùng file không sinh mã mới), nếu không thì cấp số kế tiếp.
+- `route`, `evidence_rule`, `rollout_status`, `report_section`, `source_ref` không có trong file đơn giản, được giữ theo mã câu (ưu tiên bản nháp đích, bản nguồn, bản đang xuất bản, rồi các bản khác). Câu ngành mới nhận `route` theo ngành của tab.
+- File đơn giản chưa có câu nào được duyệt chỉ cảnh báo khi nhập; lúc xuất bản vẫn là lỗi.
+- `changes` so với bản nháp bị thay, nếu không có thì so với bản đang xuất bản; chỉ tính khi `ok`.
 
 ### 6.3 Hệ thống và cài đặt (GĐ 7)
 

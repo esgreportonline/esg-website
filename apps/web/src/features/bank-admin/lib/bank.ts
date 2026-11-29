@@ -30,11 +30,6 @@ export const PILLAR_LABELS = {
   G: "G · Quản trị",
 } as const;
 
-export const SECTOR_FREE_SOURCES: readonly BankSource[] = [
-  "PROFILE",
-  "COMMON",
-];
-
 export function isBankSource(value: string): value is BankSource {
   return (BANK_SOURCES as readonly string[]).includes(value);
 }

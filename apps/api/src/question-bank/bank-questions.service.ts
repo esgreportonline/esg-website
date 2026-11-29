@@ -20,6 +20,7 @@ import type {
   ReorderInput,
   UpdateQuestionInput,
 } from "./bank-admin.schemas.js";
+import { defaultEvidenceCode, today } from "./bank-defaults.js";
 import { codePrefix, planLayout } from "./bank-layout.js";
 import { loadStoredBank, type StoredBank, type StoredQuestion } from "./bank-records.js";
 import { BANK_NOT_FOUND, bankDetail, lockedCodes, nextCodes } from "./bank-view.js";
@@ -40,17 +41,6 @@ interface Placement {
 }
 
 const QUESTION_NOT_FOUND = "Không tìm thấy câu hỏi trong phiên bản này.";
-
-const DEFAULT_EVIDENCE_CODES: Readonly<Record<string, string>> = {
-  PRACTICE: "EV-PRACTICE",
-  INCIDENT: "EV-INCIDENT",
-  NUMBER: "EV-DATA",
-  INTEGER: "EV-DATA",
-};
-
-function today(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-}
 
 function orNull(value: string | undefined): string | null {
   return value === undefined || value === "" ? null : value;
@@ -173,9 +163,7 @@ export class BankQuestionsService {
       const place = placements.get("new") as Placement;
       const reviewStatus = input.reviewStatus ?? "pending";
       const approved = reviewStatus === "approved";
-      const evidence = input.evidenceRule ?? {
-        code: (DEFAULT_EVIDENCE_CODES[inputType] ?? "EV-OPTIONAL") as BankEvidenceRule["code"],
-      };
+      const evidence = input.evidenceRule ?? { code: defaultEvidenceCode(inputType) };
 
       await tx.insert(questions).values({
         bankId,

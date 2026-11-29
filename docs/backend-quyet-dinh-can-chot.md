@@ -40,6 +40,15 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 | Trang mẫu carbon | Đưa sau đăng nhập |
 | Giao diện (QĐ-19) | Ưu tiên dễ dùng |
 
+## Quyết định đã chốt khi làm GĐ 7.1 (28/11/2026)
+
+| Việc | Chốt |
+| --- | --- |
+| Tab 18, 19 (quy tắc minh chứng, ca kiểm thử AI) | Ẩn khỏi trang quản trị, giữ dữ liệu, chỉ sửa qua file kỹ thuật (thay cho dòng "Quản trị bộ câu hỏi" ở trên đối với hai tab này) |
+| QĐ-04 (lĩnh vực phụ, hoạt động đặc thù) | Đã chốt từ trước nhưng chưa làm; làm ở GĐ 8. Một số doanh nghiệp sẽ thấy nhiều câu hơn |
+| Chữ giao diện cố định (nút, nhãn, tiêu đề) | Giữ trong mã nguồn, tính sau |
+| Tên tab `12 Logic cho Bình` | Không đổi trên Google Sheet đang chạy; người quản trị dùng file mẫu mới không có tab này |
+
 ## Cách trả lời
 
 Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 đổi thành ... ". Mục nào bạn chưa trả lời, tôi sẽ giữ theo cột "Đề xuất" khi đến giai đoạn liên quan và nhắc lại trước khi làm.

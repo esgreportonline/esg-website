@@ -1,6 +1,6 @@
 # Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
 
-Áp dụng từ giai đoạn 7 (28/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+Áp dụng từ giai đoạn 7.1 (28/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
 
 > **Quan trọng, cho tới khi xong giai đoạn 8:** website công khai (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ) vẫn đọc và ghi Google Sheet/Apps Script. Những gì sửa ở trang quản trị v2 **chưa hiện** trên website công khai. Nội dung thật vẫn sửa theo cách cũ (xem `huong-dan-quan-tri-bo-cau-hoi.md`).
 
@@ -49,6 +49,7 @@ Tối đa 8 số liệu, đổi thứ tự bằng nút lên, xuống. Xóa hết
 - Sửa một đoạn: bản sửa tay luôn được ưu tiên; bỏ bản sửa tay thì quay lại bản máy dịch.
 - **Dịch phần còn thiếu**, **Thử lại đoạn bị lỗi**, **Dọn bản dịch không còn dùng**.
 - Máy dịch cần `GEMINI_API_KEY` trong `apps/api/.env`. Không có khóa vẫn sửa tay được.
+- Bản dịch của nội dung quản trị lưu trong cơ sở dữ liệu. Chữ cố định của giao diện (nút, nhãn, tiêu đề) lưu trong mã nguồn, chưa sửa được ở đây.
 
 ## 4. Bộ câu hỏi
 
@@ -57,15 +58,21 @@ Tối đa 8 số liệu, đổi thứ tự bằng nút lên, xuống. Xóa hết
 - Bộ câu hỏi có phiên bản: **Bản nháp** (sửa được), **Đang xuất bản** (chỉ xem, khảo sát đang dùng), **Đã lưu trữ** (chỉ xem).
 - Mỗi lần chỉ một bản đang xuất bản. Báo cáo đã tạo giữ phiên bản đã dùng.
 - Mọi chỉnh sửa làm trên bản nháp, khảo sát chỉ đổi khi bấm **Xuất bản**.
+- Có hai cách sửa, dùng cách nào cũng được: sửa trực tiếp trên trang (4.3), hoặc tải file Excel về sửa rồi nhập lại (4.5).
 
 ### 4.2 Lần đầu
 
-Nếu danh sách phiên bản còn trống: trong Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**, rồi bấm **Nhập từ Excel** → **Kiểm tra file** → **Nhập thành bản nháp** → mở bản nháp → **Kiểm tra & xuất bản**.
+Nếu danh sách phiên bản còn trống, bấm **Nhập từ Excel** rồi chọn một trong hai cách:
 
-### 4.3 Sửa câu hỏi
+- **Đã có bộ câu hỏi trên Google Sheet:** trong Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**, chọn file đó, bấm **Kiểm tra file** → **Nhập thành bản nháp**.
+- **Soạn từ đầu:** bấm **Tải file mẫu trống**, điền theo tab **Hướng dẫn** trong file, rồi nhập lại.
+
+Sau đó mở bản nháp → **Kiểm tra & xuất bản**.
+
+### 4.3 Sửa câu hỏi trên trang
 
 1. Bấm **Sửa bộ câu hỏi**. Hệ thống mở bản nháp đang có, hoặc tạo bản nháp mới từ bản đang xem.
-2. Chọn tab (Hồ sơ, Chung, 8 ngành). Có ô tìm và bộ lọc duyệt, mức khai báo, triển khai.
+2. Chọn tab (Hồ sơ, Chung, 8 ngành). Có ô tìm, bộ lọc duyệt và mức khai báo; bộ lọc triển khai nằm trong **Lọc nâng cao**.
 3. Bấm vào câu cần sửa, sửa ở khung bên phải, bấm **Lưu câu hỏi** hoặc Ctrl+S.
 
 | Muốn làm | Cách làm |
@@ -77,9 +84,7 @@ Nếu danh sách phiên bản còn trống: trong Google Sheet chọn **Tệp �
 | Loại bỏ nhưng còn lưu | Trạng thái `Loại bỏ` |
 | Xóa hẳn | **Xóa câu**, hoặc tích nhiều câu rồi xóa |
 | Duyệt hàng loạt | Tích các câu → đổi trạng thái duyệt, mức khai báo, bắt buộc, triển khai → **Áp dụng** |
-| Chỉ hỏi doanh nghiệp có hoạt động đặc thù | Mục **Cách trả lời & hiển thị**, chọn hoạt động |
-| Quy tắc minh chứng (tab 18) | Mục **Quy tắc minh chứng** |
-| Ca kiểm thử AI (tab 19) | Mục **Ca kiểm thử AI** |
+| Ghi tình trạng triển khai, nguồn tham chiếu | Mục **Nâng cao** (chỉ để theo dõi công việc, không đổi khảo sát) |
 
 Khi duyệt một câu mà để trống người duyệt và ngày duyệt, hệ thống tự điền tên bạn và ngày hôm nay.
 
@@ -97,16 +102,69 @@ Các quy tắc tự động:
 
 Muốn quay lại bản cũ: mở bản **Đã lưu trữ** → **Xuất bản lại**.
 
-### 4.5 Excel
+### 4.5 Sửa bằng Excel
 
-- **Tải Excel** ở bất kỳ phiên bản nào: file có tab 01–10, 12, 18, 19.
-- Sửa trong Excel rồi **Nhập từ Excel**: nhập thành bản nháp. Trùng số phiên bản với bản nháp thì ghi đè bản nháp đó; trùng với bản đã xuất bản hoặc lưu trữ thì phải đặt số khác.
+#### Lấy file
+
+| Nút | Ở đâu | File nhận được |
+| --- | --- | --- |
+| **Tải Excel** | Mỗi phiên bản trong danh sách và trong trang sửa | Toàn bộ câu hỏi của phiên bản đó |
+| **Tải bản nháp đang sửa**, **Tải bộ câu hỏi đang dùng** | Hộp **Nhập từ Excel** | Như trên |
+| **Tải file mẫu trống** | Hộp **Nhập từ Excel** | File đúng mẫu, chưa có câu nào |
+
+File gồm tab **Hướng dẫn** và 10 tab câu hỏi từ `01 Hồ sơ` đến `10 Khác`. Ô có danh sách chọn thì chọn trong danh sách.
+
+| Cột | Ghi chú |
+| --- | --- |
+| Mã câu | Câu mới thì để trống, hệ thống tự cấp |
+| Trụ cột | Bắt buộc. Tab Hồ sơ không có cột này |
+| Câu hỏi | Bắt buộc |
+| Loại trả lời | Để trống: tab Hồ sơ là Văn bản, tab khác là Thực hành |
+| Bắt buộc, Mức khai báo, Trạng thái duyệt | Để trống: Có, Cơ bản, Chờ duyệt |
+| Chủ đề, Hướng dẫn điền, Bằng chứng gợi ý, Gợi ý cải thiện, Đơn vị, Góp ý | Được để trống |
+| Người duyệt, Ngày duyệt | Câu mới được duyệt mà để trống thì tự điền người nhập và ngày nhập |
+
+#### Cách sửa
+
+| Muốn làm | Trong file |
+| --- | --- |
+| Sửa câu | Sửa ngay trên dòng, giữ nguyên Mã câu |
+| Thêm câu | Viết một dòng mới ở đúng tab, để trống Mã câu |
+| Xóa câu | Xóa cả dòng |
+| Ẩn tạm | Đổi Trạng thái duyệt |
+| Đổi thứ tự | Di chuyển cả dòng |
+
+Không đổi tên tab, không đổi tên hoặc xóa cột.
+
+#### Nhập lại
+
+1. **Nhập từ Excel** → chọn file → **Kiểm tra file**. Lỗi được chỉ rõ tab và số dòng.
+2. Đọc số câu **Thêm mới**, **Có sửa**, **Đã bỏ**.
+3. Bấm **Nhập thành bản nháp** (hoặc **Thay bản nháp** nếu đã có bản nháp).
+4. Mở bản nháp → **Kiểm tra & xuất bản**.
+
+Lưu ý:
+
+- File nhập lên **thay toàn bộ** bộ câu hỏi của bản nháp. Câu không còn trong file sẽ bị bỏ. Nếu sau khi tải file bạn lại sửa trên trang, những sửa đổi đó cũng bị file ghi đè.
+- Sau khi nhập, muốn sửa tiếp bằng Excel thì tải file mới về để có mã của các câu vừa thêm.
+- Dữ liệu không có trong file (tình trạng triển khai, nguồn tham chiếu, cấu hình kỹ thuật) được giữ theo mã câu.
+- Để trống **Số phiên bản** (mục Tùy chọn) thì hệ thống ghi vào bản nháp đang có, hoặc tạo số phiên bản mới. Số đã xuất bản hoặc lưu trữ không ghi đè được.
+- File tải từ Google Sheet cũ vẫn nhập được. Riêng với file này, nếu không nhập số phiên bản thì hệ thống lấy số ghi trong file.
+
+#### File kỹ thuật (chỉ quản trị viên)
+
+Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải file kỹ thuật**. File theo định dạng Google Sheet cũ, có tab 01–10, `12 Logic cho Bình`, `18 Quy tắc minh chứng`, `19 Ca mẫu kiểm thử AI`. Chỉ dùng khi lập trình viên cần sửa ba tab cuối; sửa xong nhập lại bằng **Nhập từ Excel**.
+
+- Tab 12: cấu hình của từng câu (định tuyến theo ngành, loại dữ liệu, trạng thái triển khai).
+- Tab 18 và 19: dữ liệu chuẩn bị cho tính năng AI đánh giá minh chứng, chưa làm. Hiện khảo sát và báo cáo không dùng.
 
 ### 4.6 Khác với Google Sheet
 
 | Việc | Trang quản trị |
 | --- | --- |
-| Các tab 00, 11, 13, 14, 15, 16, 17 | Không lưu và không sửa được ở đây (website không đọc các tab này). Giữ file Sheet gốc để tra cứu; file **Tải Excel** không có các tab này |
+| Tab 18, 19 | Dữ liệu được giữ nhưng không sửa trên trang; chỉ sửa qua file kỹ thuật |
+| Các tab 00, 11, 13, 14, 15, 16, 17 | Không lưu và không sửa được ở đây (website không đọc các tab này). Giữ file Sheet gốc để tra cứu; các file tải về không có các tab này |
+| Câu hỏi thêm theo lĩnh vực phụ, hoạt động đặc thù | Chưa áp dụng, làm ở giai đoạn 8. Cấu hình theo mã câu được giữ nguyên |
 | Lịch sử sửa từng ô, hoàn tác như Sheet | Không có. Có phiên bản: xóa bản nháp để bỏ mọi sửa đổi, hoặc xuất bản lại bản cũ |
 | Nhiều người sửa cùng lúc | Được, nhưng hai người cùng sửa một ô thì người lưu sau thắng |
 | Thêm lĩnh vực (ngành) mới | Cần lập trình viên, như trước |

@@ -14,7 +14,8 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 5 | Quản trị: tài khoản, CRM, phản hồi (xong 26/11/2026) | `admin-auth` có vai trò, `inquiries`, ghi chú, xuất file, `feedback` + job mời 5 ngày, `audit_logs` | `/admin/*` (CRM), `/inquiries`, `/feedback/*` | Phân quyền theo vai trò, xuất file đúng nội dung, ghi nhật ký |
 | 6 | Nội dung (xong 26/11/2026) | `posts`, ảnh, `post_likes`, `site_stats`, `translation` (Gemini) | `/posts`, `/stats`, `/translations`, `/admin/*` (nội dung) | Chống trùng lượt thích, ưu tiên bản dịch chỉnh tay, dọn ảnh |
 | 7 | Giao diện trang quản trị (xong 28/11/2026) | Làm lại giao diện admin: câu hỏi, CRM, bài viết, bản dịch, tài khoản, trạng thái hệ thống; API quản trị bộ câu hỏi, cài đặt và hệ thống | `apps/web` (admin), `/admin/*` (câu hỏi, hệ thống) | Kiểm thử luồng chính theo vai trò |
-| 8 | Chuyển frontend sang API v2 | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; giữ nguyên trải nghiệm điền/xuất | `apps/web` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa |
+| 7.1 | Bộ câu hỏi dễ dùng hơn (xong 28/11/2026) | File Excel mẫu tiếng Việt, nhập hai định dạng, ẩn phần kỹ thuật khỏi người quản trị | `apps/api`, `apps/web` (admin) | Tải mẫu, sửa, nhập lại; dữ liệu ẩn không mất |
+| 8 | Chuyển frontend sang API v2 | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
 | 9 | Chuyển dữ liệu | `tools/migrate-from-sheet`, chạy khô và chạy thật trên bản thử, đối chiếu số liệu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
 | 10 | Hạ tầng và cutover | VPS, Docker Compose, Caddy, sao lưu và diễn tập khôi phục, CI/CD, DNS, gửi email thật, chuyển | Hệ thống production | Danh sách ở `backend-deployment.md`, mục 6 |
 
@@ -111,7 +112,19 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **Giai đo�
 - **Website công khai chưa chuyển:** cho tới GĐ 8, bài viết, số liệu, bản dịch, bộ câu hỏi và form công khai vẫn đọc, ghi Google Sheet/Apps Script, nên thay đổi ở trang quản trị mới chưa hiện ra ngoài. Không triển khai bản này lên website đang chạy. Nút dịch sẵn nội dung Sheet cũ không còn; route `/api/cron/translations` vẫn chạy.
 - Kiểm thử: 129 đơn vị, 201 tích hợp trong `apps/api`; 64 kiểm thử của `apps/web`; chạy thử 42 kịch bản trên trình duyệt (chưa gọi Gemini thật).
 
-**Giai đoạn kế tiếp (GĐ 8):** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, bỏ các route gọi Apps Script.
+### 1.8 Kết quả giai đoạn 7.1 (28/11/2026)
+
+- Quyết định đã chốt (28/11/2026): ẩn tab 18, 19 khỏi trang quản trị, giữ dữ liệu, sửa qua file kỹ thuật; định tuyến theo lĩnh vực phụ và hoạt động đặc thù làm ở GĐ 8; chữ giao diện cố định giữ trong mã nguồn.
+- File Excel định dạng đơn giản: tab `Hướng dẫn`, 10 tab câu hỏi, tên cột tiếng Việt, danh sách chọn. Nút **Tải file mẫu trống** và tải bộ câu hỏi đang có.
+- Nhập nhận cả định dạng mới và định dạng Google Sheet cũ; bước kiểm tra hiện số câu thêm mới, có sửa, đã bỏ. Dữ liệu không có trong file mới được giữ theo mã câu (chi tiết ở `backend-api.md`, mục 6.2).
+- Trang quản trị bỏ **Quy tắc minh chứng**, **Ca kiểm thử AI**, **Chỉ hỏi doanh nghiệp có hoạt động đặc thù** (chưa có tác dụng vì QĐ-04 chưa làm), **Phần trong báo cáo** (không có tác dụng) và cảnh báo xuất bản về tab 18. **Triển khai**, **Nguồn tham chiếu** chuyển vào **Nâng cao**. Quản trị viên có nút **Tải file kỹ thuật**.
+- Sửa lỗi có từ GĐ 7: file Excel tải về có vùng danh sách chọn chồng nhau, Excel có thể báo file hỏng.
+- Tab `12 Logic cho Bình` giữ nguyên tên vì website đang chạy đọc theo tên này.
+- Không có biến môi trường mới, không có migration mới.
+- Kiểm thử: 138 đơn vị, 206 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử 12 kịch bản trên trình duyệt.
+- Chưa kiểm tra file bằng Microsoft Excel thật (đã mở bằng LibreOffice và đọc bằng thư viện).
+
+**Giai đoạn kế tiếp (GĐ 8):** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, thêm định tuyến câu hỏi theo lĩnh vực phụ và hoạt động đặc thù (ROUTE-01: luôn hỏi hồ sơ và câu chung; thêm nhóm ngành nếu lĩnh vực chính, lĩnh vực phụ hoặc mã hoạt động khớp; doanh nghiệp có thể thấy nhiều câu hơn trước), bỏ các route gọi Apps Script.
 
 ## 2. Nguyên tắc kiểm thử
 
@@ -129,7 +142,7 @@ Trạng thái: **chưa làm**. Hiện chỉ lưu tệp minh chứng của ngư�
 Dữ liệu sẵn có để mở rộng:
 
 - Tệp minh chứng gắn `report_id` + `question_code`, kèm `sha256`, `mime`, `size`.
-- Quy tắc minh chứng theo từng câu (tab 18) và ca kiểm thử AI (tab 19) của bộ câu hỏi đã nhập vào `questions.evidence_rule`, chưa được dùng.
+- Quy tắc minh chứng theo từng câu (tab 18) và ca kiểm thử AI (tab 19) của bộ câu hỏi đã nhập vào `questions.evidence_rule`, chưa được dùng. Từ GĐ 7.1 chỉ sửa qua file kỹ thuật; khi làm tính năng này cần quyết định có đưa lại lên trang quản trị không.
 - Sự kiện nội bộ `evidence.uploaded`, chưa có bên nghe.
 
 Khi làm sẽ gồm:

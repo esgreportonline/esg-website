@@ -46,7 +46,7 @@ function cellText(value: ExcelJS.CellValue): string {
 function readTable(sheet: ExcelJS.Worksheet, firstHeader: string): SheetTable | null {
   let headerRowNumber = 0;
   for (let index = 1; index <= Math.min(sheet.rowCount, HEADER_SEARCH_LIMIT); index += 1) {
-    if (cellText(sheet.getRow(index).getCell(1).value) === firstHeader) {
+    if (cellText(sheet.getRow(index).getCell(1).value).normalize("NFC") === firstHeader) {
       headerRowNumber = index;
       break;
     }
@@ -58,7 +58,7 @@ function readTable(sheet: ExcelJS.Worksheet, firstHeader: string): SheetTable | 
   const headerRow = sheet.getRow(headerRowNumber);
   const headers: string[] = [];
   for (let column = 1; column <= sheet.columnCount; column += 1) {
-    headers.push(cellText(headerRow.getCell(column).value));
+    headers.push(cellText(headerRow.getCell(column).value).normalize("NFC"));
   }
 
   const rows: SheetRow[] = [];
@@ -70,7 +70,7 @@ function readTable(sheet: ExcelJS.Worksheet, firstHeader: string): SheetTable | 
       if (header === "") {
         return;
       }
-      const text = cellText(row.getCell(offset + 1).value);
+      const text = cellText(row.getCell(offset + 1).value).normalize("NFC");
       if (text !== "") {
         hasValue = true;
       }

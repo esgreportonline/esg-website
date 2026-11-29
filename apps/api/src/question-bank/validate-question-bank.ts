@@ -14,7 +14,10 @@ export class QuestionBankValidationError extends Error {
   }
 }
 
-export function validateQuestionBank(bank: ParsedBank): ImportIssue[] {
+export function validateQuestionBank(
+  bank: ParsedBank,
+  options: { readonly requireApproved?: boolean } = {},
+): ImportIssue[] {
   const issues: ImportIssue[] = [...bank.issues];
   const add = (
     severity: ImportIssue["severity"],
@@ -60,7 +63,12 @@ export function validateQuestionBank(bank: ParsedBank): ImportIssue[] {
 
   const approved = bank.questions.filter((question) => question.reviewStatus === "approved");
   if (approved.length === 0) {
-    add("error", "", null, "Không có câu nào ở trạng thái Đã duyệt.");
+    add(
+      options.requireApproved === false ? "warning" : "error",
+      "",
+      null,
+      "Không có câu nào ở trạng thái Đã duyệt.",
+    );
   }
   for (const question of bank.questions) {
     if (question.reviewStatus !== "approved") {
@@ -70,9 +78,6 @@ export function validateQuestionBank(bank: ParsedBank): ImportIssue[] {
         question.code,
         `Câu đang ở trạng thái "${BANK_REVIEW_LABELS[question.reviewStatus]}", sẽ không hiển thị khi xuất bản.`,
       );
-    }
-    if (question.evidenceRule !== null && !("accepted" in question.evidenceRule)) {
-      add("warning", question.tabName, question.code, "Chưa điền quy tắc minh chứng chi tiết (tab 18 trong file Excel).");
     }
   }
   return issues;

@@ -3,10 +3,8 @@
 import {
   BANK_INPUT_TYPE_LABELS,
   BANK_PROFILE_INPUT_TYPES,
-  BANK_REPORT_SECTIONS,
   BANK_REVIEW_LABELS,
   BANK_ROLLOUT_LABELS,
-  CAPABILITY_OPTIONS,
   INPUT_TYPES,
   type BankSource,
 } from "@esg/shared";
@@ -14,7 +12,7 @@ import {
 import { Switch } from "@/components/ui";
 import { toOptions } from "@/features/backoffice/lib/labels";
 
-import { PILLAR_LABELS, SECTOR_FREE_SOURCES, TIER_LABELS } from "../lib/bank";
+import { PILLAR_LABELS, TIER_LABELS } from "../lib/bank";
 import { defaultEvidenceCode, type QuestionForm } from "../lib/question-form";
 import {
   AreaField,
@@ -106,16 +104,6 @@ export function AnswerSection({
   const inputTypes: readonly string[] = isProfile
     ? [...INPUT_TYPES, ...BANK_PROFILE_INPUT_TYPES]
     : INPUT_TYPES;
-  const known: readonly string[] = CAPABILITY_OPTIONS.map(
-    (option) => option.value,
-  );
-  const capabilities = [
-    ...CAPABILITY_OPTIONS,
-    ...form.capabilities
-      .filter((value) => !known.includes(value))
-      .map((value) => ({ value, label: value })),
-  ];
-
   function changeInputType(inputType: string) {
     const follows =
       form.evidence.code === "" ||
@@ -174,22 +162,6 @@ export function AnswerSection({
             })
           }
         />
-        <ChoiceField
-          label="Phần trong báo cáo"
-          value={form.reportSection}
-          emptyLabel="Chưa chọn"
-          options={BANK_REPORT_SECTIONS.map((value) => ({
-            value,
-            label: value === "INTERNAL" ? "Chỉ dùng nội bộ" : value,
-          }))}
-          onChange={(reportSection) => onChange({ reportSection })}
-        />
-        <TextField
-          label="Nguồn tham chiếu"
-          value={form.sourceRef}
-          maxLength={100}
-          onChange={(sourceRef) => onChange({ sourceRef })}
-        />
       </div>
       <Switch
         id="question-required"
@@ -197,40 +169,6 @@ export function AnswerSection({
         checked={form.required}
         onChange={(required) => onChange({ required })}
       />
-      {SECTOR_FREE_SOURCES.includes(source) ? null : (
-        <fieldset className="space-y-2">
-          <legend className="text-[0.8125rem] font-medium">
-            Chỉ hỏi khi doanh nghiệp có hoạt động
-          </legend>
-          <p className="text-xs text-subtle">
-            Không chọn gì nghĩa là hỏi mọi doanh nghiệp thuộc ngành này.
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {capabilities.map((option) => (
-              <label
-                key={option.value}
-                className="inline-flex items-center gap-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary-700"
-                  checked={form.capabilities.includes(option.value)}
-                  onChange={(event) =>
-                    onChange({
-                      capabilities: event.target.checked
-                        ? [...form.capabilities, option.value]
-                        : form.capabilities.filter(
-                            (value) => value !== option.value,
-                          ),
-                    })
-                  }
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
     </Section>
   );
 }
@@ -254,17 +192,6 @@ export function ReviewSection({ form, onChange }: SectionProps) {
             })
           }
         />
-        <ChoiceField
-          label="Tình trạng triển khai"
-          value={form.rolloutStatus}
-          options={toOptions(BANK_ROLLOUT_LABELS)}
-          hint="Chỉ để theo dõi công việc."
-          onChange={(value) =>
-            onChange({
-              rolloutStatus: value as QuestionForm["rolloutStatus"],
-            })
-          }
-        />
         <TextField
           label="Người duyệt"
           value={form.reviewedBy}
@@ -285,6 +212,31 @@ export function ReviewSection({ form, onChange }: SectionProps) {
         value={form.reviewNote}
         onChange={(reviewNote) => onChange({ reviewNote })}
       />
+    </Section>
+  );
+}
+
+export function AdvancedSection({ form, onChange }: SectionProps) {
+  return (
+    <Section title="Nâng cao" summary="Chỉ để theo dõi công việc">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ChoiceField
+          label="Tình trạng triển khai"
+          value={form.rolloutStatus}
+          options={toOptions(BANK_ROLLOUT_LABELS)}
+          onChange={(value) =>
+            onChange({
+              rolloutStatus: value as QuestionForm["rolloutStatus"],
+            })
+          }
+        />
+        <TextField
+          label="Nguồn tham chiếu"
+          value={form.sourceRef}
+          maxLength={100}
+          onChange={(sourceRef) => onChange({ sourceRef })}
+        />
+      </div>
     </Section>
   );
 }

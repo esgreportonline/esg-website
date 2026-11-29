@@ -21,9 +21,9 @@ import {
   toForm,
   type QuestionForm,
 } from "../lib/question-form";
-import { EvidenceSection, TestCaseSection } from "./evidence-fields";
 import { ChoiceField } from "./form-controls";
 import {
+  AdvancedSection,
   AnswerSection,
   ContentSection,
   ReviewSection,
@@ -283,15 +283,7 @@ export function QuestionEditor({
           source={source}
         />
         <ReviewSection form={form} onChange={change} />
-        <EvidenceSection
-          evidence={form.evidence}
-          onChange={(evidence) => change({ evidence })}
-        />
-        <TestCaseSection
-          evidence={form.evidence}
-          readOnly={readOnly}
-          onChange={(evidence) => change({ evidence })}
-        />
+        <AdvancedSection form={form} onChange={change} />
       </fieldset>
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-card border border-border bg-surface p-3 shadow-lg">

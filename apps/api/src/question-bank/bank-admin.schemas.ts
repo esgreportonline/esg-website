@@ -2,6 +2,7 @@ import {
   BANK_AI_CASE_FIELDS,
   BANK_EVIDENCE_CODES,
   BANK_EVIDENCE_FIELDS,
+  BANK_FILE_FORMATS,
   BANK_PROFILE_INPUT_TYPES,
   INPUT_TYPES,
 } from "@esg/shared/node";
@@ -116,6 +117,10 @@ export const updateBankSchema = z
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0);
+
+export const exportBankSchema = z.object({
+  format: z.enum(BANK_FILE_FORMATS).default("simple"),
+});
 
 export const importBankSchema = z.object({
   version: z

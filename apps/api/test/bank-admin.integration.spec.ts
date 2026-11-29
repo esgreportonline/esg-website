@@ -94,6 +94,27 @@ function sheetOf(workbook: ExcelJS.Workbook, name: string): ExcelJS.Worksheet {
   return sheet;
 }
 
+async function opened(buffer: Buffer): Promise<ExcelJS.Workbook> {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+  return workbook;
+}
+
+async function saved(workbook: ExcelJS.Workbook): Promise<Buffer> {
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+function write(sheet: ExcelJS.Worksheet, row: number, values: Record<string, string>): void {
+  for (const [header, value] of Object.entries(values)) {
+    let column = 1;
+    while (column <= sheet.columnCount && sheet.getCell(1, column).value !== header) {
+      column += 1;
+    }
+    expect(sheet.getCell(1, column).value).toBe(header);
+    sheet.getCell(row, column).value = value;
+  }
+}
+
 function importFile(buffer: Buffer, fields: Record<string, string> = {}) {
   let call = http().post(`${BASE}/import`).set("Cookie", cookie);
   for (const [key, value] of Object.entries(fields)) {
@@ -468,5 +489,112 @@ describe("nhập và xuất Excel", () => {
       reviewedBy: "Nhân",
       reviewedOn: "2026-11-05",
     });
+  });
+});
+
+describe("file Excel mẫu đơn giản", () => {
+  const sheetNames = async (path: string) =>
+    (await opened(await binary(path))).worksheets.map((sheet) => sheet.name);
+
+  it("tải được mẫu trống, điền rồi nhập vào hệ thống chưa có bộ câu hỏi nào", async () => {
+    const workbook = await opened(await binary("/template"));
+    write(sheetOf(workbook, "02 Chung"), 2, {
+      "Trụ cột": "E · Môi trường",
+      "Chủ đề": "Nước",
+      "Câu hỏi": "Doanh nghiệp có theo dõi lượng nước không?",
+    });
+    const result = (await importFile(await saved(workbook)).expect(200)).body as BankImportResult;
+
+    expect(result).toMatchObject({
+      ok: true,
+      imported: true,
+      format: "simple",
+      version: "0.1",
+      questions: 1,
+      changes: { comparedTo: null },
+    });
+    const check = await post(`/${result.bankId}/validate`).expect(200);
+    expect(check.body.ok).toBe(false);
+  });
+
+  it("mặc định tải file đơn giản; file kỹ thuật chỉ dành cho quản trị viên", async () => {
+    const bankId = await published();
+    await expect(sheetNames(`/${bankId}/export`)).resolves.not.toContain("12 Logic cho Bình");
+    await get(`/${bankId}/export?format=technical`).expect(403);
+    await get(`/${bankId}/export?format=khac`).expect(400);
+
+    cookie = await adminSession(testApp.app, database.pool, "admin");
+    await expect(sheetNames(`/${bankId}/export?format=technical`)).resolves.toEqual(
+      expect.arrayContaining(["12 Logic cho Bình", "18 Quy tắc minh chứng", "19 Ca mẫu kiểm thử AI"]),
+    );
+  });
+
+  it("sửa file đang dùng: báo số câu thêm, sửa, bỏ rồi tạo bản nháp giữ dữ liệu ẩn", async () => {
+    const bankId = await published();
+    const before = (await get(`/${bankId}`).expect(200)).body as BankDetail;
+    const workbook = await opened(await binary(`/${bankId}/export`));
+    const common = sheetOf(workbook, "02 Chung");
+    write(common, 2, { "Câu hỏi": "Nội dung mới của C-001" });
+    common.spliceRows(4, 1);
+    write(common, common.rowCount + 1, { "Trụ cột": "G · Quản trị", "Câu hỏi": "Câu thêm từ Excel" });
+    const file = await saved(workbook);
+
+    const dry = (await importFile(file, { dryRun: "true" }).expect(200)).body as BankImportResult;
+    expect(dry).toMatchObject({
+      ok: true,
+      imported: false,
+      version: "0.2",
+      replacesDraft: false,
+      changes: { comparedTo: "0.1", added: ["C-061"], changed: ["C-001"], removed: ["C-003"] },
+    });
+    expect((await get("").expect(200)).body.banks).toHaveLength(1);
+
+    const result = (await importFile(file).expect(200)).body as BankImportResult;
+    const after = (await get(`/${result.bankId}`).expect(200)).body as BankDetail;
+    for (const code of ["C-002", "MAN-001"]) {
+      expect({ ...find(after, code), id: "" }).toEqual({ ...find(before, code), id: "" });
+    }
+    expect(find(after, "C-001").evidenceRule).toEqual(find(before, "C-001").evidenceRule);
+    expectValidGroups(after);
+  });
+
+  it("nhập đè bản nháp: so với bản nháp, giữ ghi chú và dữ liệu kỹ thuật của bản nháp", async () => {
+    const detail = await draft();
+    const bankId = detail.bank.id;
+    const old = await binary(`/${(await get("").expect(200)).body.banks.find((bank: { status: string }) => bank.status === "published").id}/export`);
+    await patch(`/${bankId}`, { note: "Đợt tháng 12" }).expect(200);
+    await patch(`/${bankId}/questions/${find(detail, "C-001").id}`, {
+      sourceRef: "SRC-77",
+      rolloutStatus: "testing",
+      evidenceRule: { code: "EV-PRACTICE", accepted: "Quy tắc sửa ở bản nháp" },
+    }).expect(200);
+
+    const result = (await importFile(old).expect(200)).body as BankImportResult;
+    expect(result).toMatchObject({
+      ok: true,
+      imported: true,
+      bankId,
+      version: "0.2",
+      replacesDraft: true,
+      changes: { comparedTo: "0.2", added: [], removed: [], changed: [] },
+    });
+    const after = (await get(`/${bankId}`).expect(200)).body as BankDetail;
+    expect(after.bank.note).toBe("Đợt tháng 12");
+    expect(find(after, "C-001")).toMatchObject({
+      sourceRef: "SRC-77",
+      rolloutStatus: "testing",
+      evidenceRule: { accepted: "Quy tắc sửa ở bản nháp" },
+    });
+    expect((await get("").expect(200)).body.banks).toHaveLength(2);
+  });
+
+  it("từ chối file Excel không đúng mẫu bằng một thông báo dễ hiểu", async () => {
+    const workbook = new ExcelJS.Workbook();
+    workbook.addWorksheet("Sheet1").addRow(["Câu hỏi của tôi"]);
+    const response = await importFile(await saved(workbook)).expect(200);
+
+    expect(response.body).toMatchObject({ ok: false, imported: false, format: null });
+    expect(response.body.issues).toHaveLength(1);
+    expect(response.body.issues[0].message).toContain("Tải file mẫu trống");
   });
 });

@@ -28,6 +28,11 @@ const COMPARED_FIELDS = [
   "sourceRef",
 ] as const satisfies readonly (keyof StoredQuestion)[];
 
+export type ComparableQuestion = Pick<
+  StoredQuestion,
+  "code" | "position" | (typeof COMPARED_FIELDS)[number]
+>;
+
 function stable(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map(stable).join(",")}]`;
@@ -102,7 +107,10 @@ function longestIncreasingRun(values: readonly number[]): Set<number> {
   return new Set(chains.reduce<number[]>((best, chain) => (chain.length > best.length ? chain : best), []));
 }
 
-function movedCodes(previous: readonly StoredQuestion[], next: readonly StoredQuestion[]): Set<string> {
+function movedCodes(
+  previous: readonly ComparableQuestion[],
+  next: readonly ComparableQuestion[],
+): Set<string> {
   const before = new Map(previous.map((question) => [question.code, question]));
   const moved = new Set<string>();
   for (const source of new Set(next.map((question) => question.source))) {
@@ -122,8 +130,8 @@ function movedCodes(previous: readonly StoredQuestion[], next: readonly StoredQu
 
 export function compareBanks(
   comparedTo: string | null,
-  previous: readonly StoredQuestion[],
-  next: readonly StoredQuestion[],
+  previous: readonly ComparableQuestion[],
+  next: readonly ComparableQuestion[],
 ): BankChanges {
   if (comparedTo === null) {
     return { comparedTo, added: [], removed: [], changed: [] };

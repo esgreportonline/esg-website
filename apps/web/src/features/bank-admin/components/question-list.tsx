@@ -135,14 +135,19 @@ export function QuestionList({
             options={toOptions(TIER_LABELS)}
             onChange={(tier) => onFilters({ tier })}
           />
+        </div>
+        <details open={filters.rollout !== "" || undefined}>
+          <summary className="cursor-pointer text-xs font-semibold text-muted">
+            Lọc nâng cao
+          </summary>
           <FilterSelect
             label="Triển khai"
-            className="col-span-2 min-w-0"
+            className="mt-2 min-w-0"
             value={filters.rollout}
             options={toOptions(BANK_ROLLOUT_LABELS)}
             onChange={(rollout) => onFilters({ rollout })}
           />
-        </div>
+        </details>
         {filtering ? (
           <div className="flex items-center justify-between gap-2">
             <p aria-live="polite" className="text-xs text-muted">

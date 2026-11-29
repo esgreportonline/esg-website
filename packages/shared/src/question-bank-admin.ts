@@ -82,13 +82,6 @@ export const BANK_EVIDENCE_CODES = ["EV-PRACTICE", "EV-INCIDENT", "EV-DATA", "EV
 
 export type BankEvidenceCode = (typeof BANK_EVIDENCE_CODES)[number];
 
-export const BANK_EVIDENCE_CODE_LABELS: Readonly<Record<BankEvidenceCode, string>> = {
-  "EV-PRACTICE": "Thực hành",
-  "EV-INCIDENT": "Sự cố",
-  "EV-DATA": "Số liệu",
-  "EV-OPTIONAL": "Tự nguyện",
-};
-
 export const BANK_EVIDENCE_APPLY_OPTIONS = [
   "Không gọi AI",
   "Tệp hồ sơ tự nguyện",
@@ -157,8 +150,6 @@ export type BankEvidenceRule = Partial<Record<BankEvidenceFieldKey, string>> & {
   code: string;
   testCases?: BankAiCase[];
 };
-
-export const BANK_REPORT_SECTIONS = ["R01", "R02", "R03", "R04", "R05", "R06", "INTERNAL"] as const;
 
 export const BANK_MAX_QUESTIONS_PER_GROUP = 5;
 
@@ -245,9 +236,15 @@ export interface BankCheckResult {
   changes: BankChanges;
 }
 
+export const BANK_FILE_FORMATS = ["simple", "technical"] as const;
+
+export type BankFileFormat = (typeof BANK_FILE_FORMATS)[number];
+
 export interface BankImportResult {
   ok: boolean;
   imported: boolean;
+  format: BankFileFormat | null;
+  changes: BankChanges;
   issues: BankIssue[];
   version: string | null;
   questions: number;

@@ -22,6 +22,7 @@ import {
   ROUTE_ALL,
 } from "./question-bank.constants.js";
 import type { ParsedBank, ParsedQuestion } from "./question-bank.types.js";
+import { addColumnValidation } from "./xlsx-validation.js";
 
 const CONTENT_COLUMNS: ReadonlyArray<readonly [string, number]> = [
   ["Mã câu", 12],
@@ -104,13 +105,11 @@ function addSheet(
     if (options === undefined) {
       return;
     }
-    for (let row = 2; row <= rows.length + 1 + EXPORT_BLANK_ROWS; row += 1) {
-      sheet.getCell(row, index + 1).dataValidation = {
-        type: "list",
-        allowBlank: true,
-        formulae: [`"${options.join(",")}"`],
-      };
-    }
+    addColumnValidation(sheet, index + 1, rows.length + 1 + EXPORT_BLANK_ROWS, {
+      type: "list",
+      allowBlank: true,
+      formulae: [`"${options.join(",")}"`],
+    });
   });
 }
 

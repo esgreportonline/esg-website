@@ -20,7 +20,7 @@ export interface ImportOptions {
 }
 
 export class QuestionBankImporter {
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Pick<Database, "transaction">) {}
 
   async importBank(bank: ParsedBank, options: ImportOptions): Promise<ImportSummary> {
     return this.db.transaction(async (tx) => {
@@ -48,7 +48,10 @@ export class QuestionBankImporter {
         await tx.delete(questionGroups).where(eq(questionGroups.bankId, bankId));
         await tx
           .update(questionBanks)
-          .set({ note: options.note ?? null })
+          .set({
+            ...(options.note === undefined ? {} : { note: options.note }),
+            updatedAt: sql`now()`,
+          })
           .where(eq(questionBanks.id, bankId));
       } else {
         throw new QuestionBankLockedError(options.version, existing.status);

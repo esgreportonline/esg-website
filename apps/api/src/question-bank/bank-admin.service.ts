@@ -1,4 +1,10 @@
-import type { BankCheckResult, BankDetail, BankImportResult, BankSummary } from "@esg/shared/node";
+import type {
+  BankCheckResult,
+  BankDetail,
+  BankFileFormat,
+  BankImportResult,
+  BankSummary,
+} from "@esg/shared/node";
 import { Inject, Injectable } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
 
@@ -12,11 +18,14 @@ import { questionBanks, questionGroups, questionTexts, questions } from "../data
 import type { TableFile } from "../table-export/table-export.js";
 import type { CreateBankInput, ImportBankInput, UpdateBankInput } from "./bank-admin.schemas.js";
 import { checkStoredBank, compareBanks } from "./bank-check.js";
+import { nextVersion } from "./bank-defaults.js";
 import { writeBankWorkbook } from "./bank-export.js";
+import { prepareImport, readImportFile } from "./bank-file-import.js";
 import { loadStoredBank, toParsedBank, type BankReader } from "./bank-records.js";
 import { BANK_NOT_FOUND, bankDetail, bankSummaries } from "./bank-view.js";
-import { checkQuestionBank } from "./import-question-bank.js";
 import { QuestionBankImporter } from "./question-bank-importer.js";
+import { TEMPLATE_FILE_NAME } from "./simple-format.js";
+import { writeSimpleWorkbook } from "./simple-export.js";
 import { hasErrors } from "./validate-question-bank.js";
 
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -36,19 +45,6 @@ function chunks<T>(list: readonly T[]): T[][] {
     result.push(list.slice(start, start + INSERT_CHUNK));
   }
   return result;
-}
-
-function nextVersion(base: string, used: ReadonlySet<string>): string {
-  const clean = base.replace(/-draft$/i, "");
-  const match = /^(.*?)(\d+)(\D*)$/.exec(clean);
-  const prefix = match?.[1] ?? `${clean}.`;
-  let number = Number(match?.[2] ?? 0);
-  let candidate = "";
-  do {
-    number += 1;
-    candidate = `${prefix}${number}`.slice(-30);
-  } while (used.has(candidate));
-  return candidate;
 }
 
 @Injectable()
@@ -159,63 +155,63 @@ export class BankAdminService {
     admin: AdminIdentity,
     ip: string,
   ): Promise<BankImportResult> {
-    let checked: Awaited<ReturnType<typeof checkQuestionBank>>;
+    let workbook: Awaited<ReturnType<typeof readImportFile>>;
     try {
-      checked = await checkQuestionBank(buffer, input.version);
+      workbook = await readImportFile(buffer);
     } catch {
       throw new AppError(400, "invalid_file", "Không đọc được file. Hãy chọn đúng file Excel (.xlsx).");
     }
-    const { bank, issues } = checked;
-    const version = bank.version;
-    let replacesDraft = false;
-    if (version !== null) {
-      const [existing] = await this.db
-        .select({ status: questionBanks.status })
-        .from(questionBanks)
-        .where(eq(questionBanks.version, version));
-      replacesDraft = existing?.status === "draft";
-      if (existing !== undefined && existing.status !== "draft") {
-        issues.push({
-          severity: "error",
-          tab: "",
-          row: null,
-          code: null,
-          message: `Phiên bản ${version} đã xuất bản hoặc lưu trữ nên không ghi đè được. Hãy nhập số phiên bản khác.`,
-        });
-      }
-    }
-    const result: BankImportResult = {
-      ok: !hasErrors(issues) && version !== null,
-      imported: false,
-      issues,
-      version,
-      questions: bank.questions.length,
-      groups: bank.groups.length,
-      replacesDraft,
-      bankId: null,
+    const context = {
+      reviewer: admin.name,
+      ...(input.version === undefined ? {} : { version: input.version }),
     };
-    if (input.dryRun || !result.ok || version === null) {
-      return result;
+    if (input.dryRun) {
+      return (await prepareImport(this.db, workbook, context)).result;
     }
-    const summary = await new QuestionBankImporter(this.db).importBank(bank, {
-      version,
-      publish: false,
-      ...(input.note === undefined ? {} : { note: input.note }),
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('question-bank:import'))`);
+      await tx.select({ id: questionBanks.id }).from(questionBanks).for("update");
+      const { bank, result } = await prepareImport(tx, workbook, context);
+      if (!result.ok || bank === null || result.version === null) {
+        return result;
+      }
+      const summary = await new QuestionBankImporter(tx).importBank(bank, {
+        version: result.version,
+        publish: false,
+        ...(input.note === undefined ? {} : { note: input.note }),
+      });
+      await this.record(tx, "question_bank.import", summary.bankId, admin, ip, {
+        version: result.version,
+        questions: summary.questions,
+        format: result.format,
+      });
+      return { ...result, imported: true, bankId: summary.bankId };
     });
-    await this.record(this.db, "question_bank.import", summary.bankId, admin, ip, {
-      version,
-      questions: summary.questions,
-    });
-    return { ...result, imported: true, bankId: summary.bankId };
   }
 
-  async exportFile(bankId: string): Promise<TableFile> {
-    const bank = await this.find(this.db, bankId);
-    const stored = await loadStoredBank(this.db, bankId);
+  async templateFile(): Promise<TableFile> {
     return {
-      buffer: await writeBankWorkbook(toParsedBank(bank.version, stored)),
+      buffer: await writeSimpleWorkbook(null),
       contentType: XLSX_TYPE,
-      fileName: `bo-cau-hoi-${bank.version}.xlsx`,
+      fileName: TEMPLATE_FILE_NAME,
+    };
+  }
+
+  async exportFile(
+    bankId: string,
+    format: BankFileFormat,
+    admin: AdminIdentity,
+  ): Promise<TableFile> {
+    const technical = format === "technical";
+    if (technical && admin.role !== "admin") {
+      throw new AppError(403, "forbidden", "Chỉ quản trị viên tải được file kỹ thuật.");
+    }
+    const bank = await this.find(this.db, bankId);
+    const content = toParsedBank(bank.version, await loadStoredBank(this.db, bankId));
+    return {
+      buffer: await (technical ? writeBankWorkbook(content) : writeSimpleWorkbook(content)),
+      contentType: XLSX_TYPE,
+      fileName: `bo-cau-hoi-${bank.version}${technical ? "-ky-thuat" : ""}.xlsx`,
     };
   }
 

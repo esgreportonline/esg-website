@@ -61,10 +61,6 @@ function record<K extends string>(
 const EVIDENCE_KEYS = BANK_EVIDENCE_FIELDS.map(([key]) => key);
 const CASE_KEYS = BANK_AI_CASE_FIELDS.map(([key]) => key);
 
-export function emptyTestCase(): Record<BankAiCaseFieldKey, string> {
-  return record(CASE_KEYS, {});
-}
-
 function evidenceForm(question: BankQuestionView): EvidenceForm {
   const rule = question.evidenceRule;
   return {
