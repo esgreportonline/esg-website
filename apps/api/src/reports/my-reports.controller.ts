@@ -17,17 +17,11 @@ import type { AuthUser } from "../auth/auth.types.js";
 import { CurrentUser, UserSessionGuard } from "../auth/user-session.guard.js";
 import { enforceRate } from "../common/enforce-rate.js";
 import { parseBody } from "../common/parse-body.js";
-import { FILE_EXTENSIONS, type FileMime } from "../files/file-rules.js";
 import { RateLimitService } from "../rate-limit/rate-limit.service.js";
+import { attachmentDisposition, downloadName } from "./download-name.js";
 import { OWNER_ACTION_RATE_LIMIT } from "./reports.constants.js";
 import { exportIdParamSchema, formatParamSchema } from "./reports.schemas.js";
 import { ReportsService } from "./reports.service.js";
-
-function downloadName(reportCode: string, mime: string, original: string | null): string {
-  const extension = FILE_EXTENSIONS[mime as FileMime] ?? "bin";
-  const base = (original ?? reportCode).replace(/\.[A-Za-z0-9]+$/, "").replace(/[^\p{L}\p{N}._ -]/gu, "_");
-  return `${base.slice(0, 100) || reportCode}.${extension}`;
-}
 
 @Controller("my-reports")
 @UseGuards(UserSessionGuard)
@@ -71,7 +65,7 @@ export class MyReportsController {
     return new StreamableFile(file.stream, {
       type: file.mime,
       length: file.size,
-      disposition: `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+      disposition: attachmentDisposition(name),
     });
   }
 

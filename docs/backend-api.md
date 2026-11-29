@@ -103,6 +103,7 @@ Tất cả dưới `/admin`, cần phiên quản trị; ghi `audit_logs`.
 | Tài khoản (đã làm GĐ 5) | `GET/POST/PATCH /admin/users` | `admin` | Tạo, đổi vai trò, đổi mật khẩu, vô hiệu hóa |
 | Ngân hàng câu hỏi (đã làm GĐ 7) | `/admin/question-banks...` | `admin`, `content` | Chi tiết ở mục 6.2 |
 | CRM (đã làm GĐ 5) | `GET /admin/customers`, `GET/PATCH /admin/customers/:id` (cột chăm sóc), `GET /admin/inquiries`, `GET/PATCH /admin/inquiries/:id` (trạng thái, ưu tiên, người phụ trách, hẹn gọi lại, kết quả), `POST /admin/inquiries/:id/notes`, `GET /admin/feedback` | `admin`, `ops` | Lọc, tìm kiếm, phân trang `limit`/`offset` |
+| Tải báo cáo của doanh nghiệp (đã làm GĐ 7.2) | `GET /admin/customers/:id/exports/:exportId/files/pdf` hoặc `docx` | `admin`, `ops` | Chi tiết ở mục 6.4 |
 | Xuất file CRM (đã làm GĐ 5) | `GET /admin/customers/export?format=xlsx|csv`, `GET /admin/inquiries/export?...`, `GET /admin/feedback/export?...` | `admin`, `ops` | Ghi `audit_logs`; mặc định csv (có BOM), theo bộ lọc đang chọn, tối đa 10.000 dòng |
 | Bài viết (đã làm GĐ 6) | `GET/POST /admin/posts`, `GET/PATCH/DELETE /admin/posts/:id`, `POST /admin/upload` (ảnh) | `admin`, `content` | Thay `admin/posts`, `admin/upload`; chi tiết ở mục 6.1 |
 | Thống kê (đã làm GĐ 6) | `GET/PUT /admin/stats` | `admin`, `content` | Thay `admin/stats`; tối đa 8 số liệu |
@@ -174,6 +175,14 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 | `DELETE /admin/files/untracked` | `{ removed }`: tệp trên đĩa không có trong database và cũ hơn 24 giờ | - |
 | `GET /admin/settings` | `{ feedbackInviteDelayDays, inquiryNotifyEmail, defaults }` | - |
 | `PATCH /admin/settings` | `{ feedbackInviteDelayDays? (1–29), inquiryNotifyEmail? }`; `null` là quay về mặc định | 400 `invalid_request` |
+
+### 6.4 Báo cáo đã xuất của doanh nghiệp (GĐ 7.2)
+
+- `GET /admin/customers/:id` (và kết quả của `PATCH`) có thêm `exports`, mới nhất trước: `{ exportId, reportCode, createdAt, locale, status: "draft" | "complete", pdf, docx, expiresAt }`. `expiresAt` là thời điểm bản xuất đủ 24 giờ nếu báo cáo chưa gắn email đã xác minh, ngược lại là `null`. Job dọn dẹp xóa bản xuất sau thời điểm đó.
+- `GET /admin/customers/:id/exports/:exportId/files/pdf|docx`: luồng tệp, `attachment` kèm `filename*`, `private, no-store`, `nosniff`.
+- Lỗi: `401` chưa có phiên quản trị (phiên email của khách không dùng được), `403` vai trò `content`, `400` sai mã hoặc định dạng, `404 report_not_found` (bản xuất không còn hoặc thuộc doanh nghiệp khác), `404 file_not_found` (bản xuất không có định dạng đó hoặc tệp đã xóa).
+- Mỗi lượt tải thành công ghi `audit_logs`: `action = customer.report_download`, `entity = company`, `entity_id` là mã doanh nghiệp, `meta = { reportCode, exportId, format }`. Lượt bị từ chối không ghi.
+- Quản trị chỉ đọc: không tạo, sửa hay xóa bản xuất.
 
 ## 7. Route cũ không chuyển sang v2
 

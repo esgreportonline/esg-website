@@ -31,6 +31,7 @@ import { PageHeader } from "../page-header";
 import { LoadError, Loading } from "../states";
 import { useNotify } from "../toast";
 import { DetailList, EmailLink, PhoneLink } from "./detail-list";
+import { ReportExports } from "./report-exports";
 
 const BACK = {
   href: "/quan-tri/doanh-nghiep",
@@ -257,6 +258,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
               ]}
             />
           </section>
+          <ReportExports companyId={customer.id} rows={customer.exports} />
           <section className="space-y-2">
             <h2 className="text-base">Lịch sử đồng ý</h2>
             <DataTable

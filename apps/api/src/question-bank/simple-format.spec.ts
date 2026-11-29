@@ -133,6 +133,35 @@ describe("file mẫu đơn giản", () => {
     expect(errorsOf(await assemble(template, []))).toEqual(["||Không có câu hỏi hợp lệ nào để nhập."]);
   });
 
+  it("tab hướng dẫn giải thích hai màu tiêu đề đúng với màu ở các tab câu hỏi", async () => {
+    const workbook = await open(template);
+    const guide = sheetOf(workbook, "Hướng dẫn");
+    const colorOf = (cell: ExcelJS.Cell): string | undefined =>
+      cell.fill?.type === "pattern" ? cell.fill.fgColor?.argb : undefined;
+    const noteColor = (label: string): string | undefined => {
+      for (let row = 1; row <= guide.rowCount; row += 1) {
+        if (guide.getCell(row, 1).value === label) {
+          return colorOf(guide.getCell(row, 1));
+        }
+      }
+      throw new Error(`Thiếu dòng ${label}`);
+    };
+    const must = noteColor("Nền đỏ gạch");
+    const optional = noteColor("Nền xanh đậm");
+
+    expect(must).toBeDefined();
+    expect(optional).toBeDefined();
+    expect(must).not.toBe(optional);
+    for (const name of SIMPLE_CONTENT_TABS) {
+      const sheet = sheetOf(workbook, name);
+      for (let column = 1; column <= sheet.columnCount; column += 1) {
+        const cell = sheet.getCell(1, column);
+        const required = cell.value === "Trụ cột" || cell.value === "Câu hỏi";
+        expect(colorOf(cell)).toBe(required ? must : optional);
+      }
+    }
+  });
+
   it("nhận ra định dạng mới, định dạng kỹ thuật và file lạ", async () => {
     expect(detectFormat(await readImportFile(exported))).toBe("simple");
     expect(detectFormat(await readImportFile(template))).toBe("simple");

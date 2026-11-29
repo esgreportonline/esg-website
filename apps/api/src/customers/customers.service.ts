@@ -7,7 +7,9 @@ import { AppError } from "../common/app-error.js";
 import { EXPORT_ROW_LIMIT, escapeLike } from "../common/pagination.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { adminUsers, companies, consents, reports } from "../database/schema/index.js";
+import { adminUsers, companies, consents, reportExports, reports } from "../database/schema/index.js";
+import { FilesService, type OpenedFile } from "../files/files.service.js";
+import { UNATTACHED_EXPORT_MAX_AGE_HOURS } from "../reports/reports.constants.js";
 import { buildTableFile, type ExportFormat, type TableFile } from "../table-export/table-export.js";
 import type { ListCustomersQuery, UpdateCustomerInput } from "./customers.schemas.js";
 
@@ -36,6 +38,12 @@ const listColumns = {
 
 function iso(value: Date | null): string | null {
   return value === null ? null : value.toISOString();
+}
+
+function expiry(createdAt: Date, ownerUserId: string | null): string | null {
+  return ownerUserId === null
+    ? new Date(createdAt.getTime() + UNATTACHED_EXPORT_MAX_AGE_HOURS * 3_600_000).toISOString()
+    : null;
 }
 
 function view(row: {
@@ -70,6 +78,7 @@ export class CustomersService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(FilesService) private readonly files: FilesService,
   ) {}
 
   async list(query: ListCustomersQuery) {
@@ -92,7 +101,7 @@ export class CustomersService {
     if (row === undefined) {
       throw new AppError(404, "not_found", "Không tìm thấy khách hàng.");
     }
-    const [reportRows, consentRows, assignee] = await Promise.all([
+    const [reportRows, exportRows, consentRows, assignee] = await Promise.all([
       this.db
         .select({
           code: reports.code,
@@ -103,6 +112,21 @@ export class CustomersService {
         .from(reports)
         .where(eq(reports.companyId, id))
         .orderBy(desc(reports.createdAt)),
+      this.db
+        .select({
+          exportId: reportExports.exportCode,
+          reportCode: reports.code,
+          createdAt: reportExports.createdAt,
+          locale: reportExports.locale,
+          status: reportExports.status,
+          pdfFileId: reportExports.pdfFileId,
+          docxFileId: reportExports.docxFileId,
+          ownerUserId: reports.ownerUserId,
+        })
+        .from(reportExports)
+        .innerJoin(reports, eq(reports.id, reportExports.reportId))
+        .where(eq(reports.companyId, id))
+        .orderBy(desc(reportExports.createdAt), desc(reportExports.id)),
       this.db
         .select({
           kind: consents.kind,
@@ -130,11 +154,63 @@ export class CustomersService {
         lastExportAt: iso(report.lastExportAt),
         createdAt: report.createdAt.toISOString(),
       })),
+      exports: exportRows.map((row) => ({
+        exportId: row.exportId,
+        reportCode: row.reportCode,
+        createdAt: row.createdAt.toISOString(),
+        locale: row.locale,
+        status: row.status,
+        pdf: row.pdfFileId !== null,
+        docx: row.docxFileId !== null,
+        expiresAt: expiry(row.createdAt, row.ownerUserId),
+      })),
       consents: consentRows.map((consent) => ({
         ...consent,
         grantedAt: consent.grantedAt.toISOString(),
       })),
     };
+  }
+
+  async exportFile(
+    id: string,
+    exportId: string,
+    format: "pdf" | "docx",
+    actor: AdminIdentity,
+    ip: string,
+  ): Promise<OpenedFile> {
+    const [row] = await this.db
+      .select({
+        reportCode: reports.code,
+        pdfFileId: reportExports.pdfFileId,
+        docxFileId: reportExports.docxFileId,
+      })
+      .from(reportExports)
+      .innerJoin(reports, eq(reports.id, reportExports.reportId))
+      .where(and(eq(reportExports.exportCode, exportId), eq(reports.companyId, id)))
+      .limit(1);
+    if (row === undefined) {
+      throw new AppError(404, "report_not_found", "Bản xuất này không còn tồn tại. Hãy tải lại trang.");
+    }
+    const fileId = format === "pdf" ? row.pdfFileId : row.docxFileId;
+    const opened = fileId === null ? null : await this.files.open(fileId);
+    if (opened === null) {
+      throw new AppError(404, "file_not_found", "Không tìm thấy tệp này.");
+    }
+    try {
+      await this.audit.record({
+        actorType: "admin",
+        actorId: actor.adminId,
+        action: "customer.report_download",
+        entity: "company",
+        entityId: id,
+        meta: { reportCode: row.reportCode, exportId, format },
+        ip,
+      });
+    } catch (error) {
+      opened.stream.destroy();
+      throw error;
+    }
+    return opened;
   }
 
   async update(id: string, input: UpdateCustomerInput, actor: AdminIdentity, ip: string) {

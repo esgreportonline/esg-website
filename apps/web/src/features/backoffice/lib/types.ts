@@ -93,6 +93,17 @@ export interface Customer {
   advisoryConsent: boolean | null;
 }
 
+export interface CustomerReportExport {
+  exportId: string;
+  reportCode: string;
+  createdAt: string;
+  locale: "vi" | "en" | "fr" | "zh";
+  status: "draft" | "complete";
+  pdf: boolean;
+  docx: boolean;
+  expiresAt: string | null;
+}
+
 export interface CustomerDetail extends Customer {
   assignee: { id: string; name: string } | null;
   reports: {
@@ -101,6 +112,7 @@ export interface CustomerDetail extends Customer {
     lastExportAt: string | null;
     createdAt: string;
   }[];
+  exports: CustomerReportExport[];
   consents: {
     kind: string;
     granted: boolean;

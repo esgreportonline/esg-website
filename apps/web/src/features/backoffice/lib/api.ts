@@ -147,12 +147,23 @@ export async function sendForm<T>(path: string, form: FormData): Promise<T> {
   return readBody<T>(await send(path, { method: "POST", body: form }));
 }
 
+function fileNameFrom(disposition: string): string | null {
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  if (encoded !== undefined) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      return null;
+    }
+  }
+  return /filename="([^"]+)"/.exec(disposition)?.[1] ?? null;
+}
+
 export async function downloadFile(
   path: string,
   fallbackName: string,
 ): Promise<void> {
   const response = await send(path, { method: "GET" });
   const disposition = response.headers.get("content-disposition") ?? "";
-  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
-  downloadBlob(await response.blob(), name);
+  downloadBlob(await response.blob(), fileNameFrom(disposition) ?? fallbackName);
 }

@@ -1,6 +1,6 @@
 # Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
 
-Áp dụng từ giai đoạn 7.1 (28/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+Áp dụng từ giai đoạn 7.2 (29/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
 
 > **Quan trọng, cho tới khi xong giai đoạn 8:** website công khai (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ) vẫn đọc và ghi Google Sheet/Apps Script. Những gì sửa ở trang quản trị v2 **chưa hiện** trên website công khai. Nội dung thật vẫn sửa theo cách cũ (xem `huong-dan-quan-tri-bo-cau-hoi.md`).
 
@@ -29,6 +29,25 @@ Danh sách nào có bộ lọc thì bộ lọc nằm trên địa chỉ trang, c
 | Phản hồi | Xem đánh giá gửi trực tiếp và qua thư mời, điểm trung bình |
 
 Nút **Xuất CSV** và **Xuất Excel** tải đúng danh sách đang lọc (tối đa 10.000 dòng). Mỗi lần xuất được ghi nhật ký.
+
+### 2.1 Tải báo cáo của doanh nghiệp
+
+Dùng cho **Quản trị viên** và **Vận hành**.
+
+1. Mở **Doanh nghiệp**, bấm tên doanh nghiệp.
+2. Ở bảng **Báo cáo đã xuất**, bấm **Tải PDF** hoặc **Tải Word** trên dòng cần lấy.
+
+| Trong bảng | Ý nghĩa |
+| --- | --- |
+| Đầy đủ, Bản nháp | **Bản nháp** là báo cáo được xuất khi doanh nghiệp chưa điền đủ |
+| Tiếng Việt, Tiếng Anh… | Ngôn ngữ của báo cáo |
+| Xóa sau (ngày giờ) | Lần xuất chưa gắn với email đã xác minh. Cần giữ thì tải về trước thời điểm này |
+| Không có nút Tải Word | Lần xuất đó chỉ có tệp PDF |
+
+- Mỗi báo cáo chỉ giữ 5 lần xuất mới nhất. Người dùng cũng có thể tự xóa báo cáo của mình.
+- Mỗi lượt tải được ghi nhật ký. Báo cáo chứa thông tin của doanh nghiệp: chỉ tải khi cần và không chuyển cho người không liên quan.
+- Trang này chỉ để xem và tải. Quản trị không sửa hay tải lên báo cáo.
+- Cho tới khi xong giai đoạn 8, báo cáo tạo trên website công khai vẫn nằm ở Google Drive và chưa hiện ở đây.
 
 ## 3. Nội dung
 
@@ -113,6 +132,12 @@ Muốn quay lại bản cũ: mở bản **Đã lưu trữ** → **Xuất bản l
 | **Tải file mẫu trống** | Hộp **Nhập từ Excel** | File đúng mẫu, chưa có câu nào |
 
 File gồm tab **Hướng dẫn** và 10 tab câu hỏi từ `01 Hồ sơ` đến `10 Khác`. Ô có danh sách chọn thì chọn trong danh sách.
+
+Màu tiêu đề cột:
+
+- **Nền đỏ gạch** (Trụ cột, Câu hỏi): bắt buộc điền ở mọi dòng có câu hỏi. Tab Hồ sơ chỉ có Câu hỏi.
+- **Nền xanh đậm** (các cột còn lại): được để trống. Riêng Mã câu chỉ để trống ở câu mới.
+- Cột tên **Bắt buộc** hỏi doanh nghiệp có phải trả lời câu đó không, không phải bạn có phải điền cột đó không.
 
 | Cột | Ghi chú |
 | --- | --- |

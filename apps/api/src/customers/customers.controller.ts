@@ -9,6 +9,7 @@ import {
   Query,
   Req,
   Res,
+  StreamableFile,
   UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
@@ -20,6 +21,8 @@ import { clientIp } from "../common/client-ip.js";
 import { exportQuerySchema } from "../common/pagination.js";
 import { parseBody } from "../common/parse-body.js";
 import { sendTableFile } from "../common/send-table.js";
+import { attachmentDisposition, downloadName } from "../reports/download-name.js";
+import { exportIdParamSchema, formatParamSchema } from "../reports/reports.schemas.js";
 import { listCustomersQuerySchema, updateCustomerSchema } from "./customers.schemas.js";
 import { CustomersService } from "./customers.service.js";
 
@@ -51,6 +54,32 @@ export class CustomersController {
   @Header("Cache-Control", "private, no-store")
   detail(@Param("id") id: string) {
     return this.customers.detail(parseBody(uuidParamSchema, id));
+  }
+
+  @Get(":id/exports/:exportId/files/:format")
+  async download(
+    @Param("id") id: string,
+    @Param("exportId") exportId: string,
+    @Param("format") format: string,
+    @CurrentAdmin() admin: AdminIdentity,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const code = parseBody(exportIdParamSchema, exportId);
+    const file = await this.customers.exportFile(
+      parseBody(uuidParamSchema, id),
+      code,
+      parseBody(formatParamSchema, format),
+      admin,
+      clientIp(request),
+    );
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    return new StreamableFile(file.stream, {
+      type: file.mime,
+      length: file.size,
+      disposition: attachmentDisposition(downloadName(code, file.mime, file.originalName)),
+    });
   }
 
   @Patch(":id")

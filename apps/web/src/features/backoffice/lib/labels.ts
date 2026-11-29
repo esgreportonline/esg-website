@@ -103,6 +103,18 @@ const REPORT_STATUS_LABELS: Readonly<Record<string, string>> = {
   exported: "Đã xuất",
 };
 
+export const EXPORT_STATUS_LABELS = {
+  complete: "Đầy đủ",
+  draft: "Bản nháp",
+} as const;
+
+export const REPORT_LANGUAGE_LABELS = {
+  vi: "Tiếng Việt",
+  en: "Tiếng Anh",
+  fr: "Tiếng Pháp",
+  zh: "Tiếng Trung",
+} as const;
+
 const CONSENT_KIND_LABELS: Readonly<Record<string, string>> = {
   advisory: "Nhận tư vấn",
   verification: "Kiểm định",

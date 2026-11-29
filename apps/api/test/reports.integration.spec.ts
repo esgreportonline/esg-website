@@ -11,6 +11,7 @@ import { runMigrations } from "../src/database/migrate.js";
 import { CleanupService } from "../src/jobs/cleanup.service.js";
 import { importQuestionBank } from "../src/question-bank/import-question-bank.js";
 import { QUESTION_BANK_XLSX } from "../src/question-bank/question-bank-fixture.js";
+import { adminSession } from "./helpers/admin-session.js";
 import { createTestApp, resetState, type TestApp } from "./helpers/create-test-app.js";
 import { createTemporaryDatabase, type TemporaryDatabase } from "./helpers/test-database.js";
 
@@ -767,5 +768,134 @@ describe("job dọn dẹp", () => {
     await age("update report_drafts set updated_at = now() - interval '13 months'");
     expect(await cleanup().staleDrafts()).toBe(1);
     expect(await count("report_drafts")).toBe(0);
+  });
+});
+
+describe("quản trị tải báo cáo của doanh nghiệp", () => {
+  async function companyId(reportCode: string): Promise<string> {
+    const [row] = await rows<{ company_id: string }>("select company_id from reports where code = $1", [reportCode]);
+    return row?.company_id ?? "";
+  }
+
+  function session(role: "admin" | "content" | "ops"): Promise<string> {
+    return adminSession(testApp.app, database.pool, role);
+  }
+
+  function fetchFile(company: string, exportId: string, format: string, cookie?: string) {
+    const call = api().get(`/api/v1/admin/customers/${company}/exports/${exportId}/files/${format}`);
+    if (cookie !== undefined) {
+      call.set("Cookie", cookie);
+    }
+    return call.buffer(true).parse((response, done) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => done(null, Buffer.concat(chunks)));
+    });
+  }
+
+  function errorCode(body: unknown): string {
+    return (JSON.parse((body as Buffer).toString("utf8")) as { error: { code: string } }).error.code;
+  }
+
+  async function downloads(): Promise<{ entity: string; entity_id: string; meta: Record<string, unknown> }[]> {
+    return rows(
+      "select entity, entity_id, meta from audit_logs where action = 'customer.report_download' order by created_at, id",
+    );
+  }
+
+  it("liệt kê các lần xuất trong hồ sơ doanh nghiệp, kèm hạn xóa khi chưa gắn email", async () => {
+    const ops = await session("ops");
+    const anonymous = await newReport();
+    const first = await exportOnce(anonymous.reportCode, { docx: null, status: "draft" });
+    const owner = await login("chu@example.com");
+    const owned = await newReport(owner);
+    const second = await exportOnce(owned.reportCode, { cookie: owner });
+
+    const unowned = await api()
+      .get(`/api/v1/admin/customers/${await companyId(anonymous.reportCode)}`)
+      .set("Cookie", ops)
+      .expect(200);
+    const [item] = unowned.body.exports as { createdAt: string; expiresAt: string }[];
+    expect(unowned.body.exports).toEqual([
+      {
+        exportId: first.exportId,
+        reportCode: anonymous.reportCode,
+        createdAt: expect.any(String),
+        locale: "vi",
+        status: "draft",
+        pdf: true,
+        docx: false,
+        expiresAt: expect.any(String),
+      },
+    ]);
+    expect(Date.parse(item?.expiresAt ?? "") - Date.parse(item?.createdAt ?? "")).toBe(24 * 3_600_000);
+
+    const mine = await api()
+      .get(`/api/v1/admin/customers/${await companyId(owned.reportCode)}`)
+      .set("Cookie", ops)
+      .expect(200);
+    expect(mine.body.exports).toEqual([
+      expect.objectContaining({ exportId: second.exportId, pdf: true, docx: true, expiresAt: null }),
+    ]);
+    expect(await downloads()).toEqual([]);
+  });
+
+  it("cho vận hành và quản trị viên tải đúng tệp PDF, Word và ghi nhật ký từng lượt", async () => {
+    const { reportCode } = await newReport();
+    const { exportId } = await exportOnce(reportCode);
+    const company = await companyId(reportCode);
+
+    const pdf = await fetchFile(company, exportId, "pdf", await session("ops")).expect(200);
+    expect(pdf.body).toEqual(PDF);
+    expect(pdf.headers["content-type"]).toContain("application/pdf");
+    expect(pdf.headers["content-disposition"]).toBe("attachment; filename*=UTF-8''bao-cao.pdf");
+    expect(pdf.headers["cache-control"]).toBe("private, no-store");
+    expect(pdf.headers["x-content-type-options"]).toBe("nosniff");
+
+    const docx = await fetchFile(company, exportId, "docx", await session("admin")).expect(200);
+    expect(docx.body).toEqual(DOCX);
+    expect(docx.headers["content-disposition"]).toBe("attachment; filename*=UTF-8''bao-cao.docx");
+
+    expect(await downloads()).toEqual([
+      { entity: "company", entity_id: company, meta: { reportCode, exportId, format: "pdf" } },
+      { entity: "company", entity_id: company, meta: { reportCode, exportId, format: "docx" } },
+    ]);
+  });
+
+  it("chặn người chưa đăng nhập, khách của trang công khai và biên tập nội dung", async () => {
+    const owner = await login("chu@example.com");
+    const { reportCode } = await newReport(owner);
+    const { exportId } = await exportOnce(reportCode, { cookie: owner });
+    const company = await companyId(reportCode);
+
+    await fetchFile(company, exportId, "pdf").expect(401);
+    await fetchFile(company, exportId, "pdf", owner).expect(401);
+    await fetchFile(company, exportId, "pdf", await session("content")).expect(403);
+    expect(await downloads()).toEqual([]);
+  });
+
+  it("không trả tệp của doanh nghiệp khác, định dạng lạ, tệp không có hoặc bản đã xóa", async () => {
+    const ops = await session("ops");
+    const first = await newReport();
+    const second = await newReport();
+    const { exportId } = await exportOnce(first.reportCode, { docx: null });
+    const own = await companyId(first.reportCode);
+    const other = await companyId(second.reportCode);
+
+    const foreign = await fetchFile(other, exportId, "pdf", ops).expect(404);
+    expect(errorCode(foreign.body)).toBe("report_not_found");
+    await fetchFile(own, exportId, "exe", ops).expect(400);
+    const missing = await fetchFile(own, exportId, "docx", ops).expect(404);
+    expect(errorCode(missing.body)).toBe("file_not_found");
+
+    await database.pool.query("update files set deleted_at = now()");
+    const removed = await fetchFile(own, exportId, "pdf", ops).expect(404);
+    expect(errorCode(removed.body)).toBe("file_not_found");
+
+    await database.pool.query("update report_exports set created_at = now() - interval '25 hours'");
+    await cleanup().unattachedExports();
+    const expired = await fetchFile(own, exportId, "pdf", ops);
+    expect(expired.status).toBe(404);
+    expect(await downloads()).toEqual([]);
   });
 });

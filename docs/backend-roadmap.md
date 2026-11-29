@@ -15,6 +15,7 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 6 | Nội dung (xong 26/11/2026) | `posts`, ảnh, `post_likes`, `site_stats`, `translation` (Gemini) | `/posts`, `/stats`, `/translations`, `/admin/*` (nội dung) | Chống trùng lượt thích, ưu tiên bản dịch chỉnh tay, dọn ảnh |
 | 7 | Giao diện trang quản trị (xong 28/11/2026) | Làm lại giao diện admin: câu hỏi, CRM, bài viết, bản dịch, tài khoản, trạng thái hệ thống; API quản trị bộ câu hỏi, cài đặt và hệ thống | `apps/web` (admin), `/admin/*` (câu hỏi, hệ thống) | Kiểm thử luồng chính theo vai trò |
 | 7.1 | Bộ câu hỏi dễ dùng hơn (xong 28/11/2026) | File Excel mẫu tiếng Việt, nhập hai định dạng, ẩn phần kỹ thuật khỏi người quản trị | `apps/api`, `apps/web` (admin) | Tải mẫu, sửa, nhập lại; dữ liệu ẩn không mất |
+| 7.2 | Tải báo cáo ở trang quản trị (xong 29/11/2026) | Quản trị viên và vận hành tải PDF, Word của từng lần xuất; nâng Next.js; chú thích màu cột Excel | `apps/api`, `apps/web` (admin) | Tải đúng tệp theo vai trò, ghi nhật ký |
 | 8 | Chuyển frontend sang API v2 | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
 | 9 | Chuyển dữ liệu | `tools/migrate-from-sheet`, chạy khô và chạy thật trên bản thử, đối chiếu số liệu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
 | 10 | Hạ tầng và cutover | VPS, Docker Compose, Caddy, sao lưu và diễn tập khôi phục, CI/CD, DNS, gửi email thật, chuyển | Hệ thống production | Danh sách ở `backend-deployment.md`, mục 6 |
@@ -123,6 +124,15 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **Giai đo�
 - Không có biến môi trường mới, không có migration mới.
 - Kiểm thử: 138 đơn vị, 206 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử 12 kịch bản trên trình duyệt.
 - Chưa kiểm tra file bằng Microsoft Excel thật (đã mở bằng LibreOffice và đọc bằng thư viện).
+
+### 1.9 Kết quả giai đoạn 7.2 (29/11/2026)
+
+- Trang chi tiết doanh nghiệp có bảng **Báo cáo đã xuất** với nút **Tải PDF**, **Tải Word** cho `admin` và `ops` (chi tiết ở `backend-api.md`, mục 6.4). Bản demo có sẵn liên kết mở tệp trong Google Sheet; trang quản trị v2 thiếu chức năng này từ GĐ 5.
+- Quy tắc lưu giữ không đổi (QĐ-02): 5 bản mới nhất mỗi báo cáo, bản chưa gắn email bị xóa sau 24 giờ.
+- Nâng `next` và `eslint-config-next` từ 16.4.3 lên 16.4.6 để nhận các bản vá bảo mật phát hành ngày 03/11/2026 (từ 16.4.5). Cần chạy `pnpm install`.
+- Tab `Hướng dẫn` của file Excel giải thích hai màu tiêu đề cột.
+- Không có biến môi trường mới, không có migration mới.
+- Kiểm thử: 139 đơn vị, 210 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử 8 kịch bản trên trình duyệt.
 
 **Giai đoạn kế tiếp (GĐ 8):** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, thêm định tuyến câu hỏi theo lĩnh vực phụ và hoạt động đặc thù (ROUTE-01: luôn hỏi hồ sơ và câu chung; thêm nhóm ngành nếu lĩnh vực chính, lĩnh vực phụ hoặc mã hoạt động khớp; doanh nghiệp có thể thấy nhiều câu hơn trước), bỏ các route gọi Apps Script.
 

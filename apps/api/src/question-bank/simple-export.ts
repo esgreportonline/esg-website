@@ -63,6 +63,24 @@ const STEPS: readonly string[] = [
   "Sau khi nhập, muốn sửa tiếp bằng Excel thì tải file mới về để có mã của các câu vừa thêm.",
 ];
 
+const COLOR_NOTES: ReadonlyArray<readonly [string, string | null, string]> = [
+  [
+    "Nền đỏ gạch",
+    REQUIRED_FILL,
+    "Bắt buộc điền ở mọi dòng có câu hỏi: cột Trụ cột và cột Câu hỏi (tab 01 Hồ sơ chỉ có cột Câu hỏi).",
+  ],
+  [
+    "Nền xanh đậm",
+    HEADER_FILL,
+    "Được để trống (xem cột Nếu để trống bên dưới). Riêng Mã câu chỉ để trống ở câu mới, câu đã có thì giữ nguyên.",
+  ],
+  [
+    "Lưu ý",
+    null,
+    "Cột tên Bắt buộc hỏi doanh nghiệp có phải trả lời câu đó không. Cột này để trống được, khi đó hiểu là Có.",
+  ],
+];
+
 const EXAMPLE: Readonly<Partial<Record<SimpleColumnKey, string>>> = {
   code: "(để trống)",
   pillar: PILLAR_CHOICES.E,
@@ -138,6 +156,21 @@ function addGuide(workbook: ExcelJS.Workbook, version: string | null): void {
     const row = sheet.addRow([`Bước ${index + 1}`, step]);
     sheet.mergeCells(row.number, 2, row.number, 5);
   });
+
+  title("Màu tiêu đề cột");
+  for (const [label, color, meaning] of COLOR_NOTES) {
+    const row = sheet.addRow([label, meaning]);
+    row.height = 32;
+    if (color === null) {
+      row.getCell(1).font = { bold: true };
+    } else {
+      paintHeader(row.getCell(1), color);
+    }
+    sheet.mergeCells(row.number, 2, row.number, 5);
+    for (const column of [1, 2]) {
+      row.getCell(column).alignment = { wrapText: true, vertical: "middle" };
+    }
+  }
 
   title("Ý nghĩa các cột");
   const header = sheet.addRow(["Cột", "Ý nghĩa", "Nếu để trống", "Giá trị được chọn", "Ví dụ"]);
