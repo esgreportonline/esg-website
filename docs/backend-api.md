@@ -184,6 +184,11 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 - Mỗi lượt tải thành công ghi `audit_logs`: `action = customer.report_download`, `entity = company`, `entity_id` là mã doanh nghiệp, `meta = { reportCode, exportId, format }`. Lượt bị từ chối không ghi.
 - Quản trị chỉ đọc: không tạo, sửa hay xóa bản xuất.
 
+### 6.5 Hồ sơ chờ tự xóa (GĐ 7.4)
+
+- Mỗi doanh nghiệp trong `GET /admin/customers`, `GET /admin/customers/:id` và kết quả `PATCH` có thêm `autoRemoveAt`. Khác `null` khi doanh nghiệp có báo cáo và không báo cáo nào gắn email đã xác minh: là hạn muộn nhất trong các báo cáo (bản xuất mới nhất cộng 7 ngày; báo cáo chưa xuất thì ngày tạo cộng 7 ngày).
+- `GET /admin/customers?autoRemove=pending` chỉ trả các hồ sơ đó, hạn gần nhất đứng đầu. Giá trị khác trả `400`. `GET /admin/customers/export` nhận cùng bộ lọc và có thêm cột cuối `Tự xóa sau`.
+
 ## 7. Route cũ không chuyển sang v2
 
 | Route cũ | Xử lý |

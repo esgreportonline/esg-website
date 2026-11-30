@@ -55,6 +55,7 @@ Từ GĐ 7 trang quản trị v2 ghi thẳng vào PostgreSQL trong khi website d
 
 | Rủi ro | Giảm thiểu |
 | --- | --- |
+| Báo cáo nhập vào không có chủ và đã quá 7 ngày sẽ bị việc dọn xóa trong vòng 1 giờ, kéo theo cả hồ sơ doanh nghiệp | Xử lý ở GĐ 9 trước khi chạy thật (ví dụ gắn chủ khi nhập, hoặc miễn dọn dữ liệu nhập); tắt việc nền (`JOBS_ENABLED=false`) trong lúc nhập và kiểm tra |
 | Tệp Drive bị mất/đổi quyền, không tải được | Chạy khô sớm để biết trước; báo cáo liệt kê từng tệp |
 | Tên cột trên Sheet đã bị sửa tay nên khác kỳ vọng | Công cụ in cảnh báo cột lạ/thiếu thay vì bỏ qua |
 | Snapshot hỏng do ghép ô | Kiểm tra JSON; nếu hỏng, giữ bản gốc ở `raw_import` để cứu |

@@ -1,5 +1,8 @@
 import type { AdminRole } from "./types";
 
+export const RETENTION_PATH = "/quan-tri/du-lieu-tu-xoa";
+export const PENDING_REMOVAL_PATH = "/quan-tri/doanh-nghiep?autoRemove=pending";
+
 export interface NavItem {
   href: string;
   label: string;
@@ -47,6 +50,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { href: "/quan-tri/tai-khoan", label: "Tài khoản" },
       { href: "/quan-tri/he-thong", label: "Trạng thái và cài đặt" },
     ],
+  },
+  {
+    title: "Lưu giữ dữ liệu",
+    hint: "Mọi tài khoản",
+    roles: ["admin", "content", "ops"],
+    items: [{ href: RETENTION_PATH, label: "Dữ liệu tự xóa" }],
   },
   {
     title: "Giải pháp carbon",

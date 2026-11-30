@@ -845,6 +845,87 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     expect(await downloads()).toEqual([]);
   });
 
+  it("báo ngày hồ sơ tự xóa khi mọi báo cáo chưa gắn email, tính theo hạn muộn nhất", async () => {
+    const ops = await session("ops");
+    const day = 24 * 3_600_000;
+    const exported = await newReport();
+    await exportOnce(exported.reportCode);
+    await exportOnce(exported.reportCode);
+    const empty = await newReport();
+    const owner = await login("chu@example.com");
+    const owned = await newReport(owner);
+    await database.pool.query(
+      "update report_exports set created_at = now() - interval '5 days' where id = (select id from report_exports order by created_at limit 1)",
+    );
+
+    async function detail(reportCode: string) {
+      const response = await api()
+        .get(`/api/v1/admin/customers/${await companyId(reportCode)}`)
+        .set("Cookie", ops)
+        .expect(200);
+      return response.body as {
+        autoRemoveAt: string | null;
+        exports: { expiresAt: string | null }[];
+        reports: { createdAt: string }[];
+      };
+    }
+
+    const withExports = await detail(exported.reportCode);
+    const latest = Math.max(...withExports.exports.map((item) => Date.parse(item.expiresAt ?? "")));
+    expect(Date.parse(withExports.autoRemoveAt ?? "")).toBe(latest);
+
+    const withoutExport = await detail(empty.reportCode);
+    expect(
+      Date.parse(withoutExport.autoRemoveAt ?? "") - Date.parse(withoutExport.reports[0]?.createdAt ?? ""),
+    ).toBe(7 * day);
+
+    expect((await detail(owned.reportCode)).autoRemoveAt).toBeNull();
+
+    await database.pool.query("update reports set company_id = $1 where code = $2", [
+      await companyId(empty.reportCode),
+      owned.reportCode,
+    ]);
+    expect((await detail(empty.reportCode)).autoRemoveAt).toBeNull();
+  });
+
+  it("lọc hồ sơ sắp tự xóa, xếp hạn gần nhất lên đầu và khớp với việc dọn", async () => {
+    const ops = await session("ops");
+    const soon = await newReport();
+    const later = await newReport();
+    const owner = await login("chu@example.com");
+    await newReport(owner);
+    await database.pool.query("update reports set created_at = now() - interval '6 days' where code = $1", [soon.reportCode]);
+
+    async function list(query: string) {
+      const response = await api().get(`/api/v1/admin/customers${query}`).set("Cookie", ops).expect(200);
+      return response.body as { total: number; items: { id: string; autoRemoveAt: string | null }[] };
+    }
+
+    expect((await list("")).total).toBe(3);
+    const pending = await list("?autoRemove=pending");
+    expect(pending.total).toBe(2);
+    expect(pending.items.map((item) => item.id)).toEqual([
+      await companyId(soon.reportCode),
+      await companyId(later.reportCode),
+    ]);
+    expect(pending.items.every((item) => item.autoRemoveAt !== null)).toBe(true);
+    await api().get("/api/v1/admin/customers?autoRemove=all").set("Cookie", ops).expect(400);
+
+    const csv = await api()
+      .get("/api/v1/admin/customers/export?autoRemove=pending")
+      .set("Cookie", ops)
+      .expect(200);
+    const lines = csv.text.trim().split("\r\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.endsWith("Ngày tạo,Tự xóa sau")).toBe(true);
+
+    await database.pool.query("update reports set created_at = now() - interval '8 days' where code = $1", [soon.reportCode]);
+    await cleanup().abandonedReports();
+    const left = await list("?autoRemove=pending");
+    expect(left.total).toBe(1);
+    expect((await list("")).total).toBe(2);
+  });
+
   it("cho vận hành và quản trị viên tải đúng tệp PDF, Word và ghi nhật ký từng lượt", async () => {
     const { reportCode } = await newReport();
     const { exportId } = await exportOnce(reportCode);

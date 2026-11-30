@@ -1,6 +1,6 @@
 "use client";
 
-import type { FileHealth } from "@esg/shared";
+import { RETENTION, type FileHealth } from "@esg/shared";
 import { RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 
@@ -72,6 +72,8 @@ export function FilesSection() {
         <>
           <p className="text-sm text-muted">
             Đối chiếu database với ổ đĩa lúc {formatDateTime(health.checkedAt)}.
+            Tệp đang chờ dọn là tệp đã bị xóa, còn nằm trên máy chủ{" "}
+            {RETENTION.removedFileDays} ngày rồi mới xóa hẳn.
           </p>
           <div className="flex flex-wrap gap-3">
             <Figure value={health.missingTotal} label="Tệp bị mất trên đĩa" />

@@ -17,6 +17,7 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 7.1 | Bộ câu hỏi dễ dùng hơn (xong 28/11/2026) | File Excel mẫu tiếng Việt, nhập hai định dạng, ẩn phần kỹ thuật khỏi người quản trị | `apps/api`, `apps/web` (admin) | Tải mẫu, sửa, nhập lại; dữ liệu ẩn không mất |
 | 7.2 | Tải báo cáo ở trang quản trị (xong 29/11/2026) | Quản trị viên và vận hành tải PDF, Word của từng lần xuất; nâng Next.js; chú thích màu cột Excel | `apps/api`, `apps/web` (admin) | Tải đúng tệp theo vai trò, ghi nhật ký |
 | 7.3 | Đổi quy tắc lưu bản xuất (xong 29/11/2026) | Giữ mọi lần xuất; bản chưa gắn email giữ 7 ngày thay vì 24 giờ | `apps/api`, `packages/shared`, `apps/web` (admin) | Không xóa bản cũ; xóa đúng bản chưa gắn email quá 7 ngày |
+| 7.4 | Hiển thị dữ liệu tự xóa (xong 30/11/2026) | Trang **Dữ liệu tự xóa**, nhãn và cảnh báo hồ sơ sắp bị dọn, chú thích việc nền, một nguồn thời hạn dùng chung | `apps/api`, `packages/shared`, `apps/web` (admin) | Ngày báo trước khớp việc dọn; đúng theo vai trò |
 | 8 | Chuyển frontend sang API v2 | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
 | 9 | Chuyển dữ liệu | `tools/migrate-from-sheet`, chạy khô và chạy thật trên bản thử, đối chiếu số liệu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
 | 10 | Hạ tầng và cutover | VPS, Docker Compose, Caddy, sao lưu và diễn tập khôi phục, CI/CD, DNS, gửi email thật, chuyển | Hệ thống production | Danh sách ở `backend-deployment.md`, mục 6 |
@@ -144,6 +145,16 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **Giai đo�
 - Website đang chạy (Apps Script) vẫn giữ 5 lần xuất mới nhất cho tới khi xong giai đoạn 8.
 - Không có biến môi trường mới, không có migration mới.
 - Kiểm thử: 139 đơn vị, 210 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử 9 kịch bản trên trình duyệt.
+
+### 1.11 Kết quả giai đoạn 7.4 (30/11/2026)
+
+- Trang `/quan-tri/du-lieu-tu-xoa` cho mọi vai trò: khi nào xóa, mất gì, cách giữ, thứ không bao giờ tự xóa; quản trị viên và vận hành thấy số hồ sơ đang chờ.
+- Doanh nghiệp: nhãn ngày tự xóa, lọc **Chờ tự xóa**, cột trong file xuất, khung cảnh báo ở hồ sơ, gợi ý khi hồ sơ không còn.
+- Trang hệ thống giải thích từng việc nền và ghi số đã dọn bằng chữ; ghi chú ở thư, tệp, ảnh bài viết, dọn bản dịch.
+- Thời hạn gom vào `RETENTION` (`@esg/shared`). Quy tắc xóa không đổi.
+- Không có biến môi trường mới, không có migration mới.
+- Kiểm thử: 139 đơn vị, 212 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử 11 kịch bản trên trình duyệt.
+- Việc cần làm ở GĐ 8: bỏ câu nói về website công khai và Google Drive ở trang **Dữ liệu tự xóa** (`retention-page.tsx`) và hướng dẫn mục 7.6; đảm bảo website công khai báo cho người dùng hạn 6 giờ để xác minh email.
 
 **Giai đoạn kế tiếp (GĐ 8):** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, thêm định tuyến câu hỏi theo lĩnh vực phụ và hoạt động đặc thù (ROUTE-01: luôn hỏi hồ sơ và câu chung; thêm nhóm ngành nếu lĩnh vực chính, lĩnh vực phụ hoặc mã hoạt động khớp; doanh nghiệp có thể thấy nhiều câu hơn trước), bỏ các route gọi Apps Script.
 

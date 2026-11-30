@@ -1,8 +1,10 @@
 # Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
 
-Áp dụng từ giai đoạn 7.3 (29/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+Áp dụng từ giai đoạn 7.4 (30/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
 
 > **Quan trọng, cho tới khi xong giai đoạn 8:** website công khai (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ) vẫn đọc và ghi Google Sheet/Apps Script. Những gì sửa ở trang quản trị v2 **chưa hiện** trên website công khai. Nội dung thật vẫn sửa theo cách cũ (xem `huong-dan-quan-tri-bo-cau-hoi.md`).
+
+> **Thấy thiếu dữ liệu?** Xem mục 7 (Dữ liệu tự xóa) trước: hệ thống có tự dọn một số dữ liệu quá hạn.
 
 ## 1. Đăng nhập và quyền
 
@@ -15,8 +17,8 @@
 | Vai trò | Thấy các mục |
 | --- | --- |
 | Quản trị viên (`admin`) | Tất cả |
-| Biên tập nội dung (`content`) | Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Giải pháp carbon |
-| Vận hành (`ops`) | Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Giải pháp carbon |
+| Biên tập nội dung (`content`) | Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Dữ liệu tự xóa, Giải pháp carbon |
+| Vận hành (`ops`) | Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Dữ liệu tự xóa, Giải pháp carbon |
 
 Danh sách nào có bộ lọc thì bộ lọc nằm trên địa chỉ trang, có thể gửi đường dẫn cho đồng nghiệp.
 
@@ -29,6 +31,8 @@ Danh sách nào có bộ lọc thì bộ lọc nằm trên địa chỉ trang, c
 | Phản hồi | Xem đánh giá gửi trực tiếp và qua thư mời, điểm trung bình |
 
 Nút **Xuất CSV** và **Xuất Excel** tải đúng danh sách đang lọc (tối đa 10.000 dòng). Mỗi lần xuất được ghi nhật ký.
+
+Ở mục **Doanh nghiệp**, hồ sơ sắp bị hệ thống tự dọn có nhãn **Tự xóa sau (ngày giờ)**. Chọn **Chờ tự xóa** ở ô lọc **Tự xóa** để xem riêng các hồ sơ này, hạn gần nhất đứng đầu. File xuất có cột **Tự xóa sau**. Mở một hồ sơ như vậy sẽ thấy khung cảnh báo ghi lý do, những gì mất theo và cách giữ.
 
 ### 2.1 Tải báo cáo của doanh nghiệp
 
@@ -206,10 +210,61 @@ Thêm tài khoản, đổi họ tên, vai trò, đặt lại mật khẩu, tắt
 | Phần | Nội dung |
 | --- | --- |
 | Cài đặt | Số ngày sau khi xuất báo cáo thì mời đánh giá (1–29); email nhận thông báo yêu cầu mới. Để trống thì dùng mặc định (5 ngày; `ADMIN_NOTIFY_EMAIL`) |
-| Việc nền | Lần chạy gần nhất của từng việc, nút **Chạy ngay** |
+| Việc nền | Giải thích từng việc, lần chạy gần nhất, đã dọn bao nhiêu, nút **Chạy ngay** (chỉ dọn dữ liệu đã quá hạn) |
 | Thư | Thư gửi lỗi, đang chờ, đã gửi. **Gửi lại** hoặc **Xóa** thư lỗi. Thư chứa mã OTP không gửi lại được |
 | Tệp lưu trữ | Tệp bị mất trên đĩa, tệp thừa (xóa được nếu cũ hơn 24 giờ), tệp đang chờ dọn, dung lượng theo loại |
 
 ## 6. Giải pháp carbon
 
 Hai trang **Trồng rừng** và **Tín chỉ carbon** là bản mẫu, chưa lưu dữ liệu. Nay phải đăng nhập mới xem được.
+
+## 7. Dữ liệu tự xóa
+
+Trên trang quản trị: mục **Dữ liệu tự xóa** ở thanh bên, mọi tài khoản đều xem được. Mục này ghi cùng nội dung dưới đây và, với quản trị viên và vận hành, số hồ sơ doanh nghiệp đang chờ tự xóa.
+
+Dữ liệu quá hạn được hệ thống tự dọn, đó không phải lỗi. **Dữ liệu đã dọn không khôi phục được trên trang quản trị.** Nếu mất thứ không nằm trong các trường hợp dưới đây, hãy báo quản trị viên.
+
+### 7.1 Doanh nghiệp và báo cáo
+
+**Xác minh email** là bước người làm khảo sát nhập mã 6 số gửi tới email của họ, thực hiện trong 6 giờ sau khi xuất báo cáo. Đã quá giờ thì xuất lại báo cáo rồi xác minh. Quản trị không làm thay được.
+
+| Dữ liệu | Khi nào bị xóa | Mất những gì | Muốn giữ thì làm gì |
+| --- | --- | --- | --- |
+| **Hồ sơ doanh nghiệp** | Khi doanh nghiệp không còn báo cáo nào (hai dòng dưới, hoặc người dùng tự xóa báo cáo cuối cùng) | Hồ sơ biến khỏi danh sách, cùng thông tin liên hệ, logo, lịch sử đồng ý, trạng thái chăm sóc, ghi chú, người phụ trách, lịch hẹn. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ | Doanh nghiệp xác minh email. Hoặc trước hạn, lọc **Chờ tự xóa** rồi **Xuất Excel** để lưu thông tin liên hệ, trạng thái, ghi chú |
+| Bản xuất báo cáo chưa xác minh email | 7 ngày sau khi xuất | Tệp PDF, Word và câu trả lời của lần xuất đó | Xác minh email, hoặc tải tệp về trước hạn |
+| Báo cáo chưa xuất lần nào, chưa xác minh | 7 ngày sau khi khai thông tin doanh nghiệp | Mã báo cáo đã cấp và dữ liệu đi kèm | Xuất báo cáo rồi xác minh email |
+| Bản nháp khảo sát lưu trên hệ thống | 12 tháng không cập nhật | Câu trả lời đang làm dở | Người dùng mở và lưu lại |
+
+Ví dụ: doanh nghiệp xuất báo cáo ngày 1/12 và không xác minh email. Danh sách hiện nhãn **Tự xóa sau 8/12**. Nếu ngày 5/12 họ xuất thêm một lần, hạn của hồ sơ lùi thành 12/12 (bản ngày 1/12 vẫn bị xóa ngày 8/12).
+
+### 7.2 Bài viết, ảnh và bản dịch
+
+| Dữ liệu | Khi nào bị xóa | Ghi nhớ |
+| --- | --- | --- |
+| Ảnh đã tải lên nhưng bài chưa được lưu | 24 giờ sau khi tải lên | Thêm ảnh xong bấm **Lưu nháp** hoặc **Đăng bài** |
+| Ảnh đã gỡ khỏi bài, hoặc thuộc bài đã xóa | Ngừng dùng ngay nếu không bài nào khác dùng, xóa hẳn sau 7 ngày | Giữ ảnh gốc trên máy của bạn |
+| Bản dịch máy của đoạn chữ không còn dùng | Mỗi ngày | Bản sửa tay luôn được giữ; đoạn chữ dùng lại thì được dịch lại |
+
+### 7.3 Dữ liệu kỹ thuật
+
+| Dữ liệu | Khi nào bị xóa |
+| --- | --- |
+| Dòng thư đã gửi trong danh sách (thư đã tới người nhận không bị ảnh hưởng) | Sau 30 ngày, dọn mỗi tuần một lần |
+| Mã xác nhận email | 1 ngày sau khi hết hạn hoặc đã dùng |
+| Phiên đăng nhập đã hết hạn | Dọn mỗi giờ |
+| Bộ đếm chống thao tác dồn dập | Sau 2 ngày |
+
+### 7.4 Không bao giờ tự xóa
+
+Báo cáo đã xác minh email và hồ sơ doanh nghiệp của báo cáo đó (chỉ mất khi chính người dùng xóa); yêu cầu tư vấn và ghi chú; phản hồi; bài viết (kể cả nháp) và số liệu; bản dịch sửa tay; mọi phiên bản bộ câu hỏi; tài khoản; nhật ký thao tác; thư gửi lỗi.
+
+### 7.5 Chỉ mất khi có người bấm xóa
+
+Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu hỏi trong bản nháp (nhập Excel trùng số phiên bản một bản nháp sẽ thay bản nháp đó); thư gửi lỗi và tệp thừa; báo cáo, minh chứng, bản nháp do người dùng tự xóa.
+
+### 7.6 Lưu ý
+
+- Việc dọn chạy theo lịch nên dữ liệu có thể còn thêm một thời gian ngắn sau hạn.
+- Tệp của dữ liệu đã dọn còn trên máy chủ thêm 7 ngày. Cần lấy lại một tệp thì báo bộ phận kỹ thuật ngay trong thời gian này; cách này không đưa hồ sơ đã xóa trở lại danh sách.
+- Các quy tắc trên áp dụng cho hệ thống mới. Báo cáo tạo trên website công khai vẫn lưu ở Google Drive theo quy định cũ cho tới khi xong giai đoạn 8.
+

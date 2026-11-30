@@ -1,3 +1,5 @@
+import { RETENTION } from "@esg/shared/node";
+
 import type { FileKind } from "../database/schema/index.js";
 
 export const MIME_PNG = "image/png";
@@ -44,5 +46,5 @@ export const FILE_RULES: Readonly<Record<UploadKind, FileRule>> = {
 export const MAX_UPLOAD_BYTES = 25 * MB;
 export const MAX_EVIDENCE_FILES_PER_REPORT = 10;
 
-export const FILE_UNREFERENCED_GRACE_HOURS = 24;
-export const FILE_PURGE_GRACE_DAYS = 7;
+export const FILE_UNREFERENCED_GRACE_HOURS = RETENTION.unusedFileHours;
+export const FILE_PURGE_GRACE_DAYS = RETENTION.removedFileDays;

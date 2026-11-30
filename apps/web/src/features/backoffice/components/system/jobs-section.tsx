@@ -2,12 +2,15 @@
 
 import type { JobView } from "@esg/shared";
 import { Play, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui";
 
 import { errorMessage, sendJson } from "../../lib/api";
 import { formatDateTime } from "../../lib/dates";
+import { describeJob, describeJobResult } from "../../lib/job-descriptions";
+import { RETENTION_PATH } from "../../lib/nav";
 import { useResource } from "../../lib/use-resource";
 import { Badge } from "../badge";
 import { DataTable } from "../data-table";
@@ -94,6 +97,14 @@ export function JobsSection() {
           Tải lại
         </Button>
       </div>
+      <p className="text-sm text-muted">
+        Các việc hệ thống tự làm theo lịch. Bình thường bạn không cần bấm gì.
+        Nút <b>Chạy ngay</b> của việc dọn dẹp xóa ngay dữ liệu đã quá hạn, không
+        xóa dữ liệu còn hạn.{" "}
+        <Link href={RETENTION_PATH} className="text-primary-700 underline">
+          Xem hạn của từng loại dữ liệu
+        </Link>
+      </p>
       {resource.error ? (
         <LoadError error={resource.error} onRetry={resource.reload} />
       ) : null}
@@ -105,7 +116,18 @@ export function JobsSection() {
           busy={resource.loading}
           empty="Không có việc nền nào."
           columns={[
-            { header: "Công việc", cell: (job) => jobLabel(job.name) },
+            {
+              header: "Công việc",
+              className: "max-w-80",
+              cell: (job) => (
+                <div>
+                  <div>{jobLabel(job.name)}</div>
+                  <div className="text-xs text-muted">
+                    {describeJob(job.name)}
+                  </div>
+                </div>
+              ),
+            },
             { header: "Chu kỳ", cell: (job) => interval(job.intervalSeconds) },
             {
               header: "Lần chạy gần nhất",
@@ -129,9 +151,16 @@ export function JobsSection() {
                     <Badge tone={RUN_STATUS[job.lastRun.status].tone}>
                       {RUN_STATUS[job.lastRun.status].label}
                     </Badge>
+                    {job.lastRun.status === "succeeded" ? (
+                      <div className="text-xs">
+                        {describeJobResult(job.name, job.lastRun.detail)}
+                      </div>
+                    ) : null}
                     {job.lastRun.detail ? (
                       <details className="text-xs text-muted">
-                        <summary className="cursor-pointer">Chi tiết</summary>
+                        <summary className="cursor-pointer">
+                          Chi tiết kỹ thuật
+                        </summary>
                         <pre className="mt-1 whitespace-pre-wrap break-all">
                           {JSON.stringify(job.lastRun.detail, null, 2)}
                         </pre>

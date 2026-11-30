@@ -7,6 +7,7 @@ export const listCustomersQuerySchema = pageQuerySchema.extend({
   careStatus: z.enum(CARE_STATUSES).optional(),
   assignedAdminId: z.uuid().optional(),
   q: z.string().trim().min(1).max(100).optional(),
+  autoRemove: z.enum(["pending"]).optional(),
 });
 
 export const updateCustomerSchema = z

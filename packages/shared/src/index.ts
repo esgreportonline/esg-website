@@ -25,5 +25,6 @@ export * from "./report-theme";
 export type { ReportTranslator } from "./report-text";
 export { withTranslator } from "./report-text";
 export * from "./report-types";
+export * from "./retention";
 export * from "./select-survey";
 export * from "./survey";

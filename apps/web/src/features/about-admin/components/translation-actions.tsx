@@ -168,7 +168,8 @@ export function TranslationActions({
         >
           <p>
             Xóa bản dịch máy của những đoạn chữ không còn xuất hiện trên
-            website. Bản sửa tay luôn được giữ lại.
+            website. Bản sửa tay luôn được giữ lại. Hệ thống cũng tự làm việc
+            này mỗi ngày.
           </p>
         </ConfirmDialog>
       ) : null}

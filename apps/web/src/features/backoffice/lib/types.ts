@@ -91,6 +91,7 @@ export interface Customer {
   createdAt: string;
   reportCount: number;
   advisoryConsent: boolean | null;
+  autoRemoveAt: string | null;
 }
 
 export interface CustomerReportExport {

@@ -1,9 +1,11 @@
+import { RETENTION } from "@esg/shared/node";
+
 import { hmacHex, safeEqualHex } from "../auth/crypto.js";
 
 export type TokenPurpose = "attach" | "claim";
 
 export const TOKEN_TTL_MS: Readonly<Record<TokenPurpose, number>> = {
-  attach: 6 * 3_600_000,
+  attach: RETENTION.verifyAfterExportHours * 3_600_000,
   claim: 24 * 3_600_000,
 };
 

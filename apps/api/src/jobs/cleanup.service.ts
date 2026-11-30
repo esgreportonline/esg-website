@@ -1,3 +1,4 @@
+import { RETENTION } from "@esg/shared/node";
 import { Inject, Injectable } from "@nestjs/common";
 import { sql } from "drizzle-orm";
 
@@ -19,8 +20,8 @@ export class CleanupService {
   async otpChallenges(): Promise<number> {
     return this.count(sql`
       delete from otp_challenges
-      where expires_at < now() - interval '1 day'
-         or consumed_at < now() - interval '1 day'
+      where expires_at < now() - make_interval(days => ${RETENTION.expiredCodeDays})
+         or consumed_at < now() - make_interval(days => ${RETENTION.expiredCodeDays})
     `);
   }
 
@@ -31,13 +32,16 @@ export class CleanupService {
   }
 
   async rateLimits(): Promise<number> {
-    return this.count(sql`delete from rate_limits where window_start < now() - interval '2 days'`);
+    return this.count(sql`
+      delete from rate_limits
+      where window_start < now() - make_interval(days => ${RETENTION.rateLimitDays})
+    `);
   }
 
   async sentEmails(): Promise<number> {
     return this.count(sql`
       delete from email_outbox
-      where status = 'sent' and sent_at < now() - interval '30 days'
+      where status = 'sent' and sent_at < now() - make_interval(days => ${RETENTION.sentEmailDays})
     `);
   }
 

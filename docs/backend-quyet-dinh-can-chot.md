@@ -49,6 +49,16 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 | Chữ giao diện cố định (nút, nhãn, tiêu đề) | Giữ trong mã nguồn, tính sau |
 | Tên tab `12 Logic cho Bình` | Không đổi trên Google Sheet đang chạy; người quản trị dùng file mẫu mới không có tab này |
 
+## Việc cần chốt phát sinh ở GĐ 7.4 (30/11/2026)
+
+Chưa đổi gì; hiện trạng đã hiển thị trên trang quản trị.
+
+| Việc | Hiện trạng | Đề xuất |
+| --- | --- | --- |
+| Hồ sơ đang được chăm sóc bị xóa theo báo cáo cuối cùng | Mất cả ghi chú, người phụ trách, lịch hẹn | Giữ hồ sơ đã có dữ liệu chăm sóc, chỉ xóa báo cáo; cần cân nhắc thời hạn lưu thông tin liên hệ |
+| Thời gian được xác minh email sau khi xuất | 6 giờ, trong khi bản xuất được giữ 7 ngày | Nâng lên 7 ngày cho khớp |
+| Dữ liệu nhập từ Sheet bị việc dọn xóa | Xem `backend-migration.md`, mục 4 | Chốt ở GĐ 9 |
+
 ## Cách trả lời
 
 Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 đổi thành ... ". Mục nào bạn chưa trả lời, tôi sẽ giữ theo cột "Đề xuất" khi đến giai đoạn liên quan và nhắc lại trước khi làm.

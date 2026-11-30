@@ -90,6 +90,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `user_sessions`, `admin_sessions` | Hết hạn | Hằng giờ (đã làm GĐ 2) |
 | `rate_limits` | `window_start` cũ hơn 2 ngày | Hằng ngày (đã làm GĐ 2) |
 | `files` chưa tham chiếu | `referenced_at` rỗng sau 24 giờ → xóa mềm, 7 ngày sau xóa tệp trên đĩa rồi xóa dòng | Hằng giờ (đã làm GĐ 4, `cleanup-orphan-files`) |
+| `companies` | Báo cáo cuối cùng của doanh nghiệp bị xóa (việc nền hoặc người dùng xóa) → xóa hồ sơ trong cùng giao dịch, kể cả cột chăm sóc và `consents`; logo đánh dấu xóa; `inquiries.company_id` đặt null. Danh sách quản trị báo trước ngày này (GĐ 7.4) | Cùng giao dịch xóa báo cáo |
 | `report_exports` chưa gắn email | Báo cáo chưa có chủ, bản xuất quá 7 ngày thì xóa dòng và đánh dấu xóa tệp PDF/Word (QĐ-02, sửa ở GĐ 7.3); báo cáo ẩn danh không có bản xuất quá 7 ngày | Hằng giờ (đã làm GĐ 4, `cleanup-unattached-exports`) |
 | `files` ảnh bài viết | Gỡ ảnh khỏi bài hoặc xóa bài: đánh dấu xóa ngay trong cùng giao dịch nếu không bài nào khác dùng (khôi phục được nếu gắn lại trong 6 ngày). Việc `cleanup-post-images` quét sót: ảnh từng được dùng, không còn trong `post_files` (thay `trashUnusedImages_`). Ảnh tải lên mà chưa bài nào dùng thuộc dòng `files` chưa tham chiếu | Ngay khi sửa/xóa bài và hằng ngày (đã làm GĐ 6) |
 | `post_likes` | Bài bị xóa → xóa theo | Cascade (đã làm GĐ 6) |
@@ -97,6 +98,8 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `evidence_files` | Báo cáo bị xóa → xóa theo, `files` tương ứng thành mồ côi | Cascade, rồi job tệp |
 | `email_outbox` | `sent` quá 30 ngày (thư `failed` được giữ để quản trị xem) | Hằng tuần (đã làm GĐ 2) |
 | Bản nháp | Người dùng xóa báo cáo → xóa nháp; nháp quá 12 tháng không cập nhật (QĐ-13) | Hằng ngày (đã làm GĐ 4, `cleanup-stale-drafts`) |
+
+Mọi thời hạn ở bảng trên lấy từ `RETENTION` trong `packages/shared/src/retention.ts` (GĐ 7.4); hằng số trong `apps/api` và chữ trên trang quản trị cùng đọc từ đó. Đổi một thời hạn chỉ sửa ở file này, rồi rà lại `huong-dan-trang-quan-tri.md`, mục 7. Giải thích cho người quản trị ở mục đó và trang **Dữ liệu tự xóa**.
 
 ### 8.1 Cơ chế việc nền (đã làm ở GĐ 2)
 
@@ -118,7 +121,7 @@ Bản ngân hàng câu hỏi nháp xóa được từ trang quản trị (nhóm,
 | `admin_sessions` → `admin_users` | Xóa theo |
 | `companies.user_id`, `reports.owner_user_id`, `files.owner_user_id`, `evidence_files.uploaded_by_user_id` → `users` | Đặt null; dữ liệu doanh nghiệp, báo cáo, tệp vẫn còn |
 | `inquiries.assigned_admin_id`, `inquiry_notes.admin_id`, `posts.author_admin_id` → `admin_users` | Đặt null |
-| `reports.company_id` → `companies` | Chặn xóa; xóa báo cáo không xóa hồ sơ doanh nghiệp (dữ liệu CRM) |
+| `reports.company_id` → `companies` | Chặn xóa hồ sơ khi còn báo cáo; xóa báo cáo cuối cùng thì ứng dụng xóa luôn hồ sơ (mục 8) |
 | `report_exports`, `evidence_files`, `report_drafts` → `reports` | Xóa theo; tệp trong `files` thành mồ côi và do job dọn |
 | `reports.bank_version_id`, `report_exports.bank_version_id` → `question_banks` | Chặn xóa: không xóa được bản ngân hàng câu hỏi đã có báo cáo dùng |
 | `consents` → `companies` | Xóa theo |

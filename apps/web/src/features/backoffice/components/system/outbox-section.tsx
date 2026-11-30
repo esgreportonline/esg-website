@@ -1,6 +1,6 @@
 "use client";
 
-import type { OutboxItem, OutboxList } from "@esg/shared";
+import { RETENTION, type OutboxItem, type OutboxList } from "@esg/shared";
 import { useState } from "react";
 
 import { Button } from "@/components/ui";
@@ -66,6 +66,10 @@ export function OutboxSection() {
   return (
     <section className="space-y-2">
       <h2 className="text-base">Thư gửi đi</h2>
+      <p className="text-sm text-muted">
+        Thư đã gửi tự xóa khỏi danh sách sau {RETENTION.sentEmailDays} ngày.
+        Thư gửi lỗi được giữ cho tới khi bạn xóa.
+      </p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Lọc thư">
         {STATUSES.map((item) => (
           <Button

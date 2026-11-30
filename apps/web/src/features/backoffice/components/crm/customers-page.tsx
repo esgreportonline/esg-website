@@ -11,6 +11,7 @@ import {
   sectorLabel,
   toOptions,
 } from "../../lib/labels";
+import { RETENTION_PATH } from "../../lib/nav";
 import type { Customer, Paged } from "../../lib/types";
 import { PAGE_SIZE, useQueryState } from "../../lib/use-query-state";
 import { useResource } from "../../lib/use-resource";
@@ -20,7 +21,7 @@ import { DataTable, Pagination, type Column } from "../data-table";
 import { ExportButtons } from "../export-buttons";
 import { FilterBar, FilterSelect, SearchBox } from "../filters";
 import { PageHeader } from "../page-header";
-import { LoadError, Loading } from "../states";
+import { LoadError, Loading, Notice } from "../states";
 
 export function CustomersPage() {
   const query = useQueryState();
@@ -29,6 +30,7 @@ export function CustomersPage() {
     q: query.get("q"),
     careStatus: query.get("careStatus"),
     assignedAdminId: query.get("assignee"),
+    autoRemove: query.get("autoRemove"),
   };
   const list = useResource<Paged<Customer>>(
     withQuery("/admin/customers", {
@@ -54,6 +56,13 @@ export function CustomersPage() {
               .filter(Boolean)
               .join(" · ")}
           </div>
+          {row.autoRemoveAt === null ? null : (
+            <div className="mt-1">
+              <Badge tone="amber">
+                Tự xóa sau {formatDateTime(row.autoRemoveAt)}
+              </Badge>
+            </div>
+          )}
         </>
       ),
     },
@@ -126,6 +135,13 @@ export function CustomersPage() {
           />
         }
       />
+      <Notice>
+        Hồ sơ chưa có báo cáo nào được xác minh email sẽ <b>tự xóa</b> sau thời
+        hạn ghi dưới tên doanh nghiệp.{" "}
+        <Link href={RETENTION_PATH} className="text-primary-700 underline">
+          Xem những dữ liệu nào bị tự xóa
+        </Link>
+      </Notice>
       <FilterBar active={query.active} onClear={query.clear}>
         <SearchBox
           value={filters.q}
@@ -143,6 +159,12 @@ export function CustomersPage() {
           value={filters.assignedAdminId}
           options={assignees.options}
           onChange={(assignee) => query.set({ assignee })}
+        />
+        <FilterSelect
+          label="Tự xóa"
+          value={filters.autoRemove}
+          options={[{ value: "pending", label: "Chờ tự xóa" }]}
+          onChange={(autoRemove) => query.set({ autoRemove })}
         />
       </FilterBar>
       {list.error ? (

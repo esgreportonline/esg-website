@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -20,6 +21,7 @@ import {
   sectorLabel,
   toOptions,
 } from "../../lib/labels";
+import { RETENTION_PATH } from "../../lib/nav";
 import type { CustomerDetail } from "../../lib/types";
 import { useResource } from "../../lib/use-resource";
 import { useUnsavedWarning } from "../../lib/use-unsaved-warning";
@@ -28,9 +30,10 @@ import { Badge } from "../badge";
 import { Choice } from "../choice";
 import { DataTable } from "../data-table";
 import { PageHeader } from "../page-header";
-import { LoadError, Loading } from "../states";
+import { LoadError, Loading, Notice } from "../states";
 import { useNotify } from "../toast";
 import { DetailList, EmailLink, PhoneLink } from "./detail-list";
+import { RemovalWarning } from "./removal-warning";
 import { ReportExports } from "./report-exports";
 
 const BACK = {
@@ -181,6 +184,15 @@ export function CustomerDetailPage({ id }: { id: string }) {
         ) : (
           <Loading />
         )}
+        {resource.error?.status === 404 ? (
+          <Notice>
+            Nếu hồ sơ này từng có trong danh sách, có thể hệ thống đã tự xóa vì
+            quá hạn xác minh email, hoặc người dùng đã xóa báo cáo cuối cùng.{" "}
+            <Link href={RETENTION_PATH} className="text-primary-700 underline">
+              Xem quy định tự xóa
+            </Link>
+          </Notice>
+        ) : null}
       </div>
     );
   }
@@ -197,6 +209,12 @@ export function CustomerDetailPage({ id }: { id: string }) {
           </Badge>
         }
       />
+      {customer.autoRemoveAt === null ? null : (
+        <RemovalWarning
+          removeAt={customer.autoRemoveAt}
+          hasExports={customer.exports.length > 0}
+        />
+      )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
           <Card className="space-y-4 p-5">

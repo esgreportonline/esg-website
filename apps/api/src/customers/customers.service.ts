@@ -9,12 +9,33 @@ import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import { adminUsers, companies, consents, reportExports, reports } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
-import { UNATTACHED_EXPORT_MAX_AGE_HOURS } from "../reports/reports.constants.js";
+import {
+  ABANDONED_REPORT_MAX_AGE_DAYS,
+  UNATTACHED_EXPORT_MAX_AGE_HOURS,
+} from "../reports/reports.constants.js";
 import { buildTableFile, type ExportFormat, type TableFile } from "../table-export/table-export.js";
 import type { ListCustomersQuery, UpdateCustomerInput } from "./customers.schemas.js";
 
 const reportCount = sql<number>`(select count(*)::int from reports r where r.company_id = companies.id)`;
 const advisoryConsent = sql<boolean | null>`(select c.granted from consents c where c.company_id = companies.id and c.kind = 'advisory' order by c.created_at desc limit 1)`;
+
+const pendingRemoval = sql`(
+  exists (select 1 from reports r where r.company_id = companies.id)
+  and not exists (
+    select 1 from reports r where r.company_id = companies.id and r.owner_user_id is not null
+  )
+)`;
+const autoRemoveAt = sql<Date | null>`(
+  case when ${pendingRemoval} then (
+    select max(coalesce(
+      (select max(e.created_at) from report_exports e where e.report_id = r.id)
+        + make_interval(hours => ${UNATTACHED_EXPORT_MAX_AGE_HOURS}),
+      r.created_at + make_interval(days => ${ABANDONED_REPORT_MAX_AGE_DAYS})
+    ))
+    from reports r
+    where r.company_id = companies.id
+  ) end
+)`.mapWith(companies.createdAt);
 
 const listColumns = {
   id: companies.id,
@@ -34,6 +55,7 @@ const listColumns = {
   createdAt: companies.createdAt,
   reportCount,
   advisoryConsent,
+  autoRemoveAt,
 };
 
 function iso(value: Date | null): string | null {
@@ -64,12 +86,14 @@ function view(row: {
   createdAt: Date;
   reportCount: number;
   advisoryConsent: boolean | null;
+  autoRemoveAt: Date | null;
 }) {
   return {
     ...row,
     nextContactAt: iso(row.nextContactAt),
     firstContactedAt: iso(row.firstContactedAt),
     createdAt: row.createdAt.toISOString(),
+    autoRemoveAt: iso(row.autoRemoveAt),
   };
 }
 
@@ -88,7 +112,7 @@ export class CustomersService {
         .select(listColumns)
         .from(companies)
         .where(where)
-        .orderBy(desc(companies.createdAt), desc(companies.id))
+        .orderBy(...this.ordering(query))
         .limit(query.limit)
         .offset(query.offset),
       this.db.select({ total: count() }).from(companies).where(where),
@@ -285,7 +309,7 @@ export class CustomersService {
       .select(listColumns)
       .from(companies)
       .where(this.filters(query))
-      .orderBy(desc(companies.createdAt), desc(companies.id))
+      .orderBy(...this.ordering(query))
       .limit(EXPORT_ROW_LIMIT);
     await this.audit.record({
       actorType: "admin",
@@ -318,12 +342,21 @@ export class CustomersService {
         { header: "Liên hệ tiếp theo", value: (row) => row.nextContactAt },
         { header: "Ghi chú", value: (row) => row.careNote },
         { header: "Ngày tạo", value: (row) => row.createdAt },
+        { header: "Tự xóa sau", value: (row) => row.autoRemoveAt },
       ],
     });
   }
 
+  private ordering(query: ListCustomersQuery): SQL[] {
+    const newestFirst = [desc(companies.createdAt), desc(companies.id)];
+    return query.autoRemove === undefined ? newestFirst : [sql`${autoRemoveAt} asc`, ...newestFirst];
+  }
+
   private filters(query: ListCustomersQuery): SQL | undefined {
     const conditions: SQL[] = [];
+    if (query.autoRemove !== undefined) {
+      conditions.push(pendingRemoval);
+    }
     if (query.careStatus !== undefined) {
       conditions.push(eq(companies.careStatus, query.careStatus));
     }
