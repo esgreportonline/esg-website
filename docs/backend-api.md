@@ -62,7 +62,7 @@ Giới hạn tần suất của người đã đăng nhập (xem, tải, xóa, g
 
 Ghi chú QĐ-12 (đã chốt theo đề xuất, làm ở GĐ 4): một endpoint multipart duy nhất thay cho tải theo đoạn; không có bảng `upload_sessions`. Thân JSON tối đa 1 MB.
 
-Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ 5 bản xuất mới nhất mỗi mã báo cáo; bản xuất chưa gắn email quá 24 giờ bị xóa (QĐ-02); nháp quá 12 tháng bị xóa (QĐ-13); nếu `reports.owner_user_id` đã khác người gọi thì trả `409 owner_conflict`.
+Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ mọi lần xuất, không giới hạn số lượng (từ GĐ 7.3); bản xuất của báo cáo chưa gắn email quá 7 ngày bị xóa (QĐ-02, sửa ở GĐ 7.3); nháp quá 12 tháng bị xóa (QĐ-13); nếu `reports.owner_user_id` đã khác người gọi thì trả `409 owner_conflict`. Báo cáo chưa có chủ được gắn chủ bằng `attachToken` (6 giờ), `claimToken` (24 giờ) hoặc khi người đã đăng nhập xuất thêm vào cùng mã; khi đó mọi bản xuất còn lại của báo cáo được giữ.
 
 ## 4. Liên hệ và phản hồi
 
@@ -178,7 +178,7 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 
 ### 6.4 Báo cáo đã xuất của doanh nghiệp (GĐ 7.2)
 
-- `GET /admin/customers/:id` (và kết quả của `PATCH`) có thêm `exports`, mới nhất trước: `{ exportId, reportCode, createdAt, locale, status: "draft" | "complete", pdf, docx, expiresAt }`. `expiresAt` là thời điểm bản xuất đủ 24 giờ nếu báo cáo chưa gắn email đã xác minh, ngược lại là `null`. Job dọn dẹp xóa bản xuất sau thời điểm đó.
+- `GET /admin/customers/:id` (và kết quả của `PATCH`) có thêm `exports`, mới nhất trước: `{ exportId, reportCode, createdAt, locale, status: "draft" | "complete", pdf, docx, expiresAt }`. `expiresAt` là thời điểm bản xuất đủ 7 ngày nếu báo cáo chưa gắn email đã xác minh, ngược lại là `null`. Job dọn dẹp xóa bản xuất sau thời điểm đó.
 - `GET /admin/customers/:id/exports/:exportId/files/pdf|docx`: luồng tệp, `attachment` kèm `filename*`, `private, no-store`, `nosniff`.
 - Lỗi: `401` chưa có phiên quản trị (phiên email của khách không dùng được), `403` vai trò `content`, `400` sai mã hoặc định dạng, `404 report_not_found` (bản xuất không còn hoặc thuộc doanh nghiệp khác), `404 file_not_found` (bản xuất không có định dạng đó hoặc tệp đã xóa).
 - Mỗi lượt tải thành công ghi `audit_logs`: `action = customer.report_download`, `entity = company`, `entity_id` là mã doanh nghiệp, `meta = { reportCode, exportId, format }`. Lượt bị từ chối không ghi.

@@ -305,22 +305,23 @@ describe("POST /reports/exports", () => {
     expect(await count("report_exports")).toBe(0);
   });
 
-  it("chỉ giữ 5 bản xuất mới nhất cho mỗi báo cáo và đánh dấu xóa tệp của bản cũ", async () => {
-    const { reportCode } = await newReport();
+  it("giữ tất cả lần xuất của một báo cáo, không xóa bản cũ", async () => {
+    const owner = await login("chu@example.com");
+    const { reportCode } = await newReport(owner);
     const ids: string[] = [];
     for (let index = 0; index < 7; index += 1) {
-      ids.push((await exportOnce(reportCode)).exportId);
+      ids.push((await exportOnce(reportCode, { cookie: owner })).exportId);
     }
 
-    const kept = await rows<{ export_code: string }>(
-      "select export_code from report_exports order by created_at desc, id desc",
-    );
-    expect(kept).toHaveLength(5);
-    expect(new Set(kept.map((row) => row.export_code))).toEqual(new Set(ids.slice(2)));
+    const mine = await api().get("/api/v1/my-reports").set("Cookie", owner).expect(200);
+    const listed = (mine.body.reports as { exportId: string }[]).map((report) => report.exportId);
+    expect(listed).toHaveLength(7);
+    expect(new Set(listed)).toEqual(new Set(ids));
+    expect(await count("report_exports")).toBe(7);
     const deleted = await rows<{ n: string }>("select count(*) as n from files where deleted_at is not null");
-    expect(Number(deleted[0]?.n)).toBe(4);
+    expect(Number(deleted[0]?.n)).toBe(0);
     const live = await rows<{ n: string }>("select count(*) as n from files where deleted_at is null");
-    expect(Number(live[0]?.n)).toBe(10);
+    expect(Number(live[0]?.n)).toBe(14);
   });
 
   it("không cho người chưa đăng nhập xuất thêm vào báo cáo đã có chủ", async () => {
@@ -681,7 +682,7 @@ describe("job dọn dẹp", () => {
     await database.pool.query(sql, params);
   }
 
-  it("xóa bản xuất chưa gắn email sau 24 giờ, giữ bản đã có chủ và bản còn mới", async () => {
+  it("xóa bản xuất chưa gắn email sau 7 ngày, giữ bản đã có chủ và bản chưa đến hạn", async () => {
     const stale = await newReport();
     await exportOnce(stale.reportCode);
     const fresh = await newReport();
@@ -691,8 +692,12 @@ describe("job dọn dẹp", () => {
     await exportOnce(mine.reportCode, { cookie: owner });
 
     await age(
-      "update report_exports set created_at = now() - interval '25 hours' where report_id in (select id from reports where code = $1 or owner_user_id is not null)",
+      "update report_exports set created_at = now() - interval '169 hours' where report_id in (select id from reports where code = $1 or owner_user_id is not null)",
       [stale.reportCode],
+    );
+    await age(
+      "update report_exports set created_at = now() - interval '167 hours' where report_id in (select id from reports where code = $1)",
+      [fresh.reportCode],
     );
 
     expect(await cleanup().unattachedExports()).toBe(1);
@@ -828,7 +833,7 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
         expiresAt: expect.any(String),
       },
     ]);
-    expect(Date.parse(item?.expiresAt ?? "") - Date.parse(item?.createdAt ?? "")).toBe(24 * 3_600_000);
+    expect(Date.parse(item?.expiresAt ?? "") - Date.parse(item?.createdAt ?? "")).toBe(7 * 24 * 3_600_000);
 
     const mine = await api()
       .get(`/api/v1/admin/customers/${await companyId(owned.reportCode)}`)
@@ -892,7 +897,7 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const removed = await fetchFile(own, exportId, "pdf", ops).expect(404);
     expect(errorCode(removed.body)).toBe("file_not_found");
 
-    await database.pool.query("update report_exports set created_at = now() - interval '25 hours'");
+    await database.pool.query("update report_exports set created_at = now() - interval '169 hours'");
     await cleanup().unattachedExports();
     const expired = await fetchFile(own, exportId, "pdf", ops);
     expect(expired.status).toBe(404);

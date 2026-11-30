@@ -1,6 +1,6 @@
 # Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
 
-Áp dụng từ giai đoạn 7.2 (29/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+Áp dụng từ giai đoạn 7.3 (29/11/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
 
 > **Quan trọng, cho tới khi xong giai đoạn 8:** website công khai (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ) vẫn đọc và ghi Google Sheet/Apps Script. Những gì sửa ở trang quản trị v2 **chưa hiện** trên website công khai. Nội dung thật vẫn sửa theo cách cũ (xem `huong-dan-quan-tri-bo-cau-hoi.md`).
 
@@ -41,10 +41,11 @@ Dùng cho **Quản trị viên** và **Vận hành**.
 | --- | --- |
 | Đầy đủ, Bản nháp | **Bản nháp** là báo cáo được xuất khi doanh nghiệp chưa điền đủ |
 | Tiếng Việt, Tiếng Anh… | Ngôn ngữ của báo cáo |
-| Xóa sau (ngày giờ) | Lần xuất chưa gắn với email đã xác minh. Cần giữ thì tải về trước thời điểm này |
+| Xóa sau (ngày giờ) | Lần xuất chưa gắn với email đã xác minh, được giữ 7 ngày. Cần giữ lâu hơn thì tải về trước thời điểm này |
 | Không có nút Tải Word | Lần xuất đó chỉ có tệp PDF |
 
-- Mỗi báo cáo chỉ giữ 5 lần xuất mới nhất. Người dùng cũng có thể tự xóa báo cáo của mình.
+- Mọi lần xuất đều được lưu, không giới hạn số lượng. Lần xuất chỉ mất khi người dùng tự xóa, hoặc khi quá 7 ngày mà chưa gắn với email đã xác minh.
+- Dung lượng lưu trữ tăng theo số lần xuất. Xem ở **Trạng thái và cài đặt** (mục 5.2), phần dung lượng theo loại.
 - Mỗi lượt tải được ghi nhật ký. Báo cáo chứa thông tin của doanh nghiệp: chỉ tải khi cần và không chuyển cho người không liên quan.
 - Trang này chỉ để xem và tải. Quản trị không sửa hay tải lên báo cáo.
 - Cho tới khi xong giai đoạn 8, báo cáo tạo trên website công khai vẫn nằm ở Google Drive và chưa hiện ở đây.

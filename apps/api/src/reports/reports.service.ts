@@ -14,7 +14,6 @@ import { companies, reportExports, reports } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
 import { generateExportId } from "./report-code.js";
 import { ReportLifecycleService } from "./report-lifecycle.service.js";
-import { KEEP_EXPORTS_PER_REPORT } from "./reports.constants.js";
 import type { ExportFields } from "./reports.schemas.js";
 
 export interface CreateExportInput {
@@ -138,7 +137,6 @@ export class ReportsService {
                 .where(and(eq(companies.id, report.companyId), sql`${companies.userId} is null`));
             }
             await this.files.markReferenced(tx, uploaded);
-            await this.pruneIn(tx, report.id);
           });
           return {
             exportId,
@@ -290,35 +288,6 @@ export class ReportsService {
       throw notFound();
     }
     return row;
-  }
-
-  private async pruneIn(
-    tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
-    reportId: string,
-  ): Promise<void> {
-    const surplus = await tx
-      .select({
-        id: reportExports.id,
-        pdfFileId: reportExports.pdfFileId,
-        docxFileId: reportExports.docxFileId,
-      })
-      .from(reportExports)
-      .where(eq(reportExports.reportId, reportId))
-      .orderBy(desc(reportExports.createdAt), desc(reportExports.id))
-      .offset(KEEP_EXPORTS_PER_REPORT);
-    if (surplus.length === 0) {
-      return;
-    }
-    await tx.delete(reportExports).where(
-      sql`${reportExports.id} in (${sql.join(
-        surplus.map((row) => sql`${row.id}`),
-        sql`, `,
-      )})`,
-    );
-    await this.files.markDeleted(
-      tx,
-      surplus.flatMap((row) => [row.pdfFileId, row.docxFileId]).filter((id): id is string => id !== null),
-    );
   }
 
   private parseSnapshot(text: string): Record<string, unknown> {

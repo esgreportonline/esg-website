@@ -39,7 +39,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `companies` | `id`, `user_id` (nullable), `legal_name`, `trade_name`, `tax_code`, `legal_form`, `countries`, `primary_sector`, `secondary_sectors` (mảng), `headcount_tier`, `revenue_band`, `contact_name`, `contact_email`, `contact_phone`, `logo_file_id`, `profile` (`jsonb` cho các trường hồ sơ còn lại), `care_status` (`new`/`contacting`/`following_up`/`converted`/`closed`, mặc định `new`), `next_contact_at`, `first_contacted_at`, `care_note`, `assigned_admin_id` (nullable, đặt null khi xóa quản trị viên; thêm ở GĐ 5) | Các trường lọc/tìm kiếm là cột thật; phần còn lại vào `profile` |
 | `consents` | `id`, `company_id`, `kind` (`advisory`/`verification`/`matching`/`research`), `granted`, `granted_at`, `text_version`, `form_version` | Ứng với P-017 đến P-020; lịch sử đổi ý giữ lại (mỗi lần đổi một dòng) |
 | `reports` | `id`, `code` (`ESG-YYYYMMDD-XXXX`), `company_id`, `owner_user_id` (nullable), `status` (`draft`/`exported`), `bank_version_id`, `last_export_at` | `code` duy nhất; `owner_user_id` đặt qua luồng gắn email; nếu chủ khác thì báo xung đột |
-| `report_exports` | `id`, `export_code` (`RX-YYYYMMDD-XXXXXX`), `report_id`, `bank_version_id`, `snapshot` (`jsonb`), `pdf_file_id`, `docx_file_id`, `locale`, `brand`, `status` (`draft`/`complete`, thêm ở migration `0002`: bản xuất này làm từ khảo sát chưa hoàn tất hay đã hoàn tất) | Giữ tối đa 5 bản mới nhất mỗi `report_id`; bản cũ hơn bị xóa kèm tệp |
+| `report_exports` | `id`, `export_code` (`RX-YYYYMMDD-XXXXXX`), `report_id`, `bank_version_id`, `snapshot` (`jsonb`), `pdf_file_id`, `docx_file_id`, `locale`, `brand`, `status` (`draft`/`complete`, thêm ở migration `0002`: bản xuất này làm từ khảo sát chưa hoàn tất hay đã hoàn tất) | Giữ mọi lần xuất (từ GĐ 7.3); chỉ xóa khi người dùng tự xóa hoặc báo cáo chưa gắn email quá 7 ngày (mục 8) |
 | `report_drafts` | `id`, `user_id`, `report_id` (nullable), `data` (`jsonb`, định dạng nháp v2), `schema_version`, `updated_at` | Chỉ cho người dùng đã xác thực; mỗi `(user_id, report_id)` một dòng |
 | ~~`upload_sessions`~~ | (không tạo) | Đã bỏ theo QĐ-12 (chốt theo đề xuất): tải báo cáo một lần qua multipart, không còn tải theo đoạn |
 
@@ -77,7 +77,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 
 - `users(email)`, `reports(code)`, `report_exports(export_code)`, `inquiries(code)`, `files(storage_key)`: duy nhất.
 - `reports(owner_user_id, updated_at desc)` cho "Báo cáo của tôi".
-- `report_exports(report_id, created_at desc)` cho việc giữ 5 bản.
+- `report_exports(report_id, created_at desc)` cho việc liệt kê bản xuất của một báo cáo, mới nhất trước.
 - `inquiries(status, created_at desc)`, `inquiries(kind, created_at desc)` cho CRM.
 - `otp_challenges(email, created_at desc)`, `rate_limits(window_start)` cho dọn dẹp và kiểm tra tần suất.
 - `questions(bank_id, group_id, position)`.
@@ -90,8 +90,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `user_sessions`, `admin_sessions` | Hết hạn | Hằng giờ (đã làm GĐ 2) |
 | `rate_limits` | `window_start` cũ hơn 2 ngày | Hằng ngày (đã làm GĐ 2) |
 | `files` chưa tham chiếu | `referenced_at` rỗng sau 24 giờ → xóa mềm, 7 ngày sau xóa tệp trên đĩa rồi xóa dòng | Hằng giờ (đã làm GĐ 4, `cleanup-orphan-files`) |
-| `report_exports` thừa | Vượt 5 bản mỗi báo cáo → xóa dòng và đánh dấu xóa tệp PDF/Word | Ngay khi lưu bản mới, cùng giao dịch (đã làm GĐ 4) |
-| `report_exports` chưa gắn email | Báo cáo chưa có chủ, bản xuất quá 24 giờ (QĐ-02); báo cáo ẩn danh không có bản xuất quá 7 ngày | Hằng giờ (đã làm GĐ 4, `cleanup-unattached-exports`) |
+| `report_exports` chưa gắn email | Báo cáo chưa có chủ, bản xuất quá 7 ngày thì xóa dòng và đánh dấu xóa tệp PDF/Word (QĐ-02, sửa ở GĐ 7.3); báo cáo ẩn danh không có bản xuất quá 7 ngày | Hằng giờ (đã làm GĐ 4, `cleanup-unattached-exports`) |
 | `files` ảnh bài viết | Gỡ ảnh khỏi bài hoặc xóa bài: đánh dấu xóa ngay trong cùng giao dịch nếu không bài nào khác dùng (khôi phục được nếu gắn lại trong 6 ngày). Việc `cleanup-post-images` quét sót: ảnh từng được dùng, không còn trong `post_files` (thay `trashUnusedImages_`). Ảnh tải lên mà chưa bài nào dùng thuộc dòng `files` chưa tham chiếu | Ngay khi sửa/xóa bài và hằng ngày (đã làm GĐ 6) |
 | `post_likes` | Bài bị xóa → xóa theo | Cascade (đã làm GĐ 6) |
 | `translations` | Không có `manual_text`, câu nguồn không còn trong bộ câu hỏi đang xuất bản, bài viết (kể cả nháp) hay số liệu. Việc nền chỉ xóa dòng không đổi trong 24 giờ, nút dọn trong quản trị xóa ngay. Chưa có bộ câu hỏi xuất bản thì không xóa gì. Bản chỉnh tay luôn được giữ | Hằng ngày, hoặc bấm dọn trong quản trị (đã làm GĐ 6, `prune-translations`) |

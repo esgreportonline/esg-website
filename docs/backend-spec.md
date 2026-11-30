@@ -84,7 +84,7 @@ Trình duyệt ──HTTPS──> Caddy ──/──────> web (Next.js,
 | `admin-auth` | Đăng nhập quản trị, vai trò (`admin`, `content`, `ops`), khóa khi sai nhiều lần |
 | `question-bank` | Phiên bản ngân hàng câu hỏi, nhóm, câu hỏi, route, quy tắc minh chứng; API đọc cho web, API soạn thảo cho admin |
 | `companies` | Hồ sơ doanh nghiệp, upsert theo mã báo cáo, logo |
-| `reports` | Mã báo cáo `ESG-YYYYMMDD-XXXX`, bản xuất `RX-YYYYMMDD-XXXXXX`, snapshot, giữ tối đa 5 bản xuất mỗi mã |
+| `reports` | Mã báo cáo `ESG-YYYYMMDD-XXXX`, bản xuất `RX-YYYYMMDD-XXXXXX`, snapshot, giữ mọi lần xuất |
 | `drafts` | Bản nháp trên server cho người dùng đã xác thực |
 | `evidence` | Lưu tệp minh chứng gắn với câu hỏi/báo cáo; điểm mở rộng cho AI |
 | `files` / `storage` | `StorageService` (ổ đĩa VPS), bảng `files`, kiểm tra loại/kích thước/sha256, dọn mồ côi |
@@ -114,7 +114,7 @@ Giữ nguyên mô hình dữ liệu dùng chung ở `@esg/shared` để frontend
 - Mật khẩu quản trị băm scrypt (đã làm GĐ 5). Khóa tạm sau 5 lần sai trong 15 phút (giữ như demo).
 - Tệp minh chứng và báo cáo không có URL công khai; tải qua API có kiểm tra chủ sở hữu.
 - Đồng ý được ghi kèm thời điểm và phiên bản văn bản. Dữ liệu nghiên cứu chỉ dùng khi có đồng ý tương ứng (P-020).
-- Mọi dữ liệu có lưu trữ đều phải có đường dọn: tệp không còn được tham chiếu, OTP hết hạn, phiên hết hạn, đoạn tải lên dở, bản xuất quá 5 bản, ảnh bài viết không còn dùng (chi tiết ở `backend-database.md`, mục 5).
+- Mọi dữ liệu có lưu trữ đều phải có đường dọn: tệp không còn được tham chiếu, OTP hết hạn, phiên hết hạn, đoạn tải lên dở, bản xuất chưa gắn email quá 7 ngày, ảnh bài viết không còn dùng (chi tiết ở `backend-database.md`, mục 5).
 
 ## 8. Điểm mở rộng cho AI đánh giá minh chứng
 

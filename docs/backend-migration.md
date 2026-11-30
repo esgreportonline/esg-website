@@ -14,7 +14,7 @@ Mục tiêu: thay toàn bộ hành vi của `docs/apps-script/Code.gs` bằng mo
 | `listStats`, `saveStats` | `site_stats` | |
 | `uploadImage`, `trashUnusedImages_` | `files` + `post_files` + job dọn | URL ảnh đổi (QĐ-11) |
 | `translate`, `listTranslations`, `saveTranslations`, `pruneTranslations` + trigger | `translation` + job | Công cụ dịch đổi (QĐ-08) |
-| `uploadReportChunk`, `finishReport` (đoạn 2.499.999 byte, tối đa 12 đoạn, 25 MB/tệp, snapshot ≤ 600.000 ký tự, giữ 5 bản, `attachToken` HMAC 6 giờ) | `reports` | Giữ 5 bản và 25 MB; bỏ trần snapshot; đoạn có thể bỏ (QĐ-12) |
+| `uploadReportChunk`, `finishReport` (đoạn 2.499.999 byte, tối đa 12 đoạn, 25 MB/tệp, snapshot ≤ 600.000 ký tự, giữ 5 bản, `attachToken` HMAC 6 giờ) | `reports` | Giữ trần 25 MB; từ GĐ 7.3 giữ mọi lần xuất (bản demo giữ 5); bỏ trần snapshot; đoạn có thể bỏ (QĐ-12) |
 | `otpRequest`, `otpVerify` | `auth` | Lưu PostgreSQL, quy tắc giữ nguyên (6 số, 600 giây, 5 lần thử, 60 giây, 3/giờ/email) |
 | `setReportOwner` | `reports`: `POST /reports/attach` | Xung đột chủ giữ `409` |
 | `listOwnerReports`, `getOwnerReportFile`, `getOwnerSnapshot`, `deleteOwnerReport` | `reports`: `/my-reports*` | |

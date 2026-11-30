@@ -52,8 +52,8 @@ export function ReportExports({
       <div>
         <h2 className="text-base">Báo cáo đã xuất</h2>
         <p className="text-sm text-muted">
-          Mỗi báo cáo giữ 5 lần xuất mới nhất. Lần xuất chưa gắn với email đã
-          xác minh sẽ bị xóa sau 24 giờ. Mỗi lượt tải được ghi vào nhật ký.
+          Lưu tất cả lần xuất. Lần xuất chưa gắn với email đã xác minh sẽ bị
+          xóa sau 7 ngày. Mỗi lượt tải được ghi vào nhật ký.
         </p>
       </div>
       <DataTable
