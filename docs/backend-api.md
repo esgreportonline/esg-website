@@ -42,7 +42,7 @@ Mã lỗi dùng chung (`error.code`): `invalid_request` (400), `unauthorized` (4
 | Phương thức, đường dẫn | Quyền | Mô tả | Route cũ |
 | --- | --- | --- | --- |
 | `POST /reports/exports` | Public (phiên tùy chọn) | Multipart: `reportCode`, `locale`, `status` (`draft`/`complete`), `theme` (`default`/`brand`), `snapshot` (JSON ≤ 600.000 ký tự), tệp `pdf` và/hoặc `docx` (≤ 25 MB, kiểm tra chữ ký). Trả `{ exportId, reportCode, attachToken }`; `attachToken` là `null` khi người gọi đã đăng nhập hoặc báo cáo đã có chủ. Báo cáo đã có chủ khác người gọi: 403. 20 lượt/giờ/IP | `reports/upload` + `reports/finish` |
-| `POST /reports/exports/:exportId/attach` | User | Body `{ attachToken }` (hợp lệ 6 giờ). Trả `{ status: "attached" \| "already" }`; chủ khác: 409 `owner_conflict`; token sai hoặc hết hạn: 403 `invalid_attach_token` | `reports/attach` |
+| `POST /reports/exports/:exportId/attach` | User | Body `{ attachToken }` (hợp lệ 7 ngày kể từ lúc xuất, từ GĐ 7.5). Trả `{ status: "attached" \| "already" }`; chủ khác: 409 `owner_conflict`; token sai hoặc hết hạn: 403 `invalid_attach_token` | `reports/attach` |
 | `POST /reports/claim` | User | Body `{ reportCode, claimToken }` (hợp lệ 24 giờ, phát từ `POST /companies`). Cùng kết quả như attach; 403 `invalid_claim_token` | (mới) |
 | `GET /my-reports` | User | `{ reports: MyReport[] }` đúng `myReportListSchema` | `my-reports` |
 | `GET /my-reports/:exportId/files/pdf` hoặc `docx` | User | Tải tệp (luồng, `attachment`, `private, no-store`) | `my-reports/[id]/file` |
@@ -62,7 +62,7 @@ Giới hạn tần suất của người đã đăng nhập (xem, tải, xóa, g
 
 Ghi chú QĐ-12 (đã chốt theo đề xuất, làm ở GĐ 4): một endpoint multipart duy nhất thay cho tải theo đoạn; không có bảng `upload_sessions`. Thân JSON tối đa 1 MB.
 
-Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ mọi lần xuất, không giới hạn số lượng (từ GĐ 7.3); bản xuất của báo cáo chưa gắn email quá 7 ngày bị xóa (QĐ-02, sửa ở GĐ 7.3); nháp quá 12 tháng bị xóa (QĐ-13); nếu `reports.owner_user_id` đã khác người gọi thì trả `409 owner_conflict`. Báo cáo chưa có chủ được gắn chủ bằng `attachToken` (6 giờ), `claimToken` (24 giờ) hoặc khi người đã đăng nhập xuất thêm vào cùng mã; khi đó mọi bản xuất còn lại của báo cáo được giữ.
+Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ mọi lần xuất, không giới hạn số lượng (từ GĐ 7.3); bản xuất của báo cáo chưa gắn email quá 7 ngày bị xóa (QĐ-02, sửa ở GĐ 7.3); nháp quá 12 tháng bị xóa (QĐ-13); nếu `reports.owner_user_id` đã khác người gọi thì trả `409 owner_conflict`. Báo cáo chưa có chủ được gắn chủ bằng `attachToken` (7 ngày), `claimToken` (24 giờ) hoặc khi người đã đăng nhập xuất thêm vào cùng mã; khi đó mọi bản xuất còn lại của báo cáo được giữ.
 
 ## 4. Liên hệ và phản hồi
 
@@ -184,10 +184,14 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 - Mỗi lượt tải thành công ghi `audit_logs`: `action = customer.report_download`, `entity = company`, `entity_id` là mã doanh nghiệp, `meta = { reportCode, exportId, format }`. Lượt bị từ chối không ghi.
 - Quản trị chỉ đọc: không tạo, sửa hay xóa bản xuất.
 
-### 6.5 Hồ sơ chờ tự xóa (GĐ 7.4)
+### 6.5 Hồ sơ chờ tự xóa (GĐ 7.4, sửa ở GĐ 7.5)
 
-- Mỗi doanh nghiệp trong `GET /admin/customers`, `GET /admin/customers/:id` và kết quả `PATCH` có thêm `autoRemoveAt`. Khác `null` khi doanh nghiệp có báo cáo và không báo cáo nào gắn email đã xác minh: là hạn muộn nhất trong các báo cáo (bản xuất mới nhất cộng 7 ngày; báo cáo chưa xuất thì ngày tạo cộng 7 ngày).
-- `GET /admin/customers?autoRemove=pending` chỉ trả các hồ sơ đó, hạn gần nhất đứng đầu. Giá trị khác trả `400`. `GET /admin/customers/export` nhận cùng bộ lọc và có thêm cột cuối `Tự xóa sau`.
+- **Dữ liệu chăm sóc:** `care_status` khác `new`, hoặc có `care_note`, `assigned_admin_id`, `next_contact_at`. `first_contacted_at` không tính.
+- Mỗi doanh nghiệp trong `GET /admin/customers`, `GET /admin/customers/:id` và kết quả `PATCH` có thêm `autoRemoveAt` và `keptForCare`.
+- `autoRemoveAt` khác `null` khi hồ sơ không có dữ liệu chăm sóc và không báo cáo nào gắn email đã xác minh: là hạn muộn nhất trong các báo cáo (bản xuất mới nhất cộng 7 ngày; báo cáo chưa xuất thì ngày tạo cộng 7 ngày). Hồ sơ không còn báo cáo thì là `updated_at` cộng 7 ngày.
+- `keptForCare` là `true` khi hồ sơ có dữ liệu chăm sóc và không báo cáo nào gắn email đã xác minh.
+- `GET /admin/customers?autoRemove=pending` chỉ trả các hồ sơ có `autoRemoveAt`, hạn gần nhất đứng đầu. Giá trị khác trả `400`. `GET /admin/customers/export` nhận cùng bộ lọc và có thêm cột cuối `Tự xóa sau`.
+- `q` tìm theo tên pháp lý, tên thương mại, email, mã số thuế và điện thoại. Điện thoại so theo chữ số, bỏ qua dấu cách, chấm, gạch, ngoặc; chỉ áp dụng khi `q` gồm toàn ký tự của số điện thoại.
 
 ## 7. Route cũ không chuyển sang v2
 

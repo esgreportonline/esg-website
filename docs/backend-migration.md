@@ -14,7 +14,7 @@ Mục tiêu: thay toàn bộ hành vi của `docs/apps-script/Code.gs` bằng mo
 | `listStats`, `saveStats` | `site_stats` | |
 | `uploadImage`, `trashUnusedImages_` | `files` + `post_files` + job dọn | URL ảnh đổi (QĐ-11) |
 | `translate`, `listTranslations`, `saveTranslations`, `pruneTranslations` + trigger | `translation` + job | Công cụ dịch đổi (QĐ-08) |
-| `uploadReportChunk`, `finishReport` (đoạn 2.499.999 byte, tối đa 12 đoạn, 25 MB/tệp, snapshot ≤ 600.000 ký tự, giữ 5 bản, `attachToken` HMAC 6 giờ) | `reports` | Giữ trần 25 MB; từ GĐ 7.3 giữ mọi lần xuất (bản demo giữ 5); bỏ trần snapshot; đoạn có thể bỏ (QĐ-12) |
+| `uploadReportChunk`, `finishReport` (đoạn 2.499.999 byte, tối đa 12 đoạn, 25 MB/tệp, snapshot ≤ 600.000 ký tự, giữ 5 bản, `attachToken` HMAC 6 giờ) | `reports` | Giữ trần 25 MB; từ GĐ 7.3 giữ mọi lần xuất (bản demo giữ 5); từ GĐ 7.5 `attachToken` hạn 7 ngày; bỏ trần snapshot; đoạn có thể bỏ (QĐ-12) |
 | `otpRequest`, `otpVerify` | `auth` | Lưu PostgreSQL, quy tắc giữ nguyên (6 số, 600 giây, 5 lần thử, 60 giây, 3/giờ/email) |
 | `setReportOwner` | `reports`: `POST /reports/attach` | Xung đột chủ giữ `409` |
 | `listOwnerReports`, `getOwnerReportFile`, `getOwnerSnapshot`, `deleteOwnerReport` | `reports`: `/my-reports*` | |
@@ -26,6 +26,8 @@ Mục tiêu: thay toàn bộ hành vi của `docs/apps-script/Code.gs` bằng mo
 Các quy tắc đã đúc kết trong `ke-hoach-luu-bao-cao-va-xac-thuc-email.md` được gộp vào tài liệu này và `backend-api.md`; file kế hoạch cũ bị xóa.
 
 ## 2. Dữ liệu cần chuyển
+
+Ngày 30/11/2026 Google Sheet chưa có dữ liệu thật. Danh sách dưới đây là phạm vi thiết kế; khi tới GĐ 9 xác nhận lại phần nào thực sự cần chuyển.
 
 | Nguồn | Đích | Cách chuyển |
 | --- | --- | --- |
@@ -55,7 +57,7 @@ Từ GĐ 7 trang quản trị v2 ghi thẳng vào PostgreSQL trong khi website d
 
 | Rủi ro | Giảm thiểu |
 | --- | --- |
-| Báo cáo nhập vào không có chủ và đã quá 7 ngày sẽ bị việc dọn xóa trong vòng 1 giờ, kéo theo cả hồ sơ doanh nghiệp | Xử lý ở GĐ 9 trước khi chạy thật (ví dụ gắn chủ khi nhập, hoặc miễn dọn dữ liệu nhập); tắt việc nền (`JOBS_ENABLED=false`) trong lúc nhập và kiểm tra |
+| Báo cáo nhập vào không có chủ và đã quá 7 ngày sẽ bị việc dọn xóa trong vòng 1 giờ, kéo theo hồ sơ doanh nghiệp không có dữ liệu chăm sóc | Hiện Google Sheet chưa có dữ liệu thật (xác nhận ngày 30/11/2026) nên chưa phải xử lý. Trước khi chạy GĐ 9 kiểm tra lại; nếu lúc đó đã có dữ liệu thật thì gắn chủ khi nhập hoặc miễn dọn dữ liệu nhập, và tắt việc nền (`JOBS_ENABLED=false`) trong lúc nhập |
 | Tệp Drive bị mất/đổi quyền, không tải được | Chạy khô sớm để biết trước; báo cáo liệt kê từng tệp |
 | Tên cột trên Sheet đã bị sửa tay nên khác kỳ vọng | Công cụ in cảnh báo cột lạ/thiếu thay vì bỏ qua |
 | Snapshot hỏng do ghép ô | Kiểm tra JSON; nếu hỏng, giữ bản gốc ở `raw_import` để cứu |

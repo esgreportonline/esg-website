@@ -5,7 +5,7 @@ import { hmacHex, safeEqualHex } from "../auth/crypto.js";
 export type TokenPurpose = "attach" | "claim";
 
 export const TOKEN_TTL_MS: Readonly<Record<TokenPurpose, number>> = {
-  attach: RETENTION.verifyAfterExportHours * 3_600_000,
+  attach: RETENTION.verifyAfterExportDays * 24 * 3_600_000,
   claim: 24 * 3_600_000,
 };
 

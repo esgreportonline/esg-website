@@ -5,12 +5,14 @@ import { AuditService } from "../audit/audit.service.js";
 import type { AdminIdentity } from "../admin/admin.types.js";
 import { AppError } from "../common/app-error.js";
 import { EXPORT_ROW_LIMIT, escapeLike } from "../common/pagination.js";
+import { hasCareData } from "../companies/care-data.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import { adminUsers, companies, consents, reportExports, reports } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
 import {
   ABANDONED_REPORT_MAX_AGE_DAYS,
+  EMPTY_COMPANY_MAX_AGE_DAYS,
   UNATTACHED_EXPORT_MAX_AGE_HOURS,
 } from "../reports/reports.constants.js";
 import { buildTableFile, type ExportFormat, type TableFile } from "../table-export/table-export.js";
@@ -19,23 +21,34 @@ import type { ListCustomersQuery, UpdateCustomerInput } from "./customers.schema
 const reportCount = sql<number>`(select count(*)::int from reports r where r.company_id = companies.id)`;
 const advisoryConsent = sql<boolean | null>`(select c.granted from consents c where c.company_id = companies.id and c.kind = 'advisory' order by c.created_at desc limit 1)`;
 
-const pendingRemoval = sql`(
-  exists (select 1 from reports r where r.company_id = companies.id)
-  and not exists (
-    select 1 from reports r where r.company_id = companies.id and r.owner_user_id is not null
-  )
+const noOwnedReport = sql`not exists (
+  select 1 from reports r where r.company_id = companies.id and r.owner_user_id is not null
 )`;
+const pendingRemoval = sql`(not ${hasCareData} and ${noOwnedReport})`;
+const keptForCare = sql<boolean>`(${hasCareData} and ${noOwnedReport})`;
 const autoRemoveAt = sql<Date | null>`(
-  case when ${pendingRemoval} then (
-    select max(coalesce(
-      (select max(e.created_at) from report_exports e where e.report_id = r.id)
-        + make_interval(hours => ${UNATTACHED_EXPORT_MAX_AGE_HOURS}),
-      r.created_at + make_interval(days => ${ABANDONED_REPORT_MAX_AGE_DAYS})
-    ))
-    from reports r
-    where r.company_id = companies.id
+  case when ${pendingRemoval} then coalesce(
+    (
+      select max(coalesce(
+        (select max(e.created_at) from report_exports e where e.report_id = r.id)
+          + make_interval(hours => ${UNATTACHED_EXPORT_MAX_AGE_HOURS}),
+        r.created_at + make_interval(days => ${ABANDONED_REPORT_MAX_AGE_DAYS})
+      ))
+      from reports r
+      where r.company_id = companies.id
+    ),
+    companies.updated_at + make_interval(days => ${EMPTY_COMPANY_MAX_AGE_DAYS})
   ) end
 )`.mapWith(companies.createdAt);
+
+const PHONE_QUERY = /^[0-9+()\-.\s]+$/;
+
+function phoneMatch(query: string): SQL | undefined {
+  const digits = PHONE_QUERY.test(query) ? query.replace(/\D/g, "") : "";
+  return digits === ""
+    ? undefined
+    : sql`regexp_replace(${companies.contactPhone}, '[^0-9]', '', 'g') like ${`%${digits}%`}`;
+}
 
 const listColumns = {
   id: companies.id,
@@ -56,6 +69,7 @@ const listColumns = {
   reportCount,
   advisoryConsent,
   autoRemoveAt,
+  keptForCare,
 };
 
 function iso(value: Date | null): string | null {
@@ -87,6 +101,7 @@ function view(row: {
   reportCount: number;
   advisoryConsent: boolean | null;
   autoRemoveAt: Date | null;
+  keptForCare: boolean;
 }) {
   return {
     ...row,
@@ -370,6 +385,7 @@ export class CustomersService {
         ilike(companies.tradeName, pattern),
         ilike(companies.contactEmail, pattern),
         ilike(companies.taxCode, pattern),
+        phoneMatch(query.q),
       );
       if (match !== undefined) {
         conditions.push(match);

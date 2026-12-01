@@ -17,13 +17,13 @@ export interface RetentionGroup {
 export const RETENTION_GROUPS: readonly RetentionGroup[] = [
   {
     title: "Doanh nghiệp và báo cáo",
-    hint: `Xác minh email là bước người làm khảo sát nhập mã 6 số gửi tới email của họ, thực hiện trong ${RETENTION.verifyAfterExportHours} giờ sau khi xuất báo cáo. Đã quá giờ thì xuất lại rồi xác minh. Quản trị không làm thay được.`,
+    hint: `Xác minh email là bước người làm khảo sát nhập mã 6 số gửi tới email của họ, thực hiện trong ${RETENTION.verifyAfterExportDays} ngày sau khi xuất báo cáo. Quá hạn thì phải xuất lại rồi mới xác minh được. Quản trị không làm thay được. Dữ liệu chăm sóc là một trong bốn thứ: trạng thái khác Mới, ghi chú, người phụ trách, lịch hẹn liên hệ.`,
     rules: [
       {
         title: "Hồ sơ doanh nghiệp",
-        when: "Khi doanh nghiệp không còn báo cáo nào, do một trong hai trường hợp ngay bên dưới, hoặc do người dùng tự xóa báo cáo cuối cùng.",
-        lost: "Hồ sơ biến khỏi danh sách Doanh nghiệp, cùng thông tin liên hệ, logo, lịch sử đồng ý, trạng thái chăm sóc, ghi chú, người phụ trách và lịch hẹn. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ.",
-        keep: "Doanh nghiệp xác minh email. Hoặc trước hạn, lọc Chờ tự xóa ở mục Doanh nghiệp rồi bấm Xuất Excel để lưu thông tin liên hệ, trạng thái và ghi chú chăm sóc.",
+        when: `Khi hồ sơ chưa có dữ liệu chăm sóc và báo cáo cuối cùng bị dọn do một trong hai trường hợp ngay bên dưới. Hồ sơ đã được giữ mà sau đó bị bỏ hết dữ liệu chăm sóc thì xóa sau ${RETENTION.emptyCompanyDays} ngày. Người dùng tự xóa báo cáo cuối cùng thì hồ sơ bị xóa ngay, kể cả khi đã có dữ liệu chăm sóc.`,
+        lost: "Hồ sơ biến khỏi danh sách Doanh nghiệp, cùng thông tin liên hệ, logo, lịch sử đồng ý và dữ liệu chăm sóc nếu có. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ.",
+        keep: "Lưu dữ liệu chăm sóc cho hồ sơ: việc dọn tự động sẽ giữ hồ sơ và chỉ xóa báo cáo. Hoặc doanh nghiệp xác minh email.",
         important: true,
       },
       {
@@ -93,6 +93,7 @@ export const TECHNICAL_RULES: readonly { title: string; when: string }[] = [
 
 export const KEPT_ITEMS: readonly string[] = [
   "Báo cáo đã xác minh email và hồ sơ doanh nghiệp của báo cáo đó (chỉ mất khi chính người dùng xóa).",
+  "Hồ sơ doanh nghiệp đã có dữ liệu chăm sóc (việc dọn tự động không xóa hồ sơ, chỉ xóa báo cáo quá hạn).",
   "Yêu cầu tư vấn và ghi chú của yêu cầu.",
   "Phản hồi, đánh giá.",
   "Bài viết (kể cả bản nháp) và số liệu thành tựu.",
@@ -107,5 +108,5 @@ export const MANUAL_REMOVALS: readonly string[] = [
   "Bài viết (lượt thích mất theo).",
   "Bản nháp bộ câu hỏi và câu hỏi trong bản nháp. Nhập file Excel có số phiên bản trùng một bản nháp sẽ thay bản nháp đó.",
   "Thư gửi lỗi và tệp thừa ở mục Trạng thái và cài đặt.",
-  "Người dùng tự xóa báo cáo, tệp minh chứng hoặc bản nháp của họ.",
+  "Người dùng tự xóa báo cáo, tệp minh chứng hoặc bản nháp của họ. Xóa báo cáo cuối cùng thì hồ sơ doanh nghiệp mất theo.",
 ];

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
 
+import { hasCareData } from "../companies/care-data.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
@@ -12,10 +13,13 @@ import {
 import { FilesService } from "../files/files.service.js";
 import {
   ABANDONED_REPORT_MAX_AGE_DAYS,
+  EMPTY_COMPANY_MAX_AGE_DAYS,
   UNATTACHED_EXPORT_MAX_AGE_HOURS,
 } from "./reports.constants.js";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+type RemovalCause = "requested" | "expired";
 
 const CLEANUP_BATCH = 200;
 
@@ -30,7 +34,7 @@ export class ReportLifecycleService {
     @Inject(FilesService) private readonly files: FilesService,
   ) {}
 
-  async removeExport(exportRowId: string): Promise<void> {
+  async removeExport(exportRowId: string, cause: RemovalCause = "requested"): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [removed] = await tx
         .delete(reportExports)
@@ -50,13 +54,13 @@ export class ReportLifecycleService {
         .from(reportExports)
         .where(eq(reportExports.reportId, removed.reportId));
       if ((remaining?.total ?? 0) === 0) {
-        await this.removeReportIn(tx, removed.reportId);
+        await this.removeReportIn(tx, removed.reportId, cause);
       }
     });
   }
 
-  async removeReport(reportId: string): Promise<void> {
-    await this.db.transaction((tx) => this.removeReportIn(tx, reportId));
+  async removeReport(reportId: string, cause: RemovalCause = "requested"): Promise<void> {
+    await this.db.transaction((tx) => this.removeReportIn(tx, reportId, cause));
   }
 
   async removeUnattachedExports(): Promise<number> {
@@ -75,7 +79,7 @@ export class ReportLifecycleService {
       )
       .limit(CLEANUP_BATCH);
     for (const row of stale) {
-      await this.removeExport(row.id);
+      await this.removeExport(row.id, "expired");
     }
     return stale.length;
   }
@@ -93,12 +97,29 @@ export class ReportLifecycleService {
       )
       .limit(CLEANUP_BATCH);
     for (const row of abandoned) {
-      await this.removeReport(row.id);
+      await this.removeReport(row.id, "expired");
     }
     return abandoned.length;
   }
 
-  private async removeReportIn(tx: Transaction, reportId: string): Promise<void> {
+  async removeEmptyCompanies(): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const removed = await tx
+        .delete(companies)
+        .where(
+          and(
+            sql`not exists (select 1 from reports r where r.company_id = companies.id)`,
+            sql`not ${hasCareData}`,
+            lt(companies.updatedAt, sql`now() - make_interval(days => ${EMPTY_COMPANY_MAX_AGE_DAYS})`),
+          ),
+        )
+        .returning({ logoFileId: companies.logoFileId });
+      await this.files.markDeleted(tx, present(removed.map((row) => row.logoFileId)));
+      return removed.length;
+    });
+  }
+
+  private async removeReportIn(tx: Transaction, reportId: string, cause: RemovalCause): Promise<void> {
     const evidence = await tx
       .select({ fileId: evidenceFiles.fileId })
       .from(evidenceFiles)
@@ -128,7 +149,12 @@ export class ReportLifecycleService {
     if ((others?.total ?? 0) === 0) {
       const [company] = await tx
         .delete(companies)
-        .where(eq(companies.id, removed.companyId))
+        .where(
+          and(
+            eq(companies.id, removed.companyId),
+            cause === "expired" ? sql`not ${hasCareData}` : undefined,
+          ),
+        )
         .returning({ logoFileId: companies.logoFileId });
       if (company?.logoFileId !== null && company?.logoFileId !== undefined) {
         fileIds.push(company.logoFileId);

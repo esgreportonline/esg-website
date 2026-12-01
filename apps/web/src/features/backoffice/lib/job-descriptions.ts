@@ -9,7 +9,7 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   "cleanup-sessions": "Xóa phiên đăng nhập đã hết hạn.",
   "cleanup-rate-limits": `Xóa bộ đếm chống thao tác dồn dập cũ hơn ${RETENTION.rateLimitDays} ngày.`,
   "cleanup-sent-emails": `Xóa khỏi danh sách thư đã gửi quá ${RETENTION.sentEmailDays} ngày.`,
-  "cleanup-unattached-exports": `Xóa bản xuất và báo cáo chưa xác minh email quá ${RETENTION.unverifiedExportDays} ngày. Doanh nghiệp không còn báo cáo nào cũng bị xóa.`,
+  "cleanup-unattached-exports": `Xóa bản xuất và báo cáo chưa xác minh email quá ${RETENTION.unverifiedExportDays} ngày. Hồ sơ doanh nghiệp không còn báo cáo cũng bị xóa, trừ hồ sơ có dữ liệu chăm sóc.`,
   "cleanup-orphan-files": `Dọn tệp tải lên mà không dùng quá ${RETENTION.unusedFileHours} giờ; xóa hẳn tệp đã bỏ quá ${RETENTION.removedFileDays} ngày.`,
   "cleanup-stale-drafts": `Xóa bản nháp khảo sát không cập nhật quá ${RETENTION.draftMonths} tháng.`,
   "cleanup-post-images": "Dọn ảnh đã gỡ khỏi bài viết.",
@@ -27,6 +27,7 @@ const RESULT_PARTS: Readonly<Record<string, readonly Part[]>> = {
   "cleanup-unattached-exports": [
     ["exports", "bản xuất"],
     ["reports", "báo cáo bỏ dở"],
+    ["companies", "hồ sơ không còn báo cáo và dữ liệu chăm sóc"],
   ],
   "cleanup-orphan-files": [
     ["softDeleted", "tệp không dùng (chờ xóa hẳn)"],

@@ -28,7 +28,8 @@ export function PendingRemoval() {
   }
   return (
     <Notice tone="warning">
-      <b>{total} hồ sơ doanh nghiệp đang chờ tự xóa</b> vì chưa xác minh email.
+      <b>{total} hồ sơ doanh nghiệp đang chờ tự xóa</b> vì chưa xác minh email
+      và chưa có dữ liệu chăm sóc.
       {soonest === null ? null : (
         <> Hạn gần nhất: {formatDateTime(soonest)}.</>
       )}{" "}

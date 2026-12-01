@@ -136,8 +136,8 @@ export function CustomersPage() {
         }
       />
       <Notice>
-        Hồ sơ chưa có báo cáo nào được xác minh email sẽ <b>tự xóa</b> sau thời
-        hạn ghi dưới tên doanh nghiệp.{" "}
+        Hồ sơ chưa có báo cáo nào được xác minh email và chưa có dữ liệu chăm
+        sóc sẽ <b>tự xóa</b> sau thời hạn ghi dưới tên doanh nghiệp.{" "}
         <Link href={RETENTION_PATH} className="text-primary-700 underline">
           Xem những dữ liệu nào bị tự xóa
         </Link>

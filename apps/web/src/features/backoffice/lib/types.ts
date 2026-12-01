@@ -92,6 +92,7 @@ export interface Customer {
   reportCount: number;
   advisoryConsent: boolean | null;
   autoRemoveAt: string | null;
+  keptForCare: boolean;
 }
 
 export interface CustomerReportExport {

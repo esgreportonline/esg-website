@@ -60,6 +60,10 @@ export class CleanupService {
     return this.reports.removeAbandonedReports();
   }
 
+  emptyCompanies(): Promise<number> {
+    return this.reports.removeEmptyCompanies();
+  }
+
   orphanFiles(): Promise<number> {
     return this.files.softDeleteUnreferenced();
   }

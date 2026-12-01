@@ -33,7 +33,7 @@ import { PageHeader } from "../page-header";
 import { LoadError, Loading, Notice } from "../states";
 import { useNotify } from "../toast";
 import { DetailList, EmailLink, PhoneLink } from "./detail-list";
-import { RemovalWarning } from "./removal-warning";
+import { CareKeptNotice, RemovalWarning } from "./removal-warning";
 import { ReportExports } from "./report-exports";
 
 const BACK = {
@@ -187,7 +187,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
         {resource.error?.status === 404 ? (
           <Notice>
             Nếu hồ sơ này từng có trong danh sách, có thể hệ thống đã tự xóa vì
-            quá hạn xác minh email, hoặc người dùng đã xóa báo cáo cuối cùng.{" "}
+            quá hạn xác minh email và hồ sơ không có dữ liệu chăm sóc, hoặc người
+            dùng đã xóa báo cáo cuối cùng.{" "}
             <Link href={RETENTION_PATH} className="text-primary-700 underline">
               Xem quy định tự xóa
             </Link>
@@ -212,9 +213,16 @@ export function CustomerDetailPage({ id }: { id: string }) {
       {customer.autoRemoveAt === null ? null : (
         <RemovalWarning
           removeAt={customer.autoRemoveAt}
+          hasReports={customer.reports.length > 0}
           hasExports={customer.exports.length > 0}
         />
       )}
+      {customer.keptForCare ? (
+        <CareKeptNotice
+          hasReports={customer.reports.length > 0}
+          hasExports={customer.exports.length > 0}
+        />
+      ) : null}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
           <Card className="space-y-4 p-5">

@@ -78,6 +78,7 @@ export function buildJobDefinitions(
       run: async () => ({
         exports: await cleanup.unattachedExports(),
         reports: await cleanup.abandonedReports(),
+        companies: await cleanup.emptyCompanies(),
       }),
     },
     {

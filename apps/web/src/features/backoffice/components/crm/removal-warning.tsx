@@ -5,11 +5,23 @@ import { formatDateTime } from "../../lib/dates";
 import { RETENTION_PATH } from "../../lib/nav";
 import { Notice } from "../states";
 
+function RetentionLink() {
+  return (
+    <p>
+      <Link href={RETENTION_PATH} className="text-primary-700 underline">
+        Xem toàn bộ quy định tự xóa
+      </Link>
+    </p>
+  );
+}
+
 export function RemovalWarning({
   removeAt,
+  hasReports,
   hasExports,
 }: {
   removeAt: string;
+  hasReports: boolean;
   hasExports: boolean;
 }) {
   return (
@@ -19,30 +31,72 @@ export function RemovalWarning({
           Hồ sơ này sẽ tự xóa sau {formatDateTime(removeAt)}
         </p>
         <p>
-          Lý do: chưa có báo cáo nào được xác minh email. Khi hồ sơ bị xóa, thông
-          tin liên hệ, lịch sử đồng ý, trạng thái chăm sóc, ghi chú, người phụ
-          trách và lịch hẹn mất theo.
+          Lý do:{" "}
+          {hasReports
+            ? "chưa có báo cáo nào được xác minh email"
+            : "không còn báo cáo nào"}{" "}
+          và hồ sơ chưa có dữ liệu chăm sóc. Khi hồ sơ bị xóa, thông tin liên hệ,
+          logo và lịch sử đồng ý mất theo.
         </p>
-        <p>Muốn giữ hồ sơ hoặc dữ liệu:</p>
+        <p>Muốn giữ:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Nhờ doanh nghiệp xác minh email ngay trong lượt xuất báo cáo (trong{" "}
-            {RETENTION.verifyAfterExportHours} giờ sau khi xuất). Đã quá giờ thì
-            họ xuất lại báo cáo rồi xác minh. Quản trị không làm thay được.
+            <b>Giữ hồ sơ:</b> ở khung Chăm sóc khách hàng, đổi trạng thái khác
+            Mới, ghi chú, chọn người phụ trách hoặc hẹn ngày liên hệ, rồi bấm{" "}
+            <b>Lưu thay đổi</b>.
           </li>
-          {hasExports ? (
-            <li>Tải tệp PDF, Word ở bảng Báo cáo đã xuất bên dưới.</li>
+          {hasReports ? (
+            <li>
+              <b>Giữ báo cáo:</b> nhờ doanh nghiệp xác minh email trong{" "}
+              {RETENTION.verifyAfterExportDays} ngày sau khi xuất. Quản trị không
+              làm thay được.
+            </li>
           ) : null}
-          <li>
-            Ở danh sách Doanh nghiệp, chọn <b>Chờ tự xóa</b> rồi bấm{" "}
-            <b>Xuất Excel</b> để lưu thông tin liên hệ và ghi chú.
-          </li>
+          {hasExports ? (
+            <li>Tải tệp PDF, Word ở bảng Báo cáo đã xuất bên dưới trước hạn.</li>
+          ) : null}
         </ul>
-        <p>
-          <Link href={RETENTION_PATH} className="text-primary-700 underline">
-            Xem toàn bộ quy định tự xóa
-          </Link>
+        <RetentionLink />
+      </div>
+    </Notice>
+  );
+}
+
+export function CareKeptNotice({
+  hasReports,
+  hasExports,
+}: {
+  hasReports: boolean;
+  hasExports: boolean;
+}) {
+  return (
+    <Notice tone={hasReports ? "warning" : "info"}>
+      <div className="space-y-2">
+        <p className="font-semibold">
+          Hồ sơ này được giữ lại vì đã có dữ liệu chăm sóc
         </p>
+        {hasReports ? (
+          <>
+            <p>
+              Chưa có báo cáo nào được xác minh email nên <b>báo cáo vẫn tự xóa</b>{" "}
+              khi quá hạn.
+              {hasExports
+                ? " Cần giữ tệp thì tải ở bảng Báo cáo đã xuất bên dưới trước hạn ghi ở nhãn Xóa sau."
+                : ""}
+            </p>
+            <p>
+              Nếu người dùng tự xóa báo cáo cuối cùng của họ, hồ sơ vẫn bị xóa
+              theo.
+            </p>
+          </>
+        ) : (
+          <p>
+            Hồ sơ không còn báo cáo nào. Nếu bạn bỏ hết dữ liệu chăm sóc (trạng
+            thái về Mới, xóa ghi chú, người phụ trách và lịch hẹn), hồ sơ sẽ tự
+            xóa sau {RETENTION.emptyCompanyDays} ngày.
+          </p>
+        )}
+        <RetentionLink />
       </div>
     </Notice>
   );

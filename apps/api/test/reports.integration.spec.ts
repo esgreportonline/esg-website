@@ -6,6 +6,7 @@ import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { signToken } from "../src/common/signed-token.js";
 import { createDatabase } from "../src/database/client.js";
 import { runMigrations } from "../src/database/migrate.js";
 import { CleanupService } from "../src/jobs/cleanup.service.js";
@@ -362,6 +363,21 @@ describe("gắn bản xuất vào email", () => {
     expect(conflict.body.error.code).toBe("owner_conflict");
     const [company] = await rows<{ user_id: string | null }>("select user_id from companies");
     expect(company?.user_id).not.toBeNull();
+  });
+
+  it("vẫn gắn được sau 6 ngày, hết hạn sau 7 ngày kể từ lúc xuất", async () => {
+    const { reportCode } = await newReport();
+    const { exportId } = await exportOnce(reportCode);
+    const owner = await login("chu@example.com");
+    const day = 24 * 3_600_000;
+    const tokenAged = (age: number) =>
+      signToken(process.env["SESSION_SECRET"] ?? "", "attach", exportId, Date.now() - age);
+    const send = (attachToken: string) =>
+      api().post(`/api/v1/reports/exports/${exportId}/attach`).set("Cookie", owner).send({ attachToken });
+
+    const expired = await send(tokenAged(7 * day + 60_000)).expect(403);
+    expect(expired.body.error.code).toBe("invalid_attach_token");
+    await send(tokenAged(6 * day)).expect(200, { status: "attached" });
   });
 
   it("từ chối khi thiếu đăng nhập, sai token hoặc token của bản xuất khác", async () => {
@@ -924,6 +940,137 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const left = await list("?autoRemove=pending");
     expect(left.total).toBe(1);
     expect((await list("")).total).toBe(2);
+  });
+
+  it("việc dọn giữ hồ sơ có dữ liệu chăm sóc, chỉ xóa báo cáo quá hạn", async () => {
+    const ops = await session("ops");
+    const admin = await session("admin");
+    const [assignee] = await rows<{ id: string }>("select id from admin_users limit 1");
+    const changes: Record<string, unknown>[] = [
+      { careStatus: "contacting" },
+      { careNote: "Đã gọi điện" },
+      { assignedAdminId: assignee?.id },
+      { nextContactAt: "2030-01-01T09:00:00+07:00" },
+    ];
+    const kept: string[] = [];
+    for (const change of changes) {
+      const { reportCode } = await newReport();
+      await exportOnce(reportCode);
+      const id = await companyId(reportCode);
+      await api().patch(`/api/v1/admin/customers/${id}`).set("Cookie", admin).send(change).expect(200);
+      kept.push(id);
+    }
+    const unexported = await newReport();
+    const keptUnexported = await companyId(unexported.reportCode);
+    await api()
+      .patch(`/api/v1/admin/customers/${keptUnexported}`)
+      .set("Cookie", ops)
+      .send({ careNote: "Hẹn gọi lại" })
+      .expect(200);
+    kept.push(keptUnexported);
+    const untouched = await newReport();
+    await exportOnce(untouched.reportCode);
+
+    const before = await api().get(`/api/v1/admin/customers/${kept[0]}`).set("Cookie", ops).expect(200);
+    expect(before.body).toEqual(expect.objectContaining({ keptForCare: true, autoRemoveAt: null }));
+    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
+    expect((pending.body.items as { id: string }[]).map((item) => item.id)).toEqual([
+      await companyId(untouched.reportCode),
+    ]);
+
+    await database.pool.query("update report_exports set created_at = now() - interval '8 days'");
+    await database.pool.query("update reports set created_at = now() - interval '8 days'");
+    await cleanup().unattachedExports();
+    await cleanup().abandonedReports();
+
+    expect(await count("reports")).toBe(0);
+    expect(await count("report_exports")).toBe(0);
+    const left = await rows<{ id: string }>("select id from companies");
+    expect(left.map((row) => row.id).sort()).toEqual([...kept].sort());
+    expect(await count("consents")).toBeGreaterThan(0);
+
+    const after = await api().get(`/api/v1/admin/customers/${kept[0]}`).set("Cookie", ops).expect(200);
+    expect(after.body).toEqual(
+      expect.objectContaining({ keptForCare: true, autoRemoveAt: null, reportCount: 0, reports: [] }),
+    );
+    expect(await cleanup().emptyCompanies()).toBe(0);
+  });
+
+  it("người dùng tự xóa báo cáo cuối cùng thì xóa hồ sơ dù đã có dữ liệu chăm sóc", async () => {
+    const ops = await session("ops");
+    const owner = await login("chu@example.com");
+    const mine = await newReport(owner);
+    const { exportId } = await exportOnce(mine.reportCode, { cookie: owner });
+    await api()
+      .patch(`/api/v1/admin/customers/${await companyId(mine.reportCode)}`)
+      .set("Cookie", ops)
+      .send({ careNote: "Khách quan tâm" })
+      .expect(200);
+
+    await api().delete(`/api/v1/my-reports/${exportId}`).set("Cookie", owner).expect(204);
+    expect(await count("companies")).toBe(0);
+  });
+
+  it("xóa hồ sơ không còn báo cáo sau 7 ngày kể từ khi bỏ hết dữ liệu chăm sóc, kèm logo", async () => {
+    const ops = await session("ops");
+    const day = 24 * 3_600_000;
+    const { reportCode } = await newReport();
+    const id = await companyId(reportCode);
+    const url = `/api/v1/admin/customers/${id}`;
+    await database.pool.query(
+      `with logo as (
+         insert into files (storage_key, kind, mime, size, sha256, referenced_at)
+         values ('2026/01/logo-thu', 'logo', 'image/png', 1, repeat('a', 64), now()) returning id
+       )
+       update companies set logo_file_id = (select id from logo) where id = $1`,
+      [id],
+    );
+    await api().patch(url).set("Cookie", ops).send({ careNote: "Giữ lại" }).expect(200);
+    await database.pool.query("update reports set created_at = now() - interval '8 days'");
+    await cleanup().abandonedReports();
+    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    expect(await cleanup().emptyCompanies()).toBe(0);
+
+    const cleared = await api().patch(url).set("Cookie", ops).send({ careNote: null }).expect(200);
+    expect(cleared.body.keptForCare).toBe(false);
+    const [row] = await rows<{ updated_at: Date }>("select updated_at from companies where id = $1", [id]);
+    expect(Date.parse(cleared.body.autoRemoveAt as string) - (row?.updated_at.getTime() ?? 0)).toBe(7 * day);
+    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
+    expect(pending.body.total).toBe(1);
+
+    await database.pool.query("update companies set updated_at = now() - interval '167 hours'");
+    expect(await cleanup().emptyCompanies()).toBe(0);
+    await database.pool.query("update companies set updated_at = now() - interval '169 hours'");
+    expect(await cleanup().emptyCompanies()).toBe(1);
+    expect(await count("companies")).toBe(0);
+    const [logo] = await rows<{ deleted_at: Date | null }>("select deleted_at from files where kind = 'logo'");
+    expect(logo?.deleted_at).not.toBeNull();
+  });
+
+  it("tìm doanh nghiệp theo số điện thoại, không phân biệt dấu cách và dấu chấm", async () => {
+    const ops = await session("ops");
+    const first = await newReport();
+    const second = await newReport();
+    await database.pool.query("update companies set contact_phone = '0901 234.567' where id = $1", [
+      await companyId(first.reportCode),
+    ]);
+    await database.pool.query("update companies set contact_phone = '(028) 3822-1111' where id = $1", [
+      await companyId(second.reportCode),
+    ]);
+
+    async function search(q: string): Promise<string[]> {
+      const response = await api()
+        .get(`/api/v1/admin/customers?q=${encodeURIComponent(q)}`)
+        .set("Cookie", ops)
+        .expect(200);
+      return (response.body.items as { id: string }[]).map((item) => item.id);
+    }
+
+    expect(await search("0901234567")).toEqual([await companyId(first.reportCode)]);
+    expect(await search("0901 234 567")).toEqual([await companyId(first.reportCode)]);
+    expect(await search("3822.1111")).toEqual([await companyId(second.reportCode)]);
+    expect(await search("0999999999")).toEqual([]);
+    expect(await search("()")).toEqual([]);
   });
 
   it("cho vận hành và quản trị viên tải đúng tệp PDF, Word và ghi nhật ký từng lượt", async () => {
