@@ -6,7 +6,7 @@ export type TokenPurpose = "attach" | "claim";
 
 export const TOKEN_TTL_MS: Readonly<Record<TokenPurpose, number>> = {
   attach: RETENTION.verifyAfterExportDays * 24 * 3_600_000,
-  claim: 24 * 3_600_000,
+  claim: RETENTION.claimTokenDays * 24 * 3_600_000,
 };
 
 export function signToken(

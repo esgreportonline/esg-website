@@ -10,6 +10,7 @@ import { AppError } from "../common/app-error.js";
 import type { HeadcountTier, SectorCode } from "../database/schema/index.js";
 
 const REPORT_CODE_FIELD = /^ESG-\d{8}-[A-Z0-9]{4}$/;
+const MAX_CLAIM_TOKEN_CHARS = 300;
 
 const companyFormSchema = companyProfileSchema.extend({
   reportYear: z.preprocess(
@@ -21,6 +22,7 @@ const companyFormSchema = companyProfileSchema.extend({
 export interface CompanyFormInput {
   profile: CompanyProfile;
   reportCode: string | null;
+  claimToken: string | null;
 }
 
 export interface CompanyColumns {
@@ -59,9 +61,11 @@ export function parseCompanyForm(body: unknown): CompanyFormInput {
   }
 
   const provided = textOf(record, "reportCode");
+  const ticket = textOf(record, "claimToken");
   return {
     profile: result.data,
     reportCode: REPORT_CODE_FIELD.test(provided) ? provided : null,
+    claimToken: ticket !== "" && ticket.length <= MAX_CLAIM_TOKEN_CHARS ? ticket : null,
   };
 }
 

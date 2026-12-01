@@ -19,6 +19,7 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 7.3 | Đổi quy tắc lưu bản xuất (xong 29/11/2026) | Giữ mọi lần xuất; bản chưa gắn email giữ 7 ngày thay vì 24 giờ | `apps/api`, `packages/shared`, `apps/web` (admin) | Không xóa bản cũ; xóa đúng bản chưa gắn email quá 7 ngày |
 | 7.4 | Hiển thị dữ liệu tự xóa (xong 30/11/2026) | Trang **Dữ liệu tự xóa**, nhãn và cảnh báo hồ sơ sắp bị dọn, chú thích việc nền, một nguồn thời hạn dùng chung | `apps/api`, `packages/shared`, `apps/web` (admin) | Ngày báo trước khớp việc dọn; đúng theo vai trò |
 | 7.5 | Giữ hồ sơ đang chăm sóc (xong 01/12/2026) | Việc dọn giữ hồ sơ có dữ liệu chăm sóc; xác minh email trong 7 ngày; tìm doanh nghiệp theo điện thoại | `apps/api`, `packages/shared`, `apps/web` (admin) | Giữ đúng hồ sơ, xóa đúng báo cáo; hết hạn đúng 7 ngày |
+| 7.6 | Giữ hồ sơ đã xác minh và xóa hồ sơ (xong 01/12/2026) | Không tự xóa hồ sơ đã xác minh email; nút **Xóa hồ sơ**; sửa hai lỗi quyền với báo cáo chưa xác minh; `claimToken` 7 ngày; tìm yêu cầu tư vấn theo điện thoại | `apps/api`, `packages/shared`, `apps/web` (admin) | Tái hiện hai lỗi rồi sửa; xóa đúng dữ liệu theo vai trò |
 | 8 | Chuyển frontend sang API v2 | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
 | 9 | Chuyển dữ liệu | `tools/migrate-from-sheet`, chạy khô và chạy thật trên bản thử, đối chiếu số liệu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
 | 10 | Hạ tầng và cutover | VPS, Docker Compose, Caddy, sao lưu và diễn tập khôi phục, CI/CD, DNS, gửi email thật, chuyển | Hệ thống production | Danh sách ở `backend-deployment.md`, mục 6 |
@@ -168,7 +169,27 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **Giai đo�
 - Kiểm thử: 140 đơn vị, 217 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử trên trình duyệt.
 - Việc cần làm ở GĐ 8: website công khai phải giữ `attachToken` trong trình duyệt đủ 7 ngày và có chỗ để người dùng xác minh email sau khi đã rời trang xuất báo cáo; nếu không, hạn 7 ngày không dùng được.
 
-**Giai đoạn kế tiếp (GĐ 8):** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, thêm định tuyến câu hỏi theo lĩnh vực phụ và hoạt động đặc thù (ROUTE-01: luôn hỏi hồ sơ và câu chung; thêm nhóm ngành nếu lĩnh vực chính, lĩnh vực phụ hoặc mã hoạt động khớp; doanh nghiệp có thể thấy nhiều câu hơn trước), bỏ các route gọi Apps Script.
+### 1.13 Kết quả giai đoạn 7.6 (01/12/2026)
+
+- Hồ sơ đã xác minh email (`companies.user_id` khác rỗng) không còn bị tự xóa, kể cả khi người dùng xóa hết báo cáo. Quy tắc cho hồ sơ chưa xác minh không đổi.
+- Quản trị viên xóa được hồ sơ bằng nút **Xóa hồ sơ** (`DELETE /admin/customers/:id`).
+- Sửa lỗi: ai biết mã báo cáo cũng sửa được hồ sơ chưa xác minh và lấy được `claimToken`. Nay cập nhật hồ sơ và xuất báo cáo chưa có chủ phải kèm `claimToken`.
+- Sửa lỗi: bản xuất tải lên đúng lúc báo cáo vừa được nhận có thể xóa mất hoặc ghi đè chủ. Nay chủ được đọc lại trong giao dịch có khóa dòng.
+- `claimToken` hạn 7 ngày (`RETENTION.claimTokenDays`).
+- Ô tìm yêu cầu tư vấn tìm được theo số điện thoại.
+- Không có biến môi trường mới, không có migration mới.
+- Kiểm thử: 141 đơn vị, 227 tích hợp trong `apps/api`; 81 kiểm thử của `@esg/shared`; 64 kiểm thử của `apps/web`; chạy thử 11 kịch bản trên trình duyệt.
+
+### 1.14 Việc đã chốt cho giai đoạn 8 và sau đó
+
+- Gửi kèm `claimToken` khi cập nhật hồ sơ và khi xuất báo cáo chưa có chủ; luôn lưu mã mới nhất máy chủ trả về. Gặp `invalid_claim_token` thì tạo hồ sơ mới (gửi không kèm `reportCode`) thay vì báo lỗi cho người dùng.
+- Giữ `attachToken` trong trình duyệt đủ 7 ngày và có chỗ để người dùng xác minh email sau khi đã rời trang xuất báo cáo.
+- Thêm dòng về hạn 7 ngày vào hộp nhập email hiện ra khi người dùng xuất báo cáo, đủ 4 ngôn ngữ (`da-ngon-ngu.md`, mục 9).
+- Để sau, làm cùng phần chính sách: thông báo trên website rằng thông tin liên hệ được giữ lại sau khi người dùng xóa báo cáo.
+
+**Giai đoạn kế tiếp là GĐ 8.**
+
+**Phạm vi GĐ 8:** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, thêm định tuyến câu hỏi theo lĩnh vực phụ và hoạt động đặc thù (ROUTE-01: luôn hỏi hồ sơ và câu chung; thêm nhóm ngành nếu lĩnh vực chính, lĩnh vực phụ hoặc mã hoạt động khớp; doanh nghiệp có thể thấy nhiều câu hơn trước), bỏ các route gọi Apps Script.
 
 ## 2. Nguyên tắc kiểm thử
 
@@ -207,7 +228,7 @@ Chưa có logic chấm điểm trong bản demo. Nếu cần, thêm sau khi bộ
 
 ### 3.4 Khác
 
-- Xóa tài khoản và xóa toàn bộ dữ liệu theo yêu cầu người dùng (hiện chỉ xóa từng báo cáo).
+- Xóa tài khoản và xóa toàn bộ dữ liệu theo yêu cầu người dùng (hiện người dùng xóa từng báo cáo, quản trị viên xóa từng hồ sơ doanh nghiệp; tài khoản, yêu cầu tư vấn và phản hồi chưa xóa được từ giao diện).
 - Xác thực hai bước cho tài khoản quản trị.
 - Nâng Drizzle lên 1.0 khi ổn định.
 - Bình luận bài viết (chưa có trong bản demo).

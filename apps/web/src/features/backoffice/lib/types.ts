@@ -93,6 +93,7 @@ export interface Customer {
   advisoryConsent: boolean | null;
   autoRemoveAt: string | null;
   keptForCare: boolean;
+  verified: boolean;
 }
 
 export interface CustomerReportExport {

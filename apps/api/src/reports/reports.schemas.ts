@@ -13,6 +13,7 @@ export const exportFieldsSchema = z.object({
   status: z.enum(["draft", "complete"]),
   theme: z.enum(["default", "brand"]),
   snapshot: z.string().min(2).max(REPORT_ARCHIVE_LIMITS.maxSnapshotChars),
+  claimToken: z.string().max(300).optional(),
 });
 
 export const attachBodySchema = z.object({

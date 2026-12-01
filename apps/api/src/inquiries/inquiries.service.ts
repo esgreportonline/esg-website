@@ -5,6 +5,7 @@ import { AuditService } from "../audit/audit.service.js";
 import type { AdminIdentity } from "../admin/admin.types.js";
 import { AppError } from "../common/app-error.js";
 import { EXPORT_ROW_LIMIT, escapeLike } from "../common/pagination.js";
+import { phoneMatch } from "../common/phone-search.js";
 import { APP_ENV } from "../config/config.constants.js";
 import type { AppEnv } from "../config/env.schema.js";
 import type { Database } from "../database/client.js";
@@ -322,6 +323,7 @@ export class InquiriesService {
         ilike(inquiries.companyName, pattern),
         ilike(inquiries.code, pattern),
         ilike(inquiries.contactEmail, pattern),
+        phoneMatch(inquiries.contactPhone, query.q),
       );
       if (match !== undefined) {
         conditions.push(match);

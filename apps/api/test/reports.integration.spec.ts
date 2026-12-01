@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { signToken } from "../src/common/signed-token.js";
+import { CompaniesService } from "../src/companies/companies.service.js";
 import { createDatabase } from "../src/database/client.js";
 import { runMigrations } from "../src/database/migrate.js";
+import { FilesService } from "../src/files/files.service.js";
 import { CleanupService } from "../src/jobs/cleanup.service.js";
 import { importQuestionBank } from "../src/question-bank/import-question-bank.js";
 import { QUESTION_BANK_XLSX } from "../src/question-bank/question-bank-fixture.js";
@@ -106,11 +108,16 @@ async function newReport(cookie?: string): Promise<{ reportCode: string; claimTo
   return response.body as { reportCode: string; claimToken: string | null };
 }
 
+function claimTicket(reportCode: string, age = 0): string {
+  return signToken(process.env["SESSION_SECRET"] ?? "", "claim", reportCode, Date.now() - age);
+}
+
 interface ExportOptions {
   cookie?: string;
   pdf?: Buffer | null;
   docx?: Buffer | null;
   status?: string;
+  claimToken?: string | null;
 }
 
 function postExport(reportCode: string, options: ExportOptions = {}) {
@@ -121,6 +128,10 @@ function postExport(reportCode: string, options: ExportOptions = {}) {
     .field("status", options.status ?? "complete")
     .field("theme", "default")
     .field("snapshot", SNAPSHOT);
+  const claimToken = options.claimToken === undefined ? claimTicket(reportCode) : options.claimToken;
+  if (claimToken !== null) {
+    call.field("claimToken", claimToken);
+  }
   if (options.cookie !== undefined) {
     call.set("Cookie", options.cookie);
   }
@@ -137,7 +148,12 @@ function postExport(reportCode: string, options: ExportOptions = {}) {
 
 async function exportOnce(reportCode: string, options: ExportOptions = {}) {
   const response = await postExport(reportCode, options).expect(200);
-  return response.body as { exportId: string; reportCode: string; attachToken: string | null };
+  return response.body as {
+    exportId: string;
+    reportCode: string;
+    attachToken: string | null;
+    claimToken: string | null;
+  };
 }
 
 function cleanup(): CleanupService {
@@ -176,9 +192,10 @@ describe("POST /companies", () => {
   });
 
   it("cập nhật cùng hồ sơ khi gửi lại đúng mã báo cáo, ghi lịch sử đồng ý khi đổi ý", async () => {
-    const { reportCode } = await newReport();
-    await saveCompany(undefined, { reportCode, name: "Công ty ABC mới", consentB2B: "" }).expect(200);
-    await saveCompany(undefined, { reportCode, consentB2B: "" }).expect(200);
+    const { reportCode, claimToken } = await newReport();
+    const ticket = { reportCode, claimToken: claimToken ?? "" };
+    await saveCompany(undefined, { ...ticket, name: "Công ty ABC mới", consentB2B: "" }).expect(200);
+    await saveCompany(undefined, { ...ticket, consentB2B: "" }).expect(200);
 
     expect(await count("companies")).toBe(1);
     expect(await count("reports")).toBe(1);
@@ -248,6 +265,58 @@ describe("POST /companies", () => {
     const other = await login("khac@example.com");
     await saveCompany(other, { reportCode }).expect(403);
     await saveCompany(owner, { reportCode, name: "Tên mới" }).expect(200);
+    await saveCompany(undefined, { reportCode, claimToken: claimTicket(reportCode) }).expect(403);
+  });
+
+  it("chỉ có mã báo cáo thì không sửa được hồ sơ chưa xác minh và không lấy được claimToken", async () => {
+    const { reportCode, claimToken } = await newReport();
+    const other = await newReport();
+    const stranger = await login("khac@example.com");
+    const attempts = [
+      saveCompany(undefined, { reportCode, name: "Kẻ lạ" }),
+      saveCompany(undefined, { reportCode, name: "Kẻ lạ", claimToken: other.claimToken ?? "" }),
+      saveCompany(undefined, { reportCode, name: "Kẻ lạ", claimToken: claimTicket(reportCode, 8 * 24 * 3_600_000) }),
+      saveCompany(stranger, { reportCode, name: "Kẻ lạ" }),
+    ];
+    for (const attempt of attempts) {
+      const denied = await attempt.expect(403);
+      expect(denied.body.error.code).toBe("invalid_claim_token");
+      expect(denied.body.claimToken).toBeUndefined();
+    }
+    expect(await rows<{ legal_name: string }>("select distinct legal_name from companies")).toEqual([
+      { legal_name: "Công ty ABC" },
+    ]);
+    expect(await count("companies")).toBe(2);
+
+    const saved = await saveCompany(undefined, {
+      reportCode,
+      name: "Chủ sửa",
+      claimToken: claimTicket(reportCode, 6 * 24 * 3_600_000),
+    }).expect(200);
+    expect(saved.body).toEqual({ reportCode, claimToken: expect.any(String) });
+    expect(saved.body.claimToken).not.toBe(claimToken);
+    expect(await rows("select 1 from companies where legal_name = 'Chủ sửa'")).toHaveLength(1);
+  });
+
+  it("không ghi đè hồ sơ khi báo cáo được người khác nhận ngay trong lúc đang lưu", async () => {
+    const { reportCode, claimToken } = await newReport();
+    const owner = await login("chu@example.com");
+    const service = testApp.app.get(CompaniesService) as unknown as {
+      findExisting: (code: string | null) => Promise<unknown>;
+    };
+    const original = service.findExisting.bind(service);
+    const spy = vi.spyOn(service, "findExisting").mockImplementationOnce(async (code) => {
+      const found = await original(code);
+      await api().post("/api/v1/reports/claim").set("Cookie", owner).send({ reportCode, claimToken }).expect(200);
+      return found;
+    });
+
+    const denied = await saveCompany(undefined, { reportCode, name: "Đến sau", claimToken: claimToken ?? "" });
+    spy.mockRestore();
+
+    expect(denied.status).toBe(403);
+    const [company] = await rows<{ legal_name: string }>("select legal_name from companies");
+    expect(company?.legal_name).toBe("Công ty ABC");
   });
 });
 
@@ -323,6 +392,63 @@ describe("POST /reports/exports", () => {
     expect(Number(deleted[0]?.n)).toBe(0);
     const live = await rows<{ n: string }>("select count(*) as n from files where deleted_at is null");
     expect(Number(live[0]?.n)).toBe(14);
+  });
+
+  it("báo cáo chưa xác minh chỉ nhận bản xuất khi kèm đúng claimToken, và trả mã mới", async () => {
+    const { reportCode, claimToken } = await newReport();
+    const other = await newReport();
+    const stranger = await login("khac@example.com");
+    const attempts: ExportOptions[] = [
+      { claimToken: null },
+      { claimToken: other.claimToken },
+      { claimToken: claimTicket(reportCode, 8 * 24 * 3_600_000) },
+      { claimToken: null, cookie: stranger },
+    ];
+    for (const options of attempts) {
+      const denied = await postExport(reportCode, options).expect(403);
+      expect(denied.body.error.code).toBe("invalid_claim_token");
+    }
+    expect(await count("report_exports")).toBe(0);
+    expect(await count("files")).toBe(0);
+    expect(await rows("select 1 from reports where owner_user_id is not null")).toEqual([]);
+
+    const first = await exportOnce(reportCode, { claimToken });
+    expect(first.claimToken).toEqual(expect.any(String));
+    const second = await exportOnce(reportCode, { claimToken: first.claimToken });
+    expect(second.attachToken).toEqual(expect.any(String));
+
+    const verified = await exportOnce(reportCode, { cookie: stranger, claimToken: second.claimToken });
+    expect(verified).toMatchObject({ attachToken: null, claimToken: null });
+    await exportOnce(reportCode, { cookie: stranger, claimToken: null });
+  });
+
+  it.each([
+    ["khách chưa đăng nhập", false],
+    ["người khác đã đăng nhập", true],
+  ])("giữ nguyên chủ khi báo cáo được nhận trong lúc %s đang tải tệp lên", async (_, signedIn) => {
+    const { reportCode, claimToken } = await newReport();
+    const owner = await login("chu@example.com");
+    const intruder = signedIn ? await login("khac@example.com") : undefined;
+    const files = testApp.app.get(FilesService);
+    const original = files.upload.bind(files);
+    const spy = vi.spyOn(files, "upload").mockImplementationOnce(async (input) => {
+      await api().post("/api/v1/reports/claim").set("Cookie", owner).send({ reportCode, claimToken }).expect(200);
+      return original(input);
+    });
+
+    const response = await postExport(reportCode, {
+      claimToken,
+      ...(intruder === undefined ? {} : { cookie: intruder }),
+    });
+    spy.mockRestore();
+
+    expect(response.status).toBe(403);
+    const [report] = await rows<{ email: string | null }>(
+      "select u.email from reports r left join users u on u.id = r.owner_user_id",
+    );
+    expect(report?.email).toBe("chu@example.com");
+    expect(await count("report_exports")).toBe(0);
+    expect(await rows("select 1 from files where deleted_at is null")).toEqual([]);
   });
 
   it("không cho người chưa đăng nhập xuất thêm vào báo cáo đã có chủ", async () => {
@@ -491,7 +617,7 @@ describe("/my-reports", () => {
     await api().get("/api/v1/my-reports/khong-hop-le/snapshot").set("Cookie", owner).expect(400);
   });
 
-  it("xóa một bản xuất thì đánh dấu xóa tệp, xóa bản cuối thì xóa luôn báo cáo và hồ sơ", async () => {
+  it("xóa một bản xuất thì đánh dấu xóa tệp, xóa bản cuối thì xóa báo cáo nhưng giữ hồ sơ đã xác minh", async () => {
     const owner = await login("chu@example.com");
     const { reportCode } = await newReport(owner);
     const first = await exportOnce(reportCode, { cookie: owner });
@@ -505,7 +631,7 @@ describe("/my-reports", () => {
 
     await api().delete(`/api/v1/my-reports/${second.exportId}`).set("Cookie", owner).expect(204);
     expect(await count("reports")).toBe(0);
-    expect(await count("companies")).toBe(0);
+    expect(await count("companies")).toBe(1);
     const all = await rows<{ n: string }>("select count(*) as n from files where deleted_at is not null");
     expect(Number(all[0]?.n)).toBe(4);
   });
@@ -792,6 +918,122 @@ describe("job dọn dẹp", () => {
   });
 });
 
+describe("quản trị xóa hồ sơ doanh nghiệp", () => {
+  async function companyId(reportCode: string): Promise<string> {
+    const [row] = await rows<{ company_id: string }>("select company_id from reports where code = $1", [reportCode]);
+    return row?.company_id ?? "";
+  }
+
+  function remove(id: string, cookie?: string) {
+    const call = api().delete(`/api/v1/admin/customers/${id}`);
+    if (cookie !== undefined) {
+      call.set("Cookie", cookie);
+    }
+    return call;
+  }
+
+  it("xóa hồ sơ, báo cáo, tệp, minh chứng, bản nháp báo cáo và giữ yêu cầu tư vấn, đánh giá", async () => {
+    const admin = await adminSession(testApp.app, database.pool, "admin");
+    const owner = await login("chu@example.com");
+    const created = await api()
+      .post("/api/v1/companies")
+      .set("Cookie", owner)
+      .field(COMPANY_FIELDS)
+      .attach("logo", PNG, { filename: "logo.png" })
+      .expect(200);
+    const reportCode = created.body.reportCode as string;
+    const id = await companyId(reportCode);
+    await exportOnce(reportCode, { cookie: owner });
+    await exportOnce(reportCode, { cookie: owner });
+    const [question] = await rows<{ code: string }>("select code from questions order by code limit 1");
+    await api()
+      .post("/api/v1/evidence")
+      .set("Cookie", owner)
+      .field("reportCode", reportCode)
+      .field("questionCode", question?.code ?? "")
+      .attach("file", PDF, { filename: "mc.pdf" })
+      .expect(200);
+    for (const code of [reportCode, null]) {
+      await api()
+        .put("/api/v1/drafts")
+        .set("Cookie", owner)
+        .send({ reportCode: code, schemaVersion: 2, data: DRAFT })
+        .expect(200);
+    }
+    await api()
+      .post("/api/v1/inquiries")
+      .send({ kind: "consulting", companyName: "Công ty ABC", contactPhone: "0900 000 000", reportCode })
+      .expect(201);
+    await database.pool.query(
+      "insert into feedbacks (kind, email, report_id, export_id) select 'invite', 'chu@example.com', r.id, (select e.id from report_exports e where e.report_id = r.id limit 1) from reports r",
+    );
+    const other = await newReport();
+    await exportOnce(other.reportCode);
+
+    await remove(id, admin).expect(204);
+
+    expect((await rows<{ id: string }>("select id from companies")).map((row) => row.id)).toEqual([
+      await companyId(other.reportCode),
+    ]);
+    expect(await count("reports")).toBe(1);
+    expect(await count("report_exports")).toBe(1);
+    expect(await count("evidence_files")).toBe(0);
+    expect(await rows("select report_id from report_drafts")).toEqual([{ report_id: null }]);
+    expect(await rows("select company_id from inquiries")).toEqual([{ company_id: null }]);
+    expect(await rows("select report_id, export_id from feedbacks")).toEqual([{ report_id: null, export_id: null }]);
+    const kinds = await rows<{ kind: string; removed: boolean }>(
+      "select kind, deleted_at is not null as removed from files order by kind, removed",
+    );
+    expect(kinds.filter((file) => file.removed).map((file) => file.kind)).toEqual([
+      "evidence",
+      "export_docx",
+      "export_docx",
+      "export_pdf",
+      "export_pdf",
+      "logo",
+    ]);
+    expect(kinds.filter((file) => !file.removed)).toHaveLength(2);
+
+    const audit = await rows<{ entity: string; entity_id: string; meta: unknown }>(
+      "select entity, entity_id, meta from audit_logs where action = 'customer.delete'",
+    );
+    expect(audit).toEqual([
+      { entity: "company", entity_id: id, meta: { reportCodes: [reportCode], exports: 2, evidence: 1 } },
+    ]);
+
+    await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", admin).expect(404);
+    const again = await remove(id, admin).expect(404);
+    expect(again.body.error.code).toBe("not_found");
+    const mine = await api().get("/api/v1/my-reports").set("Cookie", owner).expect(200);
+    expect(mine.body).toEqual({ reports: [] });
+  });
+
+  it("xóa được hồ sơ đang chăm sóc và hồ sơ không còn báo cáo", async () => {
+    const admin = await adminSession(testApp.app, database.pool, "admin");
+    const { reportCode } = await newReport();
+    const id = await companyId(reportCode);
+    await api().patch(`/api/v1/admin/customers/${id}`).set("Cookie", admin).send({ careNote: "Đang gọi" }).expect(200);
+    await database.pool.query("delete from reports");
+
+    await remove(id, admin).expect(204);
+    expect(await count("companies")).toBe(0);
+    expect(await count("consents")).toBe(0);
+  });
+
+  it("chỉ quản trị viên được xóa", async () => {
+    const { reportCode } = await newReport();
+    const id = await companyId(reportCode);
+    await remove(id).expect(401);
+    await remove(id, await login("chu@example.com")).expect(401);
+    for (const role of ["ops", "content"] as const) {
+      const denied = await remove(id, await adminSession(testApp.app, database.pool, role)).expect(403);
+      expect(denied.body.error.code).toBe("forbidden");
+    }
+    await remove("khong-phai-uuid", await adminSession(testApp.app, database.pool, "admin")).expect(400);
+    expect(await count("companies")).toBe(1);
+  });
+});
+
 describe("quản trị tải báo cáo của doanh nghiệp", () => {
   async function companyId(reportCode: string): Promise<string> {
     const [row] = await rows<{ company_id: string }>("select company_id from reports where code = $1", [reportCode]);
@@ -996,19 +1238,51 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     expect(await cleanup().emptyCompanies()).toBe(0);
   });
 
-  it("người dùng tự xóa báo cáo cuối cùng thì xóa hồ sơ dù đã có dữ liệu chăm sóc", async () => {
+  it("hồ sơ đã xác minh được giữ sau khi người dùng xóa hết báo cáo, không bao giờ tự xóa", async () => {
     const ops = await session("ops");
     const owner = await login("chu@example.com");
     const mine = await newReport(owner);
+    const id = await companyId(mine.reportCode);
     const { exportId } = await exportOnce(mine.reportCode, { cookie: owner });
-    await api()
-      .patch(`/api/v1/admin/customers/${await companyId(mine.reportCode)}`)
-      .set("Cookie", ops)
-      .send({ careNote: "Khách quan tâm" })
-      .expect(200);
+    const before = await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", ops).expect(200);
+    expect(before.body).toEqual(expect.objectContaining({ verified: true, autoRemoveAt: null }));
 
     await api().delete(`/api/v1/my-reports/${exportId}`).set("Cookie", owner).expect(204);
-    expect(await count("companies")).toBe(0);
+    expect(await count("reports")).toBe(0);
+    await database.pool.query("update companies set updated_at = now() - interval '400 days'");
+    expect(await cleanup().emptyCompanies()).toBe(0);
+
+    const after = await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", ops).expect(200);
+    expect(after.body).toEqual(
+      expect.objectContaining({ verified: true, keptForCare: false, autoRemoveAt: null, reportCount: 0 }),
+    );
+    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
+    expect(pending.body.total).toBe(0);
+  });
+
+  it("hồ sơ xác minh bằng cách gắn email sau khi xuất cũng được giữ, hồ sơ chưa xác minh thì không", async () => {
+    const ops = await session("ops");
+    const attached = await newReport();
+    const { exportId, attachToken } = await exportOnce(attached.reportCode);
+    const unverified = await newReport();
+    await exportOnce(unverified.reportCode);
+    const owner = await login("chu@example.com");
+    await api()
+      .post(`/api/v1/reports/exports/${exportId}/attach`)
+      .set("Cookie", owner)
+      .send({ attachToken })
+      .expect(200);
+    const id = await companyId(attached.reportCode);
+    await api().delete(`/api/v1/my-reports/${exportId}`).set("Cookie", owner).expect(204);
+
+    await database.pool.query("update report_exports set created_at = now() - interval '8 days'");
+    await cleanup().unattachedExports();
+    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    await cleanup().emptyCompanies();
+
+    expect((await rows<{ id: string }>("select id from companies")).map((row) => row.id)).toEqual([id]);
+    const detail = await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", ops).expect(200);
+    expect(detail.body.verified).toBe(true);
   });
 
   it("xóa hồ sơ không còn báo cáo sau 7 ngày kể từ khi bỏ hết dữ liệu chăm sóc, kèm logo", async () => {

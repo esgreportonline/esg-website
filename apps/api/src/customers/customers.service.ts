@@ -5,11 +5,13 @@ import { AuditService } from "../audit/audit.service.js";
 import type { AdminIdentity } from "../admin/admin.types.js";
 import { AppError } from "../common/app-error.js";
 import { EXPORT_ROW_LIMIT, escapeLike } from "../common/pagination.js";
-import { hasCareData } from "../companies/care-data.js";
+import { phoneMatch } from "../common/phone-search.js";
+import { hasCareData, isAutoRemovable, isVerified } from "../companies/care-data.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import { adminUsers, companies, consents, reportExports, reports } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
+import { ReportLifecycleService } from "../reports/report-lifecycle.service.js";
 import {
   ABANDONED_REPORT_MAX_AGE_DAYS,
   EMPTY_COMPANY_MAX_AGE_DAYS,
@@ -24,8 +26,8 @@ const advisoryConsent = sql<boolean | null>`(select c.granted from consents c wh
 const noOwnedReport = sql`not exists (
   select 1 from reports r where r.company_id = companies.id and r.owner_user_id is not null
 )`;
-const pendingRemoval = sql`(not ${hasCareData} and ${noOwnedReport})`;
-const keptForCare = sql<boolean>`(${hasCareData} and ${noOwnedReport})`;
+const pendingRemoval = sql`(${isAutoRemovable} and ${noOwnedReport})`;
+const keptForCare = sql<boolean>`(not ${isVerified} and ${hasCareData} and ${noOwnedReport})`;
 const autoRemoveAt = sql<Date | null>`(
   case when ${pendingRemoval} then coalesce(
     (
@@ -40,15 +42,6 @@ const autoRemoveAt = sql<Date | null>`(
     companies.updated_at + make_interval(days => ${EMPTY_COMPANY_MAX_AGE_DAYS})
   ) end
 )`.mapWith(companies.createdAt);
-
-const PHONE_QUERY = /^[0-9+()\-.\s]+$/;
-
-function phoneMatch(query: string): SQL | undefined {
-  const digits = PHONE_QUERY.test(query) ? query.replace(/\D/g, "") : "";
-  return digits === ""
-    ? undefined
-    : sql`regexp_replace(${companies.contactPhone}, '[^0-9]', '', 'g') like ${`%${digits}%`}`;
-}
 
 const listColumns = {
   id: companies.id,
@@ -70,6 +63,7 @@ const listColumns = {
   advisoryConsent,
   autoRemoveAt,
   keptForCare,
+  verified: isVerified,
 };
 
 function iso(value: Date | null): string | null {
@@ -102,6 +96,7 @@ function view(row: {
   advisoryConsent: boolean | null;
   autoRemoveAt: Date | null;
   keptForCare: boolean;
+  verified: boolean;
 }) {
   return {
     ...row,
@@ -118,6 +113,7 @@ export class CustomersService {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(FilesService) private readonly files: FilesService,
+    @Inject(ReportLifecycleService) private readonly lifecycle: ReportLifecycleService,
   ) {}
 
   async list(query: ListCustomersQuery) {
@@ -314,6 +310,26 @@ export class CustomersService {
     return this.detail(id);
   }
 
+  async remove(id: string, actor: AdminIdentity, ip: string): Promise<void> {
+    const found = await this.lifecycle.removeCompany(id, async (tx, removed) => {
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: actor.adminId,
+          action: "customer.delete",
+          entity: "company",
+          entityId: id,
+          meta: { ...removed },
+          ip,
+        },
+        tx,
+      );
+    });
+    if (!found) {
+      throw new AppError(404, "not_found", "Không tìm thấy khách hàng.");
+    }
+  }
+
   async export(
     query: ListCustomersQuery,
     format: ExportFormat,
@@ -385,7 +401,7 @@ export class CustomersService {
         ilike(companies.tradeName, pattern),
         ilike(companies.contactEmail, pattern),
         ilike(companies.taxCode, pattern),
-        phoneMatch(query.q),
+        phoneMatch(companies.contactPhone, query.q),
       );
       if (match !== undefined) {
         conditions.push(match);

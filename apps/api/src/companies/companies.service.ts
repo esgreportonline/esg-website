@@ -23,6 +23,7 @@ import {
   type CompanyColumns,
   type CompanyFormInput,
 } from "./company-mapper.js";
+import { assertCanWriteReport, assertNotOwnedByOther } from "../reports/report-access.js";
 import { generateReportCode } from "../reports/report-code.js";
 
 export interface SaveCompanyInput {
@@ -110,15 +111,30 @@ export class CompaniesService {
     columns: CompanyColumns,
     logoId: string | null,
   ): Promise<SaveCompanyResult> {
-    if (existing.ownerUserId !== null && existing.ownerUserId !== input.user?.userId) {
-      throw new AppError(403, "forbidden", "Báo cáo này đã gắn với một email khác.");
-    }
     const code = input.form.reportCode;
     if (code === null) {
       throw new Error("Thiếu mã báo cáo khi cập nhật");
     }
+    const userId = input.user?.userId ?? null;
+    assertCanWriteReport({
+      secret: this.env.SESSION_SECRET,
+      reportCode: code,
+      ownerUserId: existing.ownerUserId,
+      userId,
+      claimToken: input.form.claimToken,
+    });
 
-    await this.db.transaction(async (tx) => {
+    const ownerUserId = await this.db.transaction(async (tx) => {
+      const [report] = await tx
+        .select({ ownerUserId: reports.ownerUserId })
+        .from(reports)
+        .where(eq(reports.id, existing.reportId))
+        .for("update");
+      if (report === undefined) {
+        throw new AppError(404, "report_not_found", "Báo cáo này không còn tồn tại.");
+      }
+      assertNotOwnedByOther(report.ownerUserId, userId);
+
       const [current] = await tx
         .select({ logoFileId: companies.logoFileId })
         .from(companies)
@@ -145,9 +161,10 @@ export class CompaniesService {
         .update(reports)
         .set({ updatedAt: sql`now()` })
         .where(eq(reports.id, existing.reportId));
+      return report.ownerUserId;
     });
 
-    return this.result(code, existing.ownerUserId);
+    return this.result(code, ownerUserId);
   }
 
   private async create(

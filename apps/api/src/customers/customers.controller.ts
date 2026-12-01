@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
   Inject,
   Param,
   Patch,
@@ -80,6 +82,17 @@ export class CustomersController {
       length: file.size,
       disposition: attachmentDisposition(downloadName(code, file.mime, file.originalName)),
     });
+  }
+
+  @Delete(":id")
+  @HttpCode(204)
+  @Roles("admin")
+  remove(
+    @Param("id") id: string,
+    @CurrentAdmin() admin: AdminIdentity,
+    @Req() request: Request,
+  ): Promise<void> {
+    return this.customers.remove(parseBody(uuidParamSchema, id), admin, clientIp(request));
   }
 
   @Patch(":id")

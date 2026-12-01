@@ -479,6 +479,34 @@ describe("yêu cầu tư vấn / thẩm định", () => {
     expect(await audit("inquiry.note")).toHaveLength(1);
   });
 
+  it("tìm yêu cầu theo số điện thoại, không phân biệt dấu cách và dấu chấm", async () => {
+    const send = (companyName: string, contactPhone: string) =>
+      api().post("/api/v1/inquiries").send({ kind: "consulting", companyName, contactPhone }).expect(201);
+    await send("Công ty Một", "0901 234.567");
+    await send("Công ty Hai", "(028) 3822-1111");
+    const cookie = await sessionFor("ops");
+
+    async function search(q: string): Promise<string[]> {
+      const response = await api()
+        .get(`/api/v1/admin/inquiries?q=${encodeURIComponent(q)}`)
+        .set("Cookie", cookie)
+        .expect(200);
+      return (response.body.items as { companyName: string }[]).map((item) => item.companyName);
+    }
+
+    expect(await search("0901234567")).toEqual(["Công ty Một"]);
+    expect(await search("0901 234 567")).toEqual(["Công ty Một"]);
+    expect(await search("3822.1111")).toEqual(["Công ty Hai"]);
+    expect(await search("0999999999")).toEqual([]);
+    expect(await search("()")).toEqual([]);
+
+    const csv = await api()
+      .get("/api/v1/admin/inquiries/export?format=csv&q=3822")
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(stripBom(csv.text).trim().split("\r\n")).toHaveLength(2);
+  });
+
   it("xuất CSV đúng nội dung và ghi nhật ký xuất file", async () => {
     await api().post("/api/v1/inquiries").send(BODY).expect(201);
     await api()

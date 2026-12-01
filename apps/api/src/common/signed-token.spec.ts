@@ -19,8 +19,8 @@ describe("signToken", () => {
     expect(verifyToken(secret, "attach", "RX-1", "rác", 2_000)).toBe(false);
   });
 
-  it("cho gắn báo cáo trong 7 ngày và nhận báo cáo trong 24 giờ", () => {
-    expect(TOKEN_TTL_MS).toEqual({ attach: 7 * 24 * 3_600_000, claim: 24 * 3_600_000 });
+  it("cho gắn và nhận báo cáo trong 7 ngày", () => {
+    expect(TOKEN_TTL_MS).toEqual({ attach: 7 * 24 * 3_600_000, claim: 7 * 24 * 3_600_000 });
   });
 
   it("từ chối khi hết hạn hoặc phát hành từ tương lai", () => {

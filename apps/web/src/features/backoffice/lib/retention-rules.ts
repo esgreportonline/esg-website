@@ -21,9 +21,9 @@ export const RETENTION_GROUPS: readonly RetentionGroup[] = [
     rules: [
       {
         title: "Hồ sơ doanh nghiệp",
-        when: `Khi hồ sơ chưa có dữ liệu chăm sóc và báo cáo cuối cùng bị dọn do một trong hai trường hợp ngay bên dưới. Hồ sơ đã được giữ mà sau đó bị bỏ hết dữ liệu chăm sóc thì xóa sau ${RETENTION.emptyCompanyDays} ngày. Người dùng tự xóa báo cáo cuối cùng thì hồ sơ bị xóa ngay, kể cả khi đã có dữ liệu chăm sóc.`,
-        lost: "Hồ sơ biến khỏi danh sách Doanh nghiệp, cùng thông tin liên hệ, logo, lịch sử đồng ý và dữ liệu chăm sóc nếu có. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ.",
-        keep: "Lưu dữ liệu chăm sóc cho hồ sơ: việc dọn tự động sẽ giữ hồ sơ và chỉ xóa báo cáo. Hoặc doanh nghiệp xác minh email.",
+        when: `Chỉ khi hồ sơ chưa xác minh email, chưa có dữ liệu chăm sóc và báo cáo cuối cùng bị dọn do một trong hai trường hợp ngay bên dưới. Hồ sơ được giữ nhờ dữ liệu chăm sóc mà sau đó bị bỏ hết dữ liệu này thì xóa sau ${RETENTION.emptyCompanyDays} ngày.`,
+        lost: "Hồ sơ biến khỏi danh sách Doanh nghiệp, cùng thông tin liên hệ, logo và lịch sử đồng ý. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ.",
+        keep: "Doanh nghiệp xác minh email: hồ sơ không bao giờ tự xóa nữa. Hoặc lưu dữ liệu chăm sóc cho hồ sơ: việc dọn tự động sẽ giữ hồ sơ và chỉ xóa báo cáo quá hạn.",
         important: true,
       },
       {
@@ -92,7 +92,8 @@ export const TECHNICAL_RULES: readonly { title: string; when: string }[] = [
 ];
 
 export const KEPT_ITEMS: readonly string[] = [
-  "Báo cáo đã xác minh email và hồ sơ doanh nghiệp của báo cáo đó (chỉ mất khi chính người dùng xóa).",
+  "Báo cáo đã xác minh email (chỉ mất khi người dùng tự xóa hoặc quản trị viên xóa hồ sơ).",
+  "Hồ sơ doanh nghiệp đã xác minh email, kể cả khi người dùng đã xóa hết báo cáo (chỉ quản trị viên xóa được).",
   "Hồ sơ doanh nghiệp đã có dữ liệu chăm sóc (việc dọn tự động không xóa hồ sơ, chỉ xóa báo cáo quá hạn).",
   "Yêu cầu tư vấn và ghi chú của yêu cầu.",
   "Phản hồi, đánh giá.",
@@ -108,5 +109,6 @@ export const MANUAL_REMOVALS: readonly string[] = [
   "Bài viết (lượt thích mất theo).",
   "Bản nháp bộ câu hỏi và câu hỏi trong bản nháp. Nhập file Excel có số phiên bản trùng một bản nháp sẽ thay bản nháp đó.",
   "Thư gửi lỗi và tệp thừa ở mục Trạng thái và cài đặt.",
-  "Người dùng tự xóa báo cáo, tệp minh chứng hoặc bản nháp của họ. Xóa báo cáo cuối cùng thì hồ sơ doanh nghiệp mất theo.",
+  "Người dùng tự xóa báo cáo, tệp minh chứng hoặc bản nháp của họ. Hồ sơ doanh nghiệp đã xác minh email vẫn được giữ.",
+  "Hồ sơ doanh nghiệp, bằng nút Xóa hồ sơ trong trang hồ sơ (chỉ quản trị viên). Báo cáo, tệp, minh chứng và bản nháp của các báo cáo đó mất theo; yêu cầu tư vấn và phản hồi vẫn còn.",
 ];

@@ -57,7 +57,7 @@ Từ GĐ 7 trang quản trị v2 ghi thẳng vào PostgreSQL trong khi website d
 
 | Rủi ro | Giảm thiểu |
 | --- | --- |
-| Báo cáo nhập vào không có chủ và đã quá 7 ngày sẽ bị việc dọn xóa trong vòng 1 giờ, kéo theo hồ sơ doanh nghiệp không có dữ liệu chăm sóc | Hiện Google Sheet chưa có dữ liệu thật (xác nhận ngày 30/11/2026) nên chưa phải xử lý. Trước khi chạy GĐ 9 kiểm tra lại; nếu lúc đó đã có dữ liệu thật thì gắn chủ khi nhập hoặc miễn dọn dữ liệu nhập, và tắt việc nền (`JOBS_ENABLED=false`) trong lúc nhập |
+| Báo cáo nhập vào không có chủ và đã quá 7 ngày sẽ bị việc dọn xóa trong vòng 1 giờ, kéo theo hồ sơ doanh nghiệp chưa xác minh email và không có dữ liệu chăm sóc. Khi gắn chủ cho báo cáo nhập vào phải đặt cả `companies.user_id` để hồ sơ được coi là đã xác minh (GĐ 7.6) | Hiện Google Sheet chưa có dữ liệu thật (xác nhận ngày 30/11/2026) nên chưa phải xử lý. Trước khi chạy GĐ 9 kiểm tra lại; nếu lúc đó đã có dữ liệu thật thì gắn chủ khi nhập hoặc miễn dọn dữ liệu nhập, và tắt việc nền (`JOBS_ENABLED=false`) trong lúc nhập |
 | Tệp Drive bị mất/đổi quyền, không tải được | Chạy khô sớm để biết trước; báo cáo liệt kê từng tệp |
 | Tên cột trên Sheet đã bị sửa tay nên khác kỳ vọng | Công cụ in cảnh báo cột lạ/thiếu thay vì bỏ qua |
 | Snapshot hỏng do ghép ô | Kiểm tra JSON; nếu hỏng, giữ bản gốc ở `raw_import` để cứu |

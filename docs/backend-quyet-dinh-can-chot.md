@@ -58,6 +58,18 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 | Dữ liệu nhập từ Sheet bị việc dọn xóa | Sheet chưa có dữ liệu thật; kiểm tra lại ở GĐ 9 |
 | Tìm doanh nghiệp theo điện thoại | Bổ sung |
 
+## Quyết định đã chốt sau GĐ 7.5 (01/12/2026), làm ở GĐ 7.6 và GĐ 8
+
+| Việc | Chốt |
+| --- | --- |
+| Hồ sơ đã xác minh email | Không tự xóa, kể cả khi người dùng xóa hết báo cáo (thay dòng "Hồ sơ đang được chăm sóc" ở trên về việc người dùng tự xóa) |
+| Xóa theo yêu cầu của khách | Thêm nút **Xóa hồ sơ** chỉ cho quản trị viên |
+| Hai lỗi ở hệ thống mới (nhận báo cáo chỉ bằng mã; ghi đè chủ báo cáo khi xuất) | Sửa ở GĐ 7.6 |
+| `claimToken` | 7 ngày (trước là 24 giờ) |
+| Tìm yêu cầu tư vấn theo điện thoại | Bổ sung |
+| Hộp nhập email khi xuất báo cáo | Thêm dòng về hạn 7 ngày, làm ở GĐ 8 |
+| Thông báo trên website về việc giữ thông tin liên hệ | Chưa cần, làm sau ở phần chính sách |
+
 ## Cách trả lời
 
 Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 đổi thành ... ". Mục nào bạn chưa trả lời, tôi sẽ giữ theo cột "Đề xuất" khi đến giai đoạn liên quan và nhắc lại trước khi làm.

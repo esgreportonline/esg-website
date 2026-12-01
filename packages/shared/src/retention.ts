@@ -2,6 +2,7 @@ export const RETENTION = {
   unverifiedExportDays: 7,
   unverifiedReportDays: 7,
   verifyAfterExportDays: 7,
+  claimTokenDays: 7,
   emptyCompanyDays: 7,
   draftMonths: 12,
   sentEmailDays: 30,

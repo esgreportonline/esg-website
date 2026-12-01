@@ -34,7 +34,7 @@ export function RemovalWarning({
           Lý do:{" "}
           {hasReports
             ? "chưa có báo cáo nào được xác minh email"
-            : "không còn báo cáo nào"}{" "}
+            : "chưa xác minh email, không còn báo cáo nào"}{" "}
           và hồ sơ chưa có dữ liệu chăm sóc. Khi hồ sơ bị xóa, thông tin liên hệ,
           logo và lịch sử đồng ý mất theo.
         </p>
@@ -47,9 +47,9 @@ export function RemovalWarning({
           </li>
           {hasReports ? (
             <li>
-              <b>Giữ báo cáo:</b> nhờ doanh nghiệp xác minh email trong{" "}
-              {RETENTION.verifyAfterExportDays} ngày sau khi xuất. Quản trị không
-              làm thay được.
+              <b>Giữ cả báo cáo:</b> nhờ doanh nghiệp xác minh email trong{" "}
+              {RETENTION.verifyAfterExportDays} ngày sau khi xuất. Hồ sơ đã xác
+              minh không bao giờ tự xóa. Quản trị không làm thay được.
             </li>
           ) : null}
           {hasExports ? (
@@ -83,10 +83,6 @@ export function CareKeptNotice({
               {hasExports
                 ? " Cần giữ tệp thì tải ở bảng Báo cáo đã xuất bên dưới trước hạn ghi ở nhãn Xóa sau."
                 : ""}
-            </p>
-            <p>
-              Nếu người dùng tự xóa báo cáo cuối cùng của họ, hồ sơ vẫn bị xóa
-              theo.
             </p>
           </>
         ) : (

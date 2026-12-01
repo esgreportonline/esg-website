@@ -33,6 +33,13 @@ describe("parseCompanyForm", () => {
     expect(parseCompanyForm(valid).reportCode).toBeNull();
   });
 
+  it("đọc claimToken khi có và bỏ qua giá trị trống hoặc quá dài", () => {
+    expect(parseCompanyForm({ ...valid, claimToken: "123.abcdef" }).claimToken).toBe("123.abcdef");
+    expect(parseCompanyForm(valid).claimToken).toBeNull();
+    expect(parseCompanyForm({ ...valid, claimToken: "" }).claimToken).toBeNull();
+    expect(parseCompanyForm({ ...valid, claimToken: "a".repeat(301) }).claimToken).toBeNull();
+  });
+
   it("từ chối thiếu trường bắt buộc, ngành hoặc quy mô lạ, năm không hợp lệ", () => {
     expect(() => parseCompanyForm({ ...valid, name: "" })).toThrow(AppError);
     expect(() => parseCompanyForm({ ...valid, industry: "khac" })).toThrow(AppError);

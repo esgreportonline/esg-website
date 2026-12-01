@@ -12,6 +12,7 @@ import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import { companies, reportExports, reports } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
+import { assertCanWriteReport, assertNotOwnedByOther } from "./report-access.js";
 import { generateExportId } from "./report-code.js";
 import { ReportLifecycleService } from "./report-lifecycle.service.js";
 import type { ExportFields } from "./reports.schemas.js";
@@ -27,6 +28,7 @@ export interface CreateExportResult {
   exportId: string;
   reportCode: string;
   attachToken: string | null;
+  claimToken: string | null;
 }
 
 export type OwnerLinkStatus = "attached" | "already";
@@ -76,11 +78,15 @@ export class ReportsService {
     if (report === undefined) {
       throw new AppError(404, "report_not_found", "Chưa có hồ sơ doanh nghiệp cho mã báo cáo này.");
     }
-    if (report.ownerUserId !== null && report.ownerUserId !== input.user?.userId) {
-      throw new AppError(403, "forbidden", "Báo cáo này đã gắn với một email khác.");
-    }
-
     const ownerUserId = input.user?.userId ?? null;
+    assertCanWriteReport({
+      secret: this.env.SESSION_SECRET,
+      reportCode: input.fields.reportCode,
+      ownerUserId: report.ownerUserId,
+      userId: ownerUserId,
+      claimToken: input.fields.claimToken ?? null,
+    });
+
     const pdf =
       input.pdf === null
         ? null
@@ -108,8 +114,17 @@ export class ReportsService {
       for (let attempt = 0; attempt < MAX_EXPORT_ATTEMPTS; attempt += 1) {
         const exportId = generateExportId();
         try {
-          await this.db.transaction(async (tx) => {
-            await tx.select({ id: reports.id }).from(reports).where(eq(reports.id, report.id)).for("update");
+          const owner = await this.db.transaction(async (tx) => {
+            const [current] = await tx
+              .select({ ownerUserId: reports.ownerUserId })
+              .from(reports)
+              .where(eq(reports.id, report.id))
+              .for("update");
+            if (current === undefined) {
+              throw new AppError(404, "report_not_found", "Báo cáo này không còn tồn tại.");
+            }
+            assertNotOwnedByOther(current.ownerUserId, ownerUserId);
+            const nextOwner = current.ownerUserId ?? ownerUserId;
             await tx.insert(reportExports).values({
               exportCode: exportId,
               reportId: report.id,
@@ -127,7 +142,7 @@ export class ReportsService {
                 status: "exported",
                 lastExportAt: sql`now()`,
                 updatedAt: sql`now()`,
-                ownerUserId: report.ownerUserId ?? ownerUserId,
+                ownerUserId: nextOwner,
               })
               .where(eq(reports.id, report.id));
             if (ownerUserId !== null) {
@@ -137,13 +152,15 @@ export class ReportsService {
                 .where(and(eq(companies.id, report.companyId), sql`${companies.userId} is null`));
             }
             await this.files.markReferenced(tx, uploaded);
+            return nextOwner;
           });
           return {
             exportId,
             reportCode: input.fields.reportCode,
-            attachToken:
-              report.ownerUserId === null && ownerUserId === null
-                ? signToken(this.env.SESSION_SECRET, "attach", exportId)
+            attachToken: owner === null ? signToken(this.env.SESSION_SECRET, "attach", exportId) : null,
+            claimToken:
+              owner === null
+                ? signToken(this.env.SESSION_SECRET, "claim", input.fields.reportCode)
                 : null,
           };
         } catch (error) {

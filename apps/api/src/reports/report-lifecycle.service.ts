@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq, isNull, lt, sql } from "drizzle-orm";
 
-import { hasCareData } from "../companies/care-data.js";
+import { isAutoRemovable } from "../companies/care-data.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
@@ -19,7 +19,19 @@ import {
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-type RemovalCause = "requested" | "expired";
+export interface RemovedCompany {
+  reportCodes: string[];
+  exports: number;
+  evidence: number;
+}
+
+interface RemovedReport {
+  companyId: string;
+  code: string;
+  fileIds: string[];
+  exports: number;
+  evidence: number;
+}
 
 const CLEANUP_BATCH = 200;
 
@@ -34,7 +46,7 @@ export class ReportLifecycleService {
     @Inject(FilesService) private readonly files: FilesService,
   ) {}
 
-  async removeExport(exportRowId: string, cause: RemovalCause = "requested"): Promise<void> {
+  async removeExport(exportRowId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [removed] = await tx
         .delete(reportExports)
@@ -54,13 +66,48 @@ export class ReportLifecycleService {
         .from(reportExports)
         .where(eq(reportExports.reportId, removed.reportId));
       if ((remaining?.total ?? 0) === 0) {
-        await this.removeReportIn(tx, removed.reportId, cause);
+        await this.removeReportIn(tx, removed.reportId);
       }
     });
   }
 
-  async removeReport(reportId: string, cause: RemovalCause = "requested"): Promise<void> {
-    await this.db.transaction((tx) => this.removeReportIn(tx, reportId, cause));
+  async removeReport(reportId: string): Promise<void> {
+    await this.db.transaction((tx) => this.removeReportIn(tx, reportId));
+  }
+
+  async removeCompany(
+    companyId: string,
+    record: (tx: Transaction, removed: RemovedCompany) => Promise<void>,
+  ): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const owned = await tx
+        .select({ id: reports.id })
+        .from(reports)
+        .where(eq(reports.companyId, companyId))
+        .orderBy(reports.createdAt, reports.id)
+        .for("update");
+      const removed: RemovedCompany = { reportCodes: [], exports: 0, evidence: 0 };
+      const fileIds: string[] = [];
+      for (const { id } of owned) {
+        const report = await this.deleteReportIn(tx, id);
+        if (report !== null) {
+          removed.reportCodes.push(report.code);
+          removed.exports += report.exports;
+          removed.evidence += report.evidence;
+          fileIds.push(...report.fileIds);
+        }
+      }
+      const [company] = await tx
+        .delete(companies)
+        .where(eq(companies.id, companyId))
+        .returning({ logoFileId: companies.logoFileId });
+      if (company === undefined) {
+        return false;
+      }
+      await this.files.markDeleted(tx, [...fileIds, ...present([company.logoFileId])]);
+      await record(tx, removed);
+      return true;
+    });
   }
 
   async removeUnattachedExports(): Promise<number> {
@@ -79,7 +126,7 @@ export class ReportLifecycleService {
       )
       .limit(CLEANUP_BATCH);
     for (const row of stale) {
-      await this.removeExport(row.id, "expired");
+      await this.removeExport(row.id);
     }
     return stale.length;
   }
@@ -97,7 +144,7 @@ export class ReportLifecycleService {
       )
       .limit(CLEANUP_BATCH);
     for (const row of abandoned) {
-      await this.removeReport(row.id, "expired");
+      await this.removeReport(row.id);
     }
     return abandoned.length;
   }
@@ -109,7 +156,7 @@ export class ReportLifecycleService {
         .where(
           and(
             sql`not exists (select 1 from reports r where r.company_id = companies.id)`,
-            sql`not ${hasCareData}`,
+            isAutoRemovable,
             lt(companies.updatedAt, sql`now() - make_interval(days => ${EMPTY_COMPANY_MAX_AGE_DAYS})`),
           ),
         )
@@ -119,7 +166,28 @@ export class ReportLifecycleService {
     });
   }
 
-  private async removeReportIn(tx: Transaction, reportId: string, cause: RemovalCause): Promise<void> {
+  private async removeReportIn(tx: Transaction, reportId: string): Promise<void> {
+    const removed = await this.deleteReportIn(tx, reportId);
+    if (removed === null) {
+      return;
+    }
+    const fileIds = [...removed.fileIds];
+
+    const [others] = await tx
+      .select({ total: count() })
+      .from(reports)
+      .where(eq(reports.companyId, removed.companyId));
+    if ((others?.total ?? 0) === 0) {
+      const [company] = await tx
+        .delete(companies)
+        .where(and(eq(companies.id, removed.companyId), isAutoRemovable))
+        .returning({ logoFileId: companies.logoFileId });
+      fileIds.push(...present([company?.logoFileId ?? null]));
+    }
+    await this.files.markDeleted(tx, fileIds);
+  }
+
+  private async deleteReportIn(tx: Transaction, reportId: string): Promise<RemovedReport | null> {
     const evidence = await tx
       .select({ fileId: evidenceFiles.fileId })
       .from(evidenceFiles)
@@ -132,34 +200,20 @@ export class ReportLifecycleService {
     const [removed] = await tx
       .delete(reports)
       .where(eq(reports.id, reportId))
-      .returning({ companyId: reports.companyId });
+      .returning({ companyId: reports.companyId, code: reports.code });
     if (removed === undefined) {
-      return;
+      return null;
     }
 
-    const fileIds = present([
-      ...evidence.map((row) => row.fileId),
-      ...exportsLeft.flatMap((row) => [row.pdf, row.docx]),
-    ]);
-
-    const [others] = await tx
-      .select({ total: count() })
-      .from(reports)
-      .where(eq(reports.companyId, removed.companyId));
-    if ((others?.total ?? 0) === 0) {
-      const [company] = await tx
-        .delete(companies)
-        .where(
-          and(
-            eq(companies.id, removed.companyId),
-            cause === "expired" ? sql`not ${hasCareData}` : undefined,
-          ),
-        )
-        .returning({ logoFileId: companies.logoFileId });
-      if (company?.logoFileId !== null && company?.logoFileId !== undefined) {
-        fileIds.push(company.logoFileId);
-      }
-    }
-    await this.files.markDeleted(tx, fileIds);
+    return {
+      companyId: removed.companyId,
+      code: removed.code,
+      fileIds: present([
+        ...evidence.map((row) => row.fileId),
+        ...exportsLeft.flatMap((row) => [row.pdf, row.docx]),
+      ]),
+      exports: exportsLeft.length,
+      evidence: evidence.length,
+    };
   }
 }

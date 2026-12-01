@@ -25,6 +25,7 @@ import { RETENTION_PATH } from "../../lib/nav";
 import type { CustomerDetail } from "../../lib/types";
 import { useResource } from "../../lib/use-resource";
 import { useUnsavedWarning } from "../../lib/use-unsaved-warning";
+import { useAdmin } from "../admin-shell";
 import { useAssignees } from "../assignees";
 import { Badge } from "../badge";
 import { Choice } from "../choice";
@@ -32,6 +33,7 @@ import { DataTable } from "../data-table";
 import { PageHeader } from "../page-header";
 import { LoadError, Loading, Notice } from "../states";
 import { useNotify } from "../toast";
+import { DeleteCustomer } from "./delete-customer";
 import { DetailList, EmailLink, PhoneLink } from "./detail-list";
 import { CareKeptNotice, RemovalWarning } from "./removal-warning";
 import { ReportExports } from "./report-exports";
@@ -172,6 +174,7 @@ function CareForm({
 }
 
 export function CustomerDetailPage({ id }: { id: string }) {
+  const { role } = useAdmin();
   const resource = useResource<CustomerDetail>(`/admin/customers/${id}`);
   const customer = resource.data;
 
@@ -186,9 +189,9 @@ export function CustomerDetailPage({ id }: { id: string }) {
         )}
         {resource.error?.status === 404 ? (
           <Notice>
-            Nếu hồ sơ này từng có trong danh sách, có thể hệ thống đã tự xóa vì
-            quá hạn xác minh email và hồ sơ không có dữ liệu chăm sóc, hoặc người
-            dùng đã xóa báo cáo cuối cùng.{" "}
+            Nếu hồ sơ này từng có trong danh sách, có thể quản trị viên đã xóa,
+            hoặc hệ thống đã tự xóa vì hồ sơ chưa xác minh email, đã quá hạn và
+            không có dữ liệu chăm sóc.{" "}
             <Link href={RETENTION_PATH} className="text-primary-700 underline">
               Xem quy định tự xóa
             </Link>
@@ -256,6 +259,12 @@ export function CustomerDetailPage({ id }: { id: string }) {
                   label: "Liên hệ lần đầu",
                   value: formatDateTime(customer.firstContactedAt),
                 },
+                {
+                  label: "Xác minh email",
+                  value: customer.verified
+                    ? "Đã xác minh, hồ sơ không tự xóa"
+                    : "Chưa xác minh",
+                },
               ]}
             />
           </Card>
@@ -320,7 +329,10 @@ export function CustomerDetailPage({ id }: { id: string }) {
             />
           </section>
         </div>
-        <CareForm customer={customer} onSaved={resource.replace} />
+        <div className="space-y-4">
+          <CareForm customer={customer} onSaved={resource.replace} />
+          {role === "admin" ? <DeleteCustomer customer={customer} /> : null}
+        </div>
       </div>
     </div>
   );

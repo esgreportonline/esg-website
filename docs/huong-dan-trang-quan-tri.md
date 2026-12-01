@@ -1,6 +1,6 @@
 # Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
 
-Áp dụng từ giai đoạn 7.5 (01/12/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+Áp dụng từ giai đoạn 7.6 (01/12/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
 
 > **Quan trọng, cho tới khi xong giai đoạn 8:** website công khai (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ) vẫn đọc và ghi Google Sheet/Apps Script. Những gì sửa ở trang quản trị v2 **chưa hiện** trên website công khai. Nội dung thật vẫn sửa theo cách cũ (xem `huong-dan-quan-tri-bo-cau-hoi.md`).
 
@@ -26,13 +26,13 @@ Danh sách nào có bộ lọc thì bộ lọc nằm trên địa chỉ trang, c
 
 | Mục | Làm được gì |
 | --- | --- |
-| Yêu cầu tư vấn | Tìm theo mã, tên, email, điện thoại; lọc loại, trạng thái, người phụ trách. Mở một yêu cầu để đổi trạng thái, ưu tiên, người phụ trách, hẹn gọi lại, kết quả, thêm ghi chú |
+| Yêu cầu tư vấn | Tìm theo mã, tên, email, điện thoại (số điện thoại gõ liền hay có dấu cách, dấu chấm đều được); lọc loại, trạng thái, người phụ trách. Mở một yêu cầu để đổi trạng thái, ưu tiên, người phụ trách, hẹn gọi lại, kết quả, thêm ghi chú |
 | Doanh nghiệp | Tìm theo tên, mã số thuế, email, điện thoại (số điện thoại gõ liền hay có dấu cách, dấu chấm đều được). Mở hồ sơ để xem thông tin, báo cáo, lịch sử đồng ý; sửa trạng thái chăm sóc, người phụ trách, ngày liên hệ tiếp theo, ghi chú |
 | Phản hồi | Xem đánh giá gửi trực tiếp và qua thư mời, điểm trung bình |
 
 Nút **Xuất CSV** và **Xuất Excel** tải đúng danh sách đang lọc (tối đa 10.000 dòng). Mỗi lần xuất được ghi nhật ký.
 
-Ở mục **Doanh nghiệp**, hồ sơ sắp bị hệ thống tự dọn có nhãn **Tự xóa sau (ngày giờ)**. Hồ sơ đã có dữ liệu chăm sóc (mục 7.1) không bị việc dọn tự động xóa. Chọn **Chờ tự xóa** ở ô lọc **Tự xóa** để xem riêng các hồ sơ này, hạn gần nhất đứng đầu. File xuất có cột **Tự xóa sau**. Mở một hồ sơ như vậy sẽ thấy khung cảnh báo ghi lý do, những gì mất theo và cách giữ.
+Ở mục **Doanh nghiệp**, hồ sơ sắp bị hệ thống tự dọn có nhãn **Tự xóa sau (ngày giờ)**. Hồ sơ đã xác minh email hoặc đã có dữ liệu chăm sóc (mục 7.1) không bị việc dọn tự động xóa; trang hồ sơ ghi ở dòng **Xác minh email**. Chọn **Chờ tự xóa** ở ô lọc **Tự xóa** để xem riêng các hồ sơ này, hạn gần nhất đứng đầu. File xuất có cột **Tự xóa sau**. Mở một hồ sơ như vậy sẽ thấy khung cảnh báo ghi lý do, những gì mất theo và cách giữ.
 
 ### 2.1 Tải báo cáo của doanh nghiệp
 
@@ -51,8 +51,27 @@ Dùng cho **Quản trị viên** và **Vận hành**.
 - Mọi lần xuất đều được lưu, không giới hạn số lượng. Lần xuất chỉ mất khi người dùng tự xóa, hoặc khi quá 7 ngày mà chưa gắn với email đã xác minh.
 - Dung lượng lưu trữ tăng theo số lần xuất. Xem ở **Trạng thái và cài đặt** (mục 5.2), phần dung lượng theo loại.
 - Mỗi lượt tải được ghi nhật ký. Báo cáo chứa thông tin của doanh nghiệp: chỉ tải khi cần và không chuyển cho người không liên quan.
-- Trang này chỉ để xem và tải. Quản trị không sửa hay tải lên báo cáo.
+- Quản trị không sửa, tải lên hay xóa riêng từng báo cáo.
 - Cho tới khi xong giai đoạn 8, báo cáo tạo trên website công khai vẫn nằm ở Google Drive và chưa hiện ở đây.
+
+### 2.2 Xóa hồ sơ doanh nghiệp
+
+Chỉ **Quản trị viên** thấy mục này. Dùng khi doanh nghiệp yêu cầu xóa dữ liệu hoặc hồ sơ là dữ liệu rác.
+
+1. Trước khi xóa theo yêu cầu, xác nhận người yêu cầu đúng là chủ hồ sơ. Cần giữ tệp nào thì tải về trước.
+2. Mở **Doanh nghiệp**, bấm tên doanh nghiệp.
+3. Ở cột bên phải, khung **Xóa hồ sơ**, bấm **Xóa hồ sơ**.
+4. Đọc hộp xác nhận (tên doanh nghiệp, số báo cáo, số lần xuất) rồi bấm **Xóa vĩnh viễn**.
+
+| Bị xóa | Được giữ |
+| --- | --- |
+| Hồ sơ, thông tin liên hệ, logo, lịch sử đồng ý, dữ liệu chăm sóc | Yêu cầu tư vấn và ghi chú của yêu cầu, kể cả thông tin liên hệ trong đó |
+| Báo cáo, mọi lần xuất (PDF, Word), tệp minh chứng, bản nháp của các báo cáo đó | Phản hồi, đánh giá |
+| | Tài khoản đăng nhập của người dùng và bản nháp không gắn báo cáo |
+
+- **Không khôi phục được trên trang quản trị.** Tệp xóa hẳn khỏi máy chủ sau 7 ngày; bản sao lưu (nếu có) theo quy định sao lưu.
+- Nếu khách yêu cầu xóa toàn bộ dữ liệu cá nhân, phần **Được giữ** chưa xóa được trên trang quản trị: báo bộ phận kỹ thuật.
+- Mỗi lần xóa được ghi nhật ký.
 
 ## 3. Nội dung
 
@@ -235,11 +254,13 @@ Dữ liệu quá hạn được hệ thống tự dọn, đó không phải lỗ
 - Người phụ trách.
 - Ngày liên hệ tiếp theo.
 
-Hồ sơ có dữ liệu chăm sóc thì việc dọn tự động **chỉ xóa báo cáo quá hạn, giữ lại hồ sơ**. Trang hồ sơ ghi rõ **Hồ sơ này được giữ lại vì đã có dữ liệu chăm sóc**.
+**Hồ sơ đã xác minh email** là hồ sơ từng có báo cáo được xác minh. Đây là khách hàng thật: hệ thống **không bao giờ tự xóa**, kể cả khi người dùng đã xóa hết báo cáo.
+
+Hồ sơ chưa xác minh nhưng có dữ liệu chăm sóc thì việc dọn tự động **chỉ xóa báo cáo quá hạn, giữ lại hồ sơ**. Trang hồ sơ ghi rõ **Hồ sơ này được giữ lại vì đã có dữ liệu chăm sóc**.
 
 | Dữ liệu | Khi nào bị xóa | Mất những gì | Muốn giữ thì làm gì |
 | --- | --- | --- | --- |
-| **Hồ sơ doanh nghiệp** | Chỉ khi chưa có dữ liệu chăm sóc và không còn báo cáo nào (hai dòng dưới). Người dùng tự xóa báo cáo cuối cùng thì hồ sơ bị xóa ngay, **kể cả khi đã có dữ liệu chăm sóc** | Hồ sơ biến khỏi danh sách, cùng thông tin liên hệ, logo, lịch sử đồng ý và dữ liệu chăm sóc nếu có. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ | Trước hạn, lưu dữ liệu chăm sóc cho hồ sơ. Hoặc doanh nghiệp xác minh email |
+| **Hồ sơ doanh nghiệp** | Chỉ khi chưa xác minh email, chưa có dữ liệu chăm sóc và không còn báo cáo nào (hai dòng dưới) | Hồ sơ biến khỏi danh sách, cùng thông tin liên hệ, logo và lịch sử đồng ý. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ | Trước hạn, doanh nghiệp xác minh email, hoặc lưu dữ liệu chăm sóc cho hồ sơ |
 | Bản xuất báo cáo chưa xác minh email | 7 ngày sau khi xuất | Tệp PDF, Word và câu trả lời của lần xuất đó | Xác minh email, hoặc tải tệp về trước hạn |
 | Báo cáo chưa xuất lần nào, chưa xác minh | 7 ngày sau khi khai thông tin doanh nghiệp | Mã báo cáo đã cấp và dữ liệu đi kèm | Xuất báo cáo rồi xác minh email |
 | Bản nháp khảo sát lưu trên hệ thống | 12 tháng không cập nhật | Câu trả lời đang làm dở | Người dùng mở và lưu lại |
@@ -267,11 +288,11 @@ Bỏ giữ một hồ sơ: đưa trạng thái về **Mới**, xóa ghi chú, ng
 
 ### 7.4 Không bao giờ tự xóa
 
-Báo cáo đã xác minh email và hồ sơ doanh nghiệp của báo cáo đó (chỉ mất khi chính người dùng xóa); hồ sơ doanh nghiệp đã có dữ liệu chăm sóc (việc dọn tự động không xóa hồ sơ); yêu cầu tư vấn và ghi chú; phản hồi; bài viết (kể cả nháp) và số liệu; bản dịch sửa tay; mọi phiên bản bộ câu hỏi; tài khoản; nhật ký thao tác; thư gửi lỗi.
+Báo cáo đã xác minh email (chỉ mất khi người dùng tự xóa hoặc quản trị viên xóa hồ sơ); hồ sơ doanh nghiệp đã xác minh email (chỉ quản trị viên xóa được); hồ sơ doanh nghiệp đã có dữ liệu chăm sóc (việc dọn tự động không xóa hồ sơ); yêu cầu tư vấn và ghi chú; phản hồi; bài viết (kể cả nháp) và số liệu; bản dịch sửa tay; mọi phiên bản bộ câu hỏi; tài khoản; nhật ký thao tác; thư gửi lỗi.
 
 ### 7.5 Chỉ mất khi có người bấm xóa
 
-Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu hỏi trong bản nháp (nhập Excel trùng số phiên bản một bản nháp sẽ thay bản nháp đó); thư gửi lỗi và tệp thừa; báo cáo, minh chứng, bản nháp do người dùng tự xóa (xóa báo cáo cuối cùng thì hồ sơ doanh nghiệp mất theo).
+Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu hỏi trong bản nháp (nhập Excel trùng số phiên bản một bản nháp sẽ thay bản nháp đó); thư gửi lỗi và tệp thừa; báo cáo, minh chứng, bản nháp do người dùng tự xóa (hồ sơ doanh nghiệp đã xác minh vẫn được giữ); hồ sơ doanh nghiệp do quản trị viên xóa (mục 2.2).
 
 ### 7.6 Lưu ý
 
