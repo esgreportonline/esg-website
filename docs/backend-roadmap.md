@@ -184,7 +184,7 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 
 - Gửi kèm `claimToken` khi cập nhật hồ sơ và khi xuất báo cáo chưa có chủ; luôn lưu mã mới nhất máy chủ trả về. Gặp `invalid_claim_token` thì tạo hồ sơ mới (gửi không kèm `reportCode`) thay vì báo lỗi cho người dùng.
 - Giữ `attachToken` trong trình duyệt đủ 7 ngày và có chỗ để người dùng xác minh email sau khi đã rời trang xuất báo cáo.
-- Thêm dòng về hạn 7 ngày vào hộp nhập email hiện ra khi người dùng xuất báo cáo, đủ 4 ngôn ngữ (`da-ngon-ngu.md`, mục 9).
+- Thêm dòng về hạn 7 ngày vào hộp nhập email hiện ra khi người dùng xuất báo cáo, đủ 4 ngôn ngữ (`da-ngon-ngu.md`, mục 9). **Đã bỏ ngày 03/12/2026:** bản lưu 7 ngày là để quản trị xem báo cáo đã tạo, người dùng chỉ cần biết báo cáo gắn với email; xem mục 1.15 và `backend-quyet-dinh-can-chot.md`.
 - Để sau, làm cùng phần chính sách: thông báo trên website rằng thông tin liên hệ được giữ lại sau khi người dùng xóa báo cáo.
 
 **Phạm vi GĐ 8 (đã làm, xem mục 1.15):** chuyển website công khai sang API v2 (bộ câu hỏi, hồ sơ, bản xuất, OTP, Báo cáo của tôi, form liên hệ và phản hồi, bài viết, lượt thích, số liệu, bản dịch), thêm lưu nháp trên máy chủ và tải minh chứng kèm dialog nhắc xác thực email, thêm định tuyến câu hỏi theo lĩnh vực phụ và hoạt động đặc thù (ROUTE-01: luôn hỏi hồ sơ và câu chung; thêm nhóm ngành nếu lĩnh vực chính, lĩnh vực phụ hoặc mã hoạt động khớp; doanh nghiệp có thể thấy nhiều câu hơn trước), bỏ các route gọi Apps Script.
@@ -193,7 +193,7 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 
 - Website công khai chuyển hết sang API v2 (`/api/v1`, cùng nguồn gốc qua rewrite): bộ câu hỏi (`/survey-bank`, cache 60 giây, giữ bản cũ khi API lỗi), hồ sơ doanh nghiệp, xuất báo cáo, OTP, Báo cáo của tôi, liên hệ, góp ý, bài viết, lượt thích, số liệu.
 - Xuất báo cáo gửi PDF và Word trong một yêu cầu multipart tới `/reports/exports`, bỏ cơ chế tải từng mảnh. `next.config.ts` đặt `proxyClientMaxBodySize` 60 MB vì mỗi file tối đa 25 MB.
-- `claimToken` gửi kèm khi cập nhật hồ sơ và xuất báo cáo chưa có chủ, luôn lưu mã mới nhất; gặp `invalid_claim_token` thì tạo hồ sơ mới không báo lỗi. `attachToken` giữ trong trình duyệt 7 ngày; thanh nhắc "báo cáo chưa gắn email" cho phép xác minh email sau khi rời trang xuất. Hộp email có dòng về hạn 7 ngày (4 ngôn ngữ).
+- `claimToken` gửi kèm khi cập nhật hồ sơ và xuất báo cáo chưa có chủ, luôn lưu mã mới nhất; gặp `invalid_claim_token` thì tạo hồ sơ mới không báo lỗi. `attachToken` giữ trong trình duyệt 7 ngày; thanh nhắc "báo cáo chưa gắn email" cho phép xác minh email sau khi rời trang xuất. Hộp email không còn dòng về hạn 7 ngày (bỏ ngày 03/12/2026); biểu ngữ "chưa gắn email" vẫn nêu hạn 7 ngày.
 - Định tuyến ROUTE-01: `/survey-bank` trả thêm `route` cho từng câu; `selectSurvey` nhận `secondarySectors` và `capabilities`. Thêm giá trị `unknown` ("Chưa xác định") cho hoạt động đặc thù.
 - Lưu nháp trên máy chủ cho người đã xác minh email (`PUT/GET /drafts`, hộp chọn khi trùng bản nháp), tải minh chứng lên máy chủ khi đã xác minh và báo cáo đã có chủ; người chưa xác minh thấy hộp nhắc và nháp ở lại trong trình duyệt.
 - Góp ý có chọn 1-5 sao (API bắt buộc); thêm trang `/feedback?token=` (noindex) cho thư mời góp ý.
