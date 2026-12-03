@@ -46,6 +46,7 @@ function toFailure(error: unknown, fallback: string, invalid: string): SubmitCon
 export async function submitInquiry(
   kind: InquiryKind,
   values: InquiryFormValues,
+  contactConsent: boolean,
 ): Promise<void> {
   const sector = SECTOR_BY_INDUSTRY[values.industry];
   const reportCode = getReportCode();
@@ -56,7 +57,7 @@ export async function submitInquiry(
       contactEmail: values.email,
       contactPhone: values.phone,
       message: values.description,
-      contactConsent: true,
+      contactConsent,
       ...(isHeadcountTier(values.headcount) ? { headcountTier: values.headcount } : {}),
       ...(sector === undefined ? {} : { sector }),
       ...(reportCode === null ? {} : { reportCode }),

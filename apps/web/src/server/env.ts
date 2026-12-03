@@ -21,6 +21,9 @@ const envSchema = z.object({
   ENABLE_BRAND_THEME: z
     .preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false"))
     .transform((value) => value === "true"),
+  ENABLE_SAMPLE_FILL: z
+    .preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false"))
+    .transform((value) => value === "true"),
   GEMINI_BRAND_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   GEMINI_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   BRAND_AI_DAILY_LIMIT: z.preprocess(

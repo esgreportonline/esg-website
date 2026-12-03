@@ -99,6 +99,7 @@ Kiểm thử: `pnpm --filter api test` (không cần database) và `TEST_DATABAS
 | Biến | Ý nghĩa |
 | --- | --- |
 | `ENABLE_BRAND_THEME` | `true` để bật phân tích bộ nhận diện thương hiệu bằng AI (`/api/brand-theme/analyze`). Mặc định tắt, dùng chung `GEMINI_API_KEY` |
+| `ENABLE_SAMPLE_FILL` | `true` để hiện nút "Điền báo cáo mẫu" ở trang chủ (điền hồ sơ và trả lời toàn bộ câu hỏi bằng dữ liệu mẫu). Mặc định tắt; chỉ bật trên máy cá nhân hoặc staging, không bật trên production |
 | `GEMINI_BRAND_MODEL` | Model Gemini riêng cho tính năng thương hiệu, bỏ trống thì dùng `GEMINI_MODEL` |
 | `BRAND_AI_DAILY_LIMIT` | Số lần gọi AI tối đa mỗi ngày cho cả hệ thống (mặc định 30), quá mức sẽ chuyển sang lấy màu từ ảnh |
 | `BRAND_AI_IP_LIMIT` | Số lần gọi AI tối đa mỗi 10 phút trên một địa chỉ IP (mặc định 5) |

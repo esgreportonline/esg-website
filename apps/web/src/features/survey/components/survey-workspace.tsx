@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { listImprovementSuggestions, selectSurvey } from "@esg/shared";
 import type { ImprovementPlanInput, Survey } from "@esg/shared";
 
-import { Card } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import {
   COMPANY_FIELD_IDS,
   CompanyProfileForm,
@@ -41,6 +41,7 @@ import { useSurveyNavigation } from "../hooks/use-survey-navigation";
 import { clearDraft, getDraftRaw, parseDraft } from "../lib/draft-storage";
 import { restoreDraft } from "../lib/draft-state";
 import { clearBrandTheme } from "../lib/brand-theme-storage";
+import { createSampleAnswers, createSampleCompany } from "../lib/sample-fill";
 import { clearPlan, loadPlan, savePlan } from "../lib/plan-storage";
 import { countCompleted } from "../lib/progress";
 import type { QuestionIssue } from "../lib/report-validation";
@@ -73,6 +74,7 @@ interface SurveyWorkspaceProps {
   intro: ReactNode;
   survey: Survey;
   brandThemeEnabled?: boolean;
+  sampleFillEnabled?: boolean;
 }
 
 function Hero({ intro, aside }: { intro: ReactNode; aside?: ReactNode }) {
@@ -88,6 +90,7 @@ export function SurveyWorkspace({
   intro,
   survey,
   brandThemeEnabled = false,
+  sampleFillEnabled = false,
 }: SurveyWorkspaceProps) {
   const isClient = useSyncExternalStore(
     subscribeNothing,
@@ -130,6 +133,7 @@ export function SurveyWorkspace({
       intro={intro}
       survey={survey}
       brandThemeEnabled={brandThemeEnabled}
+      sampleFillEnabled={sampleFillEnabled}
       onReset={handleReset}
     />
   );
@@ -139,6 +143,7 @@ function LoadedSurveyWorkspace({
   intro,
   survey: fullSurvey,
   brandThemeEnabled = false,
+  sampleFillEnabled = false,
   onReset,
 }: SurveyWorkspaceProps & { onReset: () => void }) {
   const t = useT();
@@ -294,6 +299,28 @@ function LoadedSurveyWorkspace({
     setCompany((current) => ({ ...current, [field]: value }));
   }
 
+  function fillSample() {
+    const sampleCompany = createSampleCompany(
+      company,
+      company.reportYear || String(new Date().getFullYear()),
+    );
+    const sampleSurvey = selectSurvey(fullSurvey, {
+      industry: sampleCompany.industry,
+      headcount: sampleCompany.headcount,
+      secondarySectors: sampleCompany.secondarySectors,
+      capabilities: sampleCompany.capabilities,
+    });
+    const questions = flattenGroups(sampleSurvey).flatMap(
+      (entry) => entry.group.questions,
+    );
+    setCompany(sampleCompany);
+    for (const answer of createSampleAnswers(questions)) {
+      actions.select(answer.questionId, answer.value);
+      actions.setNumber(answer.questionId, answer.number);
+      actions.describe(answer.questionId, answer.description);
+    }
+  }
+
   function jumpToQuestion(issue: QuestionIssue) {
     reportExport.closeValidation();
     selectGroup(issue.groupId);
@@ -367,6 +394,16 @@ function LoadedSurveyWorkspace({
           />
         }
       />
+      {sampleFillEnabled ? (
+        <div className="mb-4">
+          <Button type="button" variant="secondary" onClick={fillSample}>
+            {t("Điền báo cáo mẫu")}
+          </Button>
+          <span className="ml-3 text-[0.8125rem] text-muted">
+            {t("Chỉ dùng để kiểm thử, không bật trên production.")}
+          </span>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
         <aside aria-label={t("Thông tin doanh nghiệp")} className="min-w-0">
           <CompanyProfileForm

@@ -89,8 +89,8 @@ Các thay đổi hành vi dưới đây đã nằm trong code nhưng chưa đư�
 
 | Mã | Việc | Bản demo | Hiện trong code | Cách hoàn lại |
 | --- | --- | --- | --- | --- |
-| QĐ-21 | Đồng ý liên hệ ở form liên hệ | Người dùng tự chọn | Web luôn gửi `contactConsent: true` | Dễ nhất: thêm ô tích vào form và gửi giá trị người dùng chọn; chỉ sửa `features/contact` |
-| QĐ-22 | Góp ý | Ý kiến hoặc sao tùy chọn | API bắt buộc chọn 1-5 sao; ý kiến và email tùy chọn | Cho `rating` tùy chọn trong `feedbackSchema` (`packages/shared`) và API; ảnh hưởng cả hai phía |
-| QĐ-23 | Bài viết mẫu khi API trống | Có bài mẫu | Không còn; trang trống nếu chưa đăng bài | Khôi phục `features/about/data/sample-*.ts` từ git và nối lại ở `lib/content.ts` |
-| QĐ-24 | Gộp nháp trình duyệt và nháp máy chủ | Chưa chốt (QĐ-03) | Hộp chọn khi hai bản khác nhau; mặc định ưu tiên bản mới hơn theo `savedAt` | Đổi mặc định ở `use-server-draft.ts` |
+| QĐ-21 | Đồng ý liên hệ ở form liên hệ | Người dùng tự chọn | **Đã hoàn lại 03/12/2026:** form có ô tích đồng ý, web gửi giá trị người dùng chọn (mặc định không tích) | Đã làm, chỉ sửa `features/contact` |
+| QĐ-22 | Góp ý | Ý kiến hoặc sao tùy chọn | API bắt buộc chọn 1-5 sao; ý kiến và email tùy chọn | Cho `rating` tùy chọn trong `feedbackSchema` (`packages/shared`) và API; ảnh hưởng cả hai phía | **Đã chốt 03/12/2026: giữ.**
+| QĐ-23 | Bài viết mẫu khi API trống | Có bài mẫu | Không còn; trang trống nếu chưa đăng bài | Khôi phục `features/about/data/sample-*.ts` từ git và nối lại ở `lib/content.ts` | **Đã chốt 03/12/2026: giữ.**
+| QĐ-24 | Gộp nháp trình duyệt và nháp máy chủ | Chưa chốt (QĐ-03) | Hộp chọn khi hai bản khác nhau; mặc định ưu tiên bản mới hơn theo `savedAt` | Đổi mặc định ở `use-server-draft.ts` | **Đã chốt 03/12/2026: giữ.**
 

@@ -50,6 +50,14 @@ function isBrandThemeEnabled(): boolean {
   }
 }
 
+function isSampleFillEnabled(): boolean {
+  try {
+    return getServerEnv().ENABLE_SAMPLE_FILL;
+  } catch {
+    return false;
+  }
+}
+
 export default async function HomePage() {
   const t = await getT();
   const locale = await getLocale();
@@ -81,6 +89,7 @@ export default async function HomePage() {
             <SurveyWorkspace
               survey={survey}
               brandThemeEnabled={isBrandThemeEnabled()}
+              sampleFillEnabled={isSampleFillEnabled()}
               intro={
                 <>
                   <h1 className="text-2xl font-bold">

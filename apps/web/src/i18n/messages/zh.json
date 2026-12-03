@@ -1134,5 +1134,8 @@
   "Ý nghĩa": "意义",
   "Ý nghĩa của trạng thái": "国家的意义",
   "Yêu cầu ngành": "行业要求",
-  "Yêu cầu thị trường": "市场需求"
+  "Yêu cầu thị trường": "市场需求",
+  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "我同意 ESG Report Online 按所提供的信息与我联系。",
+  "Điền báo cáo mẫu": "填入示例报告",
+  "Chỉ dùng để kiểm thử, không bật trên production.": "仅用于测试，生产环境不启用。"
 }
