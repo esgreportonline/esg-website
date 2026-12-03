@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { PROFILE_FIELDS } from "@esg/shared/node";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -206,6 +207,32 @@ describe("POST /companies", () => {
     );
     expect(consents.filter((row) => row.kind === "matching").map((row) => row.granted)).toEqual([true, false]);
     expect(consents.filter((row) => row.kind === "research")).toEqual([]);
+  });
+
+  it("nhận đủ mọi trường của hồ sơ kèm mã báo cáo và mã nhận báo cáo, lưu cả trường mở rộng", async () => {
+    const { reportCode, claimToken } = await newReport();
+    const extras: Record<string, string> = {
+      ...Object.fromEntries(PROFILE_FIELDS.map((key) => [key, ""])),
+      secondarySectors: "retail,services",
+      capabilities: "machinery,unknown",
+      revenueBand: "10to50",
+    };
+    const call = api().post("/api/v1/companies");
+    for (const [key, value] of Object.entries({ ...COMPANY_FIELDS, ...extras })) {
+      call.field(key, value);
+    }
+    call.field("reportCode", reportCode).field("claimToken", claimToken ?? "");
+
+    const response = await call.expect(200);
+
+    expect(response.body.reportCode).toBe(reportCode);
+    expect(await count("reports")).toBe(1);
+    const [company] = await rows<{ profile: Record<string, string> }>("select profile from companies");
+    expect(company?.profile).toMatchObject({
+      secondarySectors: "retail,services",
+      capabilities: "machinery,unknown",
+      revenueBand: "10to50",
+    });
   });
 
   it("lưu logo hợp lệ và từ chối logo sai định dạng", async () => {

@@ -51,7 +51,7 @@ Ngày 30/11/2026 Google Sheet chưa có dữ liệu thật. Danh sách dưới �
 6. **Chạy cuối lúc cutover**: đóng băng Sheet (chỉ đọc), chạy nhập lần cuối để lấy dữ liệu phát sinh, rồi mở bản v2.
 7. Dòng bị bỏ qua không bị xóa: xuất ra file `migration-rejects.xlsx` để xử lý tay.
 
-Từ GĐ 7 trang quản trị v2 ghi thẳng vào PostgreSQL trong khi website demo vẫn dùng Sheet. Cho tới cutover, nội dung thật chỉ sửa ở phía demo; dữ liệu nhập ở trang quản trị v2 coi là dữ liệu thử. Riêng bộ câu hỏi: lúc cutover tải Sheet mới nhất dạng xlsx, nhập ở **Bộ câu hỏi → Nhập từ Excel** thành phiên bản mới rồi xuất bản.
+Từ GĐ 8 website công khai đã gọi API v2 và PostgreSQL; không còn đọc hay ghi Sheet. Dữ liệu cũ trong Sheet và Drive chỉ vào v2 qua công cụ nhập ở GĐ 9. Riêng bộ câu hỏi: tải Sheet mới nhất dạng xlsx, nhập ở **Bộ câu hỏi → Nhập từ Excel** thành phiên bản mới rồi xuất bản.
 
 ## 4. Rủi ro và cách giảm
 
@@ -67,4 +67,4 @@ Từ GĐ 7 trang quản trị v2 ghi thẳng vào PostgreSQL trong khi website d
 ## 5. Sau cutover
 
 - Giữ Sheet và Drive ở chế độ chỉ đọc tối thiểu 90 ngày làm đường lui, rồi mới lưu trữ/xóa theo quyết định của bạn.
-- Xóa `docs/apps-script/`, `huong-dan-cai-dat-apps-script.md` và các biến môi trường Apps Script sau khi hết thời gian đường lui.
+- Xóa `docs/apps-script/`, `huong-dan-cai-dat-apps-script.md` và các biến môi trường Apps Script sau khi hết thời gian đường lui. Website đã bỏ các biến này ở GĐ 8; riêng `pnpm --filter web i18n:sync` vẫn dùng `GOOGLE_APPS_SCRIPT_URL/SECRET` để dịch máy chuỗi giao diện, nên chỉ xóa sau khi đổi công cụ đó.

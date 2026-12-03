@@ -1,5 +1,12 @@
+import { ApiError, apiFetch, messageForCode } from "@/lib/api-client";
+
 import { COMPANY_FIELDS } from "../constants";
 import type { CompanyField, CompanyFormValues } from "../constants";
+import {
+  getClaimToken,
+  getReportCode,
+  saveReportSession,
+} from "../lib/report-code-storage";
 
 export class SaveCompanyError extends Error {
   readonly fields: Partial<Record<CompanyField, string>>;
@@ -17,81 +24,89 @@ export class SaveCompanyError extends Error {
 interface SaveCompanyInput {
   values: CompanyFormValues;
   logo: File | null;
-  reportCode: string | null;
 }
 
 interface SaveCompanyResult {
   reportCode: string;
 }
 
-const GENERIC_ERROR =
-  "Không lưu được thông tin doanh nghiệp. Vui lòng thử lại sau.";
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function readErrorFields(
-  source: unknown,
+function pickFields(
+  source: Readonly<Record<string, string>>,
 ): Partial<Record<CompanyField, string>> {
   const fields: Partial<Record<CompanyField, string>> = {};
-  if (!isRecord(source)) {
-    return fields;
-  }
   for (const field of COMPANY_FIELDS) {
     const message = source[field];
-    if (typeof message === "string") {
+    if (message !== undefined) {
       fields[field] = message;
     }
   }
   return fields;
 }
 
-export async function saveCompany({
-  values,
-  logo,
-  reportCode,
-}: SaveCompanyInput): Promise<SaveCompanyResult> {
+async function post(
+  values: CompanyFormValues,
+  logo: File | null,
+  reportCode: string | null,
+  claimToken: string | null,
+): Promise<{ reportCode: string; claimToken: string | null }> {
   const body = new FormData();
   for (const field of COMPANY_FIELDS) {
     body.append(field, values[field]);
   }
   if (reportCode !== null) {
     body.append("reportCode", reportCode);
+    if (claimToken !== null) {
+      body.append("claimToken", claimToken);
+    }
   }
   if (logo !== null) {
     body.append("logo", logo);
   }
-
-  let response: Response;
-  try {
-    response = await fetch("/api/company", { method: "POST", body });
-  } catch {
-    throw new SaveCompanyError(GENERIC_ERROR);
-  }
-
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const error = isRecord(payload) ? payload["error"] : null;
-    const message =
-      isRecord(error) && typeof error["message"] === "string"
-        ? error["message"]
-        : GENERIC_ERROR;
-    throw new SaveCompanyError(
-      message,
-      isRecord(error) ? readErrorFields(error["fields"]) : {},
-    );
-  }
-
+  const response = await apiFetch("/companies", { method: "POST", body });
+  const payload: unknown = await response.json().catch(() => null);
   const code = isRecord(payload) ? payload["reportCode"] : null;
+  const claim = isRecord(payload) ? payload["claimToken"] : null;
   if (typeof code !== "string") {
-    throw new SaveCompanyError(GENERIC_ERROR);
+    throw new ApiError({
+      status: response.status,
+      code: "internal_error",
+      message: messageForCode("internal_error"),
+    });
   }
-  return { reportCode: code };
+  return { reportCode: code, claimToken: typeof claim === "string" ? claim : null };
+}
+
+export async function saveCompany({
+  values,
+  logo,
+}: SaveCompanyInput): Promise<SaveCompanyResult> {
+  const storedCode = getReportCode();
+  const storedClaim = getClaimToken();
+  try {
+    let saved: { reportCode: string; claimToken: string | null };
+    try {
+      saved = await post(values, logo, storedCode, storedClaim);
+    } catch (error) {
+      if (
+        storedCode !== null &&
+        error instanceof ApiError &&
+        error.code === "invalid_claim_token"
+      ) {
+        saved = await post(values, logo, null, null);
+      } else {
+        throw error;
+      }
+    }
+    saveReportSession(saved.reportCode, saved.claimToken);
+    return { reportCode: saved.reportCode };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw new SaveCompanyError(error.message, pickFields(error.fields));
+    }
+    throw error;
+  }
 }

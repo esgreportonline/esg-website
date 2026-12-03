@@ -30,6 +30,7 @@ export const CAPABILITY_OPTIONS = [
   { value: "animals", label: msg("Động vật") },
   { value: "minors", label: msg("Làm việc với trẻ em") },
   { value: "cloud_ai", label: "Cloud / AI" },
+  { value: "unknown", label: msg("Chưa xác định") },
 ] as const;
 
 export const PRESENCE_OPTIONS = [

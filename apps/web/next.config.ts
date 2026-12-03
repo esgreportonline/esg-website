@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@esg/shared"],
   experimental: {
     proxyTimeout: 180_000,
+    proxyClientMaxBodySize: "60mb",
   },
   async rewrites() {
     return [

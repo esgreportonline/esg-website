@@ -26,6 +26,7 @@ export async function loadBankRecords(
       improvementHint: questions.improvementHint,
       declarationLevel: questions.declarationLevel,
       position: questions.position,
+      route: questions.route,
       translatedText: questionTexts.text,
       translatedGuidance: questionTexts.guidance,
     })

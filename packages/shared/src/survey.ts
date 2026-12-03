@@ -31,6 +31,11 @@ export const questionGroupSchema = z.object({
   description: z.string(),
 });
 
+export const questionRouteSchema = z.object({
+  sectorAny: z.array(z.enum(QUESTION_SOURCES)),
+  capabilityAny: z.array(z.string().min(1)),
+});
+
 export const questionSchema = z.object({
   id: idSchema,
   groupId: idSchema,
@@ -44,6 +49,7 @@ export const questionSchema = z.object({
   required: z.boolean(),
   improvementHint: z.string(),
   guidance: guidanceSchema,
+  route: questionRouteSchema.optional(),
 });
 
 export const surveyGroupSchema = questionGroupSchema.extend({
@@ -56,6 +62,7 @@ export const surveyPillarSchema = pillarSchema.extend({
 
 export const surveySchema = z.array(surveyPillarSchema);
 
+export type QuestionRoute = z.infer<typeof questionRouteSchema>;
 export type Guidance = z.infer<typeof guidanceSchema>;
 export type Pillar = z.infer<typeof pillarSchema>;
 export type QuestionGroup = z.infer<typeof questionGroupSchema>;

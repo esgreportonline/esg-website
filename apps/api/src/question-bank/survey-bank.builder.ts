@@ -2,10 +2,12 @@ import {
   ESG_PILLARS,
   INPUT_TYPES,
   buildSurvey,
+  questionRouteSchema,
   surveySchema,
   type InputType,
   type Question,
   type QuestionGroup,
+  type QuestionRoute,
   type QuestionSource,
   type QuestionTier,
   type Survey,
@@ -31,6 +33,7 @@ export interface BankQuestionRecord {
   readonly improvementHint: string | null;
   readonly declarationLevel: QuestionTier;
   readonly position: number;
+  readonly route: Readonly<Record<string, unknown>>;
 }
 
 export const profileQuestionSchema = z.object({
@@ -77,6 +80,17 @@ function toInputType(value: string, code: string): InputType {
     throw new Error(`Câu ${code} có kiểu nhập ${value} không dùng được trong khảo sát.`);
   }
   return found;
+}
+
+function toRoute(record: BankQuestionRecord): QuestionRoute | undefined {
+  if (record.source === "COMMON" || record.track === "profile") {
+    return undefined;
+  }
+  const parsed = questionRouteSchema.safeParse({
+    sectorAny: record.route["sector_any"],
+    capabilityAny: record.route["capability_any"],
+  });
+  return parsed.success ? parsed.data : undefined;
 }
 
 function bySortKey(a: BankQuestionRecord, b: BankQuestionRecord): number {
@@ -127,6 +141,7 @@ export function buildSurveyContent(records: readonly BankQuestionRecord[]): Surv
           description: tab.groupTitle ?? "",
         });
         section.rows.forEach((row, index) => {
+          const route = toRoute(row);
           questions.push({
             id: row.code,
             groupId: section.id,
@@ -145,6 +160,7 @@ export function buildSurveyContent(records: readonly BankQuestionRecord[]): Surv
               suggestedEvidence: row.evidenceHint ?? "",
               tip: "",
             },
+            ...(route === undefined ? {} : { route }),
           });
         });
       }

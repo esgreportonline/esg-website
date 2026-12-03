@@ -6,14 +6,14 @@ Website khảo sát ESG miễn phí cho doanh nghiệp. Doanh nghiệp điền t
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| `apps/web` (Next.js) | Chạy với dữ liệu thật từ Google Sheet |
-| Bộ câu hỏi | Đọc từ Google Sheet, chỉ câu "Đã duyệt", theo ngành và quy mô nhân sự |
-| Lưu doanh nghiệp | Apps Script ghi vào Sheet "Data khách hàng", logo lưu Google Drive |
-| Bản nháp | Lưu trong trình duyệt (`localStorage`): câu trả lời, ghi chú, thông tin doanh nghiệp; tệp bằng chứng chưa lưu |
-| Kế hoạch cải thiện ESG | Nhập trên web, lưu trong trình duyệt, chưa lên Sheet |
+| `apps/web` (Next.js) | Gọi `apps/api` qua `/api/v1` (Next chuyển tiếp bằng rewrite tới `API_INTERNAL_URL`); không còn dùng Google Sheet hay Apps Script |
+| Bộ câu hỏi | Lấy từ API (`GET /question-bank`), chọn theo ngành, quy mô nhân sự, ngành phụ và hoạt động đặc thù |
+| Lưu doanh nghiệp | `POST /companies`, logo lưu trên máy chủ API |
+| Bản nháp | Lưu trong trình duyệt (`localStorage`); người đã xác minh email còn có bản nháp trên máy chủ (`/drafts`) và tải bằng chứng (`/evidence`) |
+| Kế hoạch cải thiện ESG | Nhập trên web, lưu trong trình duyệt và kèm theo bản xuất |
 | Báo cáo PDF | Tạo ngay trên trình duyệt (`@react-pdf/renderer`), theo mẫu của sếp |
 | Giao diện báo cáo theo thương hiệu | Tùy chọn, tắt mặc định (`ENABLE_BRAND_THEME`): tải ảnh bộ nhận diện, Gemini đề xuất màu, phông và kiểu bìa cho PDF và Word; xem [docs/thuong-hieu-bao-cao.md](docs/thuong-hieu-bao-cao.md) |
-| `apps/api` | Bản production v2 (NestJS 12 + Drizzle + PostgreSQL 18). Đã xong giai đoạn 1–7.6: khung dự án, schema, đăng nhập OTP, gửi thư, ngân hàng câu hỏi, báo cáo và tệp, quản trị và CRM, bài viết, thống kê, bản dịch, giao diện quản trị. Website công khai vẫn dùng Sheet và Apps Script cho tới giai đoạn 8 (trang `/quan-tri` đã gọi API này); thiết kế ở [docs/backend-spec.md](docs/backend-spec.md), lộ trình ở [docs/backend-roadmap.md](docs/backend-roadmap.md) |
+| `apps/api` | Bản production v2 (NestJS 12 + Drizzle + PostgreSQL 18). Đã xong giai đoạn 1–8: khung dự án, schema, đăng nhập OTP, gửi thư, ngân hàng câu hỏi, báo cáo và tệp, quản trị và CRM, bài viết, thống kê, bản dịch, giao diện quản trị. Website công khai đã chuyển sang API này ở giai đoạn 8; thiết kế ở [docs/backend-spec.md](docs/backend-spec.md), lộ trình ở [docs/backend-roadmap.md](docs/backend-roadmap.md) |
 | `/admin` | Ẩn khỏi giao diện, giữ mã nguồn |
 | Chấm điểm | Chưa làm |
 
@@ -22,7 +22,7 @@ Website khảo sát ESG miễn phí cho doanh nghiệp. Doanh nghiệp điền t
 - TypeScript nghiêm ngặt, không `any`.
 - Next.js (App Router), Tailwind CSS v4, lucide-react, zod 4.
 - `@react-pdf/renderer`, phông DejaVu Sans ở `apps/web/public/fonts`.
-- Google Sheet (gviz CSV) và Google Apps Script làm nguồn dữ liệu và nơi lưu.
+- Dữ liệu và nơi lưu: `apps/api` (NestJS + PostgreSQL).
 - pnpm workspace.
 
 ## Yêu cầu môi trường
@@ -98,18 +98,12 @@ Kiểm thử: `pnpm --filter api test` (không cần database) và `TEST_DATABAS
 
 | Biến | Ý nghĩa |
 | --- | --- |
-| `GOOGLE_SHEET_QUESTIONS_ID` | Id Google Sheet chứa bộ câu hỏi |
-| `GOOGLE_APPS_SCRIPT_URL` | Địa chỉ web app Apps Script để lưu doanh nghiệp |
-| `GOOGLE_APPS_SCRIPT_SECRET` | Mã bí mật, trùng với Script Properties trong Apps Script |
-| `SURVEY_REVALIDATE_SECONDS` | Thời gian cache bộ câu hỏi (mặc định 300 giây) |
-| `CRON_SECRET` | Khóa bí mật (từ 16 ký tự) cho endpoint tự động dịch `/api/cron/translations`, trùng `WEB_CRON_SECRET` trong Script Properties của Apps Script |
 | `ENABLE_BRAND_THEME` | `true` để bật phân tích bộ nhận diện thương hiệu bằng AI (`/api/brand-theme/analyze`). Mặc định tắt, dùng chung `GEMINI_API_KEY` |
 | `GEMINI_BRAND_MODEL` | Model Gemini riêng cho tính năng thương hiệu, bỏ trống thì dùng `GEMINI_MODEL` |
 | `BRAND_AI_DAILY_LIMIT` | Số lần gọi AI tối đa mỗi ngày cho cả hệ thống (mặc định 30), quá mức sẽ chuyển sang lấy màu từ ảnh |
 | `BRAND_AI_IP_LIMIT` | Số lần gọi AI tối đa mỗi 10 phút trên một địa chỉ IP (mặc định 5) |
-| `USER_SESSION_SECRET` | Chuỗi ngẫu nhiên từ 32 ký tự để ký phiên xác nhận email (cookie `esg-user`) và mã liên kết báo cáo. Để trống thì khung nhập email OTP bị tắt, việc lưu báo cáo ẩn danh vẫn chạy. Đổi giá trị sẽ đăng xuất mọi người dùng |
 
-Biến tùy chọn để trống được xem như chưa đặt. Hướng dẫn cài Apps Script: [docs/huong-dan-cai-dat-apps-script.md](docs/huong-dan-cai-dat-apps-script.md).
+Biến tùy chọn để trống được xem như chưa đặt.
 
 ## Lệnh thường dùng
 
@@ -137,9 +131,9 @@ Test của `@esg/shared`: chạy trong `packages/shared` bằng `tsx --test` (ho
 │   │   ├── guidance/   Cột hướng dẫn bên phải
 │   │   ├── leave-guard/ Cảnh báo khi rời trang với bản nháp chưa lưu
 │   │   └── admin/      Quản trị (đang ẩn)
-│   └── server/         Đọc Google Sheet, dựng bộ câu hỏi, lưu doanh nghiệp (chỉ chạy phía server)
+│   └── server/         Gọi API phía server (bộ câu hỏi, bài viết, bản dịch)
 ├── packages/shared/    @esg/shared: kiểu, quy tắc câu trả lời, model báo cáo, test
-├── docs/               Tài liệu và mã Apps Script
+├── docs/               Tài liệu (mã Apps Script cũ còn trong `docs/apps-script` làm đường lui tới khi cutover)
 ├── pnpm-workspace.yaml
 └── tsconfig.base.json
 ```
@@ -148,10 +142,10 @@ Cấu trúc trên theo các file đã làm việc; kiểm tra lại với repo t
 
 ## Luồng dữ liệu
 
-1. Trang chủ đọc bộ câu hỏi từ Google Sheet (cache 5 phút), chọn câu theo ngành và quy mô nhân sự.
-2. Người dùng điền thông tin doanh nghiệp; "Lưu thông tin doanh nghiệp" gửi `POST /api/company` sang Apps Script và cũng ghi bản nháp trình duyệt.
-3. Câu trả lời, ghi chú và bằng chứng nằm trong trình duyệt. Có nút lưu bản nháp.
-4. Xuất báo cáo: lưu doanh nghiệp, dựng model bằng `buildReportModel`, dựng PDF bằng `ReportDocument` (hai lượt để có số trang mục lục).
+1. Trang chủ lấy bộ câu hỏi từ API (cache 60 giây, dùng bản cũ nếu API lỗi), chọn câu theo ngành, quy mô, ngành phụ và hoạt động đặc thù.
+2. Người dùng điền thông tin doanh nghiệp; "Lưu thông tin doanh nghiệp" gửi `POST /api/v1/companies` (kèm `claimToken` nếu báo cáo chưa có chủ) và cũng ghi bản nháp trình duyệt.
+3. Câu trả lời và ghi chú nằm trong trình duyệt; người đã xác minh email có thể đồng bộ bản nháp lên máy chủ và tải bằng chứng.
+4. Xuất báo cáo: lưu doanh nghiệp, dựng model bằng `buildReportModel`, dựng PDF bằng `ReportDocument` (hai lượt để có số trang mục lục), rồi gửi bản xuất lên `POST /reports/exports`. Báo cáo chưa gắn email được giữ 7 ngày; xác minh email trong hộp thoại tải để giữ lại.
 
 ## Quy ước
 
@@ -175,8 +169,8 @@ Cấu trúc trên theo các file đã làm việc; kiểm tra lại với repo t
   - [Triển khai và sao lưu](docs/backend-deployment.md)
   - [Lộ trình và tính năng làm sau](docs/backend-roadmap.md)
   - [Thay đổi cần chốt so với bản demo](docs/backend-quyet-dinh-can-chot.md)
-- [Cài đặt Apps Script](docs/huong-dan-cai-dat-apps-script.md)
+- [Cài đặt Apps Script (cũ, chỉ còn làm đường lui)](docs/huong-dan-cai-dat-apps-script.md)
 - [Trang quản trị v2](docs/huong-dan-trang-quan-tri.md)
-- [Quản trị bộ câu hỏi trong Sheet](docs/huong-dan-quan-tri-bo-cau-hoi.md)
+- [Quản trị bộ câu hỏi (file mẫu nhập vào trang quản trị)](docs/huong-dan-quan-tri-bo-cau-hoi.md)
 - [Đối chiếu biến mẫu và nguồn dữ liệu](docs/doi-chieu-bien-mau-nguon-du-lieu.md)
-- Cài đặt Apps Script và quản trị Sheet chỉ còn đúng với bản demo; sẽ bỏ khi chuyển sang v2.
+- Hướng dẫn Apps Script và mã trong `docs/apps-script` không còn được website dùng; giữ làm đường lui, xóa sau thời gian chạy song song ở [backend-migration.md](docs/backend-migration.md).

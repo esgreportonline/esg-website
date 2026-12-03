@@ -69,8 +69,8 @@ Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ mọi lần xuất, kh
 | Phương thức, đường dẫn | Quyền | Mô tả | Route cũ |
 | --- | --- | --- | --- |
 | `POST /inquiries` | Public | Đăng ký Tư vấn hoặc Kiểm định, tạo mã `TV-`/`KD-`, gửi email thông báo (đã làm GĐ 5) | `contact` |
-| `POST /feedback` | Public | Gửi đánh giá trực tiếp, điểm 1-5 (đã làm GĐ 5) | (hiện qua Apps Script) |
-| `GET /feedback/invite/:token`, `POST /feedback/invite/:token` | Public (token) | Xem và gửi đánh giá từ liên kết trong email mời, dùng một lần (đã làm GĐ 5) | (hiện qua Apps Script) |
+| `POST /feedback` | Public | Gửi đánh giá trực tiếp, điểm 1-5 (đã làm GĐ 5) | (thay Apps Script) |
+| `GET /feedback/invite/:token`, `POST /feedback/invite/:token` | Public (token) | Xem và gửi đánh giá từ liên kết trong email mời, dùng một lần (đã làm GĐ 5) | (thay Apps Script) |
 
 ## 5. Nội dung công khai
 
@@ -83,7 +83,7 @@ Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ mọi lần xuất, kh
 | `POST /posts/:id/like` | Public | Trả `{ liked: true, likes }`; đặt cookie ẩn danh `esg-viewer` (httpOnly, sameSite lax, 1 năm); thích lại không cộng thêm (QĐ-06). 60 lượt/10 phút/IP và 20 lượt/ngày cho mỗi cặp IP + bài | `likes` |
 | `DELETE /posts/:id/like` | Public | Bỏ thích theo cookie, trả `{ liked: false, likes }` | `likes` |
 | `GET /stats?locale=` | Public | `{ items: [{ value, label }] }` | `listStats` |
-| `GET /translations?locale=en` | Public | `{ locale, items: { "<mã băm>": "bản dịch" } }`, đã gộp theo thứ tự chỉnh tay > bảng thuật ngữ > máy dịch; `locale` chỉ nhận `en`, `fr`, `zh` | Apps Script `listTranslations` |
+| `GET /translations?locale=en` | Public | `{ locale, items: { "<mã băm>": "bản dịch" } }`, đã gộp theo thứ tự chỉnh tay > bảng thuật ngữ > máy dịch; `locale` chỉ nhận `en`, `fr`, `zh` | (thay `listTranslations`) |
 | `GET /files/:id` | Public (chỉ ảnh bài viết) | Phục vụ ảnh bài viết, `Cache-Control: public, max-age=31536000, immutable`, ETag, `nosniff`; loại tệp khác hoặc tệp đã xóa: 404 `file_not_found` | (thay URL Drive) |
 | `GET /health` | Public | Kiểm tra sống và kết nối database. Trả `200 {"status":"ok","database":"up","uptimeSeconds":n}`; khi database không trả lời trong 3 giây trả `503 {"status":"error","database":"down",...}`. Đã làm ở Giai đoạn 1; đường dẫn đầy đủ `/api/v1/health` | (mới) |
 
@@ -208,7 +208,15 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 | --- | --- |
 | `/api/brand-theme/analyze` | Giữ ở frontend nếu vẫn bật; gọi API v2 `POST /brand-theme/analyze` chỉ khi tính năng được bật (hiện tắt ở production) |
 | `/api/ai-data/run` | Tương tự, công cụ `/cong-cu-ai` tắt ở production; giữ ngoài phạm vi v2 |
-| Route handler Next.js gọi Apps Script | Xóa toàn bộ khi cutover |
+| Route handler Next.js gọi Apps Script | Đã xóa ở GĐ 8; web gọi thẳng `/api/v1` qua rewrite |
+
+## 7.1 Web đã nối ở GĐ 8
+
+- Next chuyển tiếp `/api/v1/:path*` tới `API_INTERNAL_URL` (mặc định `http://localhost:3001`, đọc cả lúc build cho rewrite); `proxyClientMaxBodySize` 60 MB, `proxyTimeout` 180 giây.
+- `POST /companies` (multipart) nhận `reportCode`, `claimToken` và toàn bộ trường hồ sơ; tối đa 40 trường, tệp logo 1. 15 trường mở rộng (`PROFILE_FIELDS` trong `@esg/shared`) được kiểm tra bằng `profileSchema` và lưu trong `companies.profile`; sai thì 400 `invalid_company`.
+- `POST /reports/exports` nhận PDF và Word trong một yêu cầu; `POST /reports/exports/:id/attach` gắn email bằng `attachToken` (giữ 7 ngày trong trình duyệt).
+- Câu hỏi: `GET /survey-bank` trả thêm `route { sectorAny, capabilityAny }` cho từng câu; web chọn câu bằng `selectSurvey` (ROUTE-01).
+- Lỗi trả dạng `{ error: { code, message } }`; web đổi mã lỗi thành thông báo tiếng Việt ở `lib/api-client.ts`.
 
 ## 8. Quy tắc chung
 

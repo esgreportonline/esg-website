@@ -4,11 +4,14 @@ import {
   INDUSTRY_SOURCES,
 } from "./constants";
 import type { HeadcountValue, IndustryValue } from "./constants";
-import type { Survey } from "./survey";
+import { splitCodes } from "./profile";
+import type { Question, Survey } from "./survey";
 
 export interface SurveySelection {
   readonly industry: string;
   readonly headcount: string;
+  readonly secondarySectors?: string;
+  readonly capabilities?: string;
 }
 
 function isIndustry(value: string): value is IndustryValue {
@@ -19,16 +22,43 @@ function isHeadcount(value: string): value is HeadcountValue {
   return value in HEADCOUNT_TIERS;
 }
 
+function activeSectors(selection: SurveySelection): ReadonlySet<string> {
+  const sectors = new Set<string>();
+  const codes = [
+    selection.industry,
+    ...splitCodes(selection.secondarySectors ?? ""),
+  ];
+  for (const code of codes) {
+    if (isIndustry(code)) {
+      sectors.add(INDUSTRY_SOURCES[code]);
+    }
+  }
+  return sectors;
+}
+
 export function selectSurvey(
   survey: Survey,
   selection: SurveySelection,
 ): Survey {
-  const industrySource = isIndustry(selection.industry)
-    ? INDUSTRY_SOURCES[selection.industry]
-    : null;
+  const sectors = activeSectors(selection);
+  const capabilities = new Set(splitCodes(selection.capabilities ?? ""));
   const includesExtended =
     isHeadcount(selection.headcount) &&
     HEADCOUNT_TIERS[selection.headcount] === "extended";
+
+  function inScope(question: Question): boolean {
+    if (question.source === COMMON_SOURCE) {
+      return true;
+    }
+    const { route } = question;
+    if (route === undefined) {
+      return sectors.has(question.source);
+    }
+    return (
+      route.sectorAny.some((sector) => sectors.has(sector)) ||
+      route.capabilityAny.some((capability) => capabilities.has(capability))
+    );
+  }
 
   return survey.map((pillar) => ({
     ...pillar,
@@ -37,8 +67,7 @@ export function selectSurvey(
         ...group,
         questions: group.questions.filter(
           (question) =>
-            (question.source === COMMON_SOURCE ||
-              question.source === industrySource) &&
+            inScope(question) &&
             (question.tier === "basic" || includesExtended),
         ),
       }))

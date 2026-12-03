@@ -2,7 +2,7 @@
 
 Đọc [quy-trinh-lam-viec.md](quy-trinh-lam-viec.md) trước (cách làm việc và cách trả kết quả), rồi đọc file này. Tình trạng: phần 1–11 cập nhật đến ngày 05/11/2026, phần 12 (trang Về ESG Report Online, trang quản trị, Tư vấn, SEO) cập nhật đến ngày 08/11/2026. Mục nào ghi "cần kiểm tra" là điều chưa được xác nhận trong mã nguồn lúc viết.
 
-> **Cập nhật 23/11/2026: hướng đi mới là bản production v2** (NestJS + PostgreSQL tự host trên một VPS, bỏ Google Sheet, Apps Script, Drive, Vercel và hướng Cloudflare). Các mục 2, 3, 4, 13 và phần Apps Script ở mục 12 mô tả **bản demo hiện tại** và sẽ lỗi thời khi chuyển. Thiết kế v2 ở mục 14 và `docs/backend-*.md`. Giai đoạn 0 (tài liệu) đến 7.6 đã xong (cập nhật 02/12/2026); kế tiếp là giai đoạn 8; xem mục 14.
+> **Cập nhật 23/11/2026: hướng đi mới là bản production v2** (NestJS + PostgreSQL tự host trên một VPS, bỏ Google Sheet, Apps Script, Drive, Vercel và hướng Cloudflare). Các mục 2, 3, 4, 13 và phần Apps Script ở mục 12 mô tả **bản demo hiện tại** và sẽ lỗi thời khi chuyển. Thiết kế v2 ở mục 14 và `docs/backend-*.md`. Giai đoạn 0 (tài liệu) đến 8 đã xong (cập nhật 02/12/2026); kế tiếp là giai đoạn 9; xem mục 14.
 
 ## 1. Cách làm việc với người dùng (Bình)
 
@@ -28,7 +28,7 @@ Không còn mock data và không còn bộ câu hỏi do admin nhập trong web.
 
 ## 3. Nguồn dữ liệu: Google Sheet
 
-- Bộ câu hỏi đọc từ Sheet qua `https://docs.google.com/spreadsheets/d/<id>/gviz/tq?tqx=out:csv&headers=0&sheet=<tên tab>`, dùng fetch của Next với `revalidate` = `SURVEY_REVALIDATE_SECONDS` (mặc định 300 giây). Sheet chia sẻ "anyone with the link".
+- Từ GĐ 8, bộ câu hỏi đọc từ API (`/api/v1/survey-bank`, fetch của Next với `revalidate` 60 giây, giữ bản cũ khi API lỗi). Sheet chỉ còn là nguồn nhập cho `tools/esg-agents` và công cụ nhập bộ câu hỏi.
 - Các tab (theo ghi nhận trong phiên, cần kiểm tra lại với Sheet): `01 Hồ sơ` (P-001…P-025), `02` câu hỏi chung, `03`–`10` câu theo ngành, `11` mức Cơ bản/Mở rộng theo quy mô nhân sự, `12` logic, `13`–`14` quy tắc câu trả lời.
 - Chỉ hiển thị câu hỏi có trạng thái **"Đã duyệt"**.
 - Chọn bộ câu: theo ngành (`MAN`, `RET`, `SER`, `ICT`, `CON`, `AGR`, `EDU`, `OTH` ứng với sản xuất, thương mại, dịch vụ, CNTT, xây dựng, nông nghiệp, giáo dục, đặc thù) và theo quy mô (dưới 50 người = Cơ bản, từ 50 = Mở rộng).
@@ -39,7 +39,7 @@ Không còn mock data và không còn bộ câu hỏi do admin nhập trong web.
 
 - Form thông tin doanh nghiệp (gồm trường của web và của Sheet "Data khách hàng") gửi đến `POST /api/company`, rồi sang Apps Script web app.
 - Apps Script: ghi/cập nhật theo cột "Mã báo cáo" (upsert, có khóa LockService), logo lưu vào thư mục con của từng báo cáo trong Drive (thư mục gốc id `1t67dZNkMMejzQzF29ZMIIjQDvT-Crsir`).
-- Biến môi trường (chỉ tên, giá trị không đưa vào tài liệu): `GOOGLE_SHEET_QUESTIONS_ID`, `GOOGLE_APPS_SCRIPT_URL`, `GOOGLE_APPS_SCRIPT_SECRET`, `SURVEY_REVALIDATE_SECONDS`. Bí mật cũng nằm trong Script Properties của Apps Script. Biến mới thêm sau này xem mục 12.
+- Biến môi trường của `apps/web` (chỉ tên): `API_INTERNAL_URL` và các biến AI tùy chọn trong `.env.example`. Các biến `GOOGLE_*`, `SURVEY_REVALIDATE_SECONDS`, `CRON_SECRET`, `USER_SESSION_SECRET` đã bỏ ở GĐ 8. Biến mới thêm sau này xem mục 12.
 - Biến tùy chọn để trống được hiểu là chưa đặt.
 - Tài liệu: `docs/apps-script/Code.gs`, `docs/huong-dan-cai-dat-apps-script.md`, `docs/huong-dan-quan-tri-bo-cau-hoi.md`. `docs/backend-spec.md` là tài liệu cũ về backend Express, **đã lỗi thời**.
 - Lưu doanh nghiệp xảy ra khi bấm "Lưu thông tin doanh nghiệp" và cả khi bấm xuất báo cáo. Nút lưu doanh nghiệp cũng ghi bản nháp trình duyệt.
@@ -199,14 +199,14 @@ Phần này do các phiên làm giao diện (frontend) bổ sung. Quy trình là
 Các quy tắc chi tiết đã được gộp vào [docs/backend-migration.md](backend-migration.md) và [docs/backend-api.md](backend-api.md) (file kế hoạch cũ đã xóa). Cài đặt Apps Script: mục 12 và 13 của [docs/huong-dan-cai-dat-apps-script.md](huong-dan-cai-dat-apps-script.md). Tình trạng (19/11/2026): GĐ1 đến GĐ4 xong (trang "Báo cáo của tôi" ở `/bao-cao-cua-toi`); còn việc Bình thử thật trên Google/Vercel và các việc tùy chọn (captcha, nhắc xem lại báo cáo...).
 
 - Mỗi lần bấm "Tạo báo cáo" (đã qua kiểm tra), trình duyệt dựng PDF và Word, chia mảnh 2.499.999 byte gửi qua `/api/reports/upload`, rồi `/api/reports/finish` ghép và lưu vào Drive (`Báo cáo đã xuất/<mã báo cáo>/<mã lần xuất>/`, thư mục này ngang cấp với thư mục logo `FOLDER_ID`, không nằm trong đó) và Sheet (tab `Báo cáo đã xuất`, `Nội dung khảo sát`). Chạy trong lúc loading của nút; người dùng **không** thấy thông báo "đã lưu", lưu lỗi thì im lặng. Mỗi mã báo cáo giữ 5 lần xuất mới nhất. Không lưu ảnh minh chứng.
-- Email OTP là tùy chọn, nằm trong hộp thoại tải. Gmail thường chỉ gửi khoảng 100 người nhận mỗi ngày (dùng chung với Tư vấn, Góp ý), nên trần 60 mã OTP mỗi ngày. Mã nằm ở `CacheService`, phiên ở cookie `esg-user` ký bằng `USER_SESSION_SECRET`. Email chủ sở hữu chỉ lấy từ cookie phía máy chủ, không bao giờ từ client.
+- Email OTP là tùy chọn, nằm trong hộp thoại tải. Gmail thường chỉ gửi khoảng 100 người nhận mỗi ngày (dùng chung với Tư vấn, Góp ý), nên trần 60 mã OTP mỗi ngày. Mã nằm ở `CacheService`, phiên ở cookie `esg-user` ký bằng `USER_SESSION_SECRET`. Email chủ sở hữu chỉ lấy từ cookie phía máy chủ, không bao giờ từ client. (Từ GĐ 8: OTP, phiên và liên kết báo cáo do `apps/api` xử lý; website chỉ gọi `/api/v1/auth/*`.)
 - Trang `/bao-cao-cua-toi` (`noindex`): đăng nhập OTP, danh sách theo mã báo cáo, tải lại PDF/Word (stream qua `/api/my-reports/[id]/file`), mở lại để chỉnh sửa (ghi localStorage rồi về `/`), xóa, đăng xuất. Email luôn lấy từ cookie và Apps Script kiểm chủ sở hữu lần nữa. Xóa đưa file và thư mục vào Thùng rác Drive, xóa hàng Sheet, không đụng logo hay `Data khách hàng`.
 - Quy ước đã chốt: SMS bỏ (tốn phí); email đã xác thực xem được mọi báo cáo gắn email đó từ bất kỳ thiết bị nào; báo cáo xuất trước khi xác thực chỉ gắn được cho lần xuất đang mở.
 - Bẫy đã gặp: base64 của các mảnh chỉ nối được khi kích thước mảnh chia hết cho 3; `next/headers` và `server-only` được giả trong `apps/web/tests/setup/`; thứ tự khóa i18n sắp theo `localeCompare(..., "vi")`; file `Code.gs` có thể là CRLF trên máy Windows.
 
 ## 14. Cập nhật 23/11/2026: bản production v2 (NestJS + PostgreSQL trên VPS)
 
-Thay hướng Cloudflare (đã bỏ, file kế hoạch đã xóa). Tài liệu: [backend-spec.md](backend-spec.md), [backend-database.md](backend-database.md), [backend-api.md](backend-api.md), [backend-migration.md](backend-migration.md), [backend-deployment.md](backend-deployment.md), [backend-roadmap.md](backend-roadmap.md), [backend-quyet-dinh-can-chot.md](backend-quyet-dinh-can-chot.md). **Giai đoạn 1 đến 7.6 (23/11 đến 01/12/2026) đã code, từ giai đoạn 8 chưa** (trạng thái chi tiết ở `backend-roadmap.md`); phiên làm việc về v2 phải đọc các tài liệu này trước và **không tự code** khi Bình chưa nói "làm giai đoạn tiếp theo". Trước mỗi giai đoạn phải nói rõ giai đoạn đó sẽ làm gì.
+Thay hướng Cloudflare (đã bỏ, file kế hoạch đã xóa). Tài liệu: [backend-spec.md](backend-spec.md), [backend-database.md](backend-database.md), [backend-api.md](backend-api.md), [backend-migration.md](backend-migration.md), [backend-deployment.md](backend-deployment.md), [backend-roadmap.md](backend-roadmap.md), [backend-quyet-dinh-can-chot.md](backend-quyet-dinh-can-chot.md). **Giai đoạn 1 đến 8 (23/11 đến 02/12/2026) đã code, từ giai đoạn 9 chưa** (trạng thái chi tiết ở `backend-roadmap.md`); phiên làm việc về v2 phải đọc các tài liệu này trước và **không tự code** khi Bình chưa nói "làm giai đoạn tiếp theo". Trước mỗi giai đoạn phải nói rõ giai đoạn đó sẽ làm gì.
 
 - Đã chốt 23/11/2026: theo cột "Đề xuất" cho mọi QĐ; QĐ-01 giữ như demo; QĐ-20 Node 24 LTS. Phiên bản khóa: NestJS 12.6.0, Drizzle ORM 0.45.4, drizzle-kit 0.31.11, TypeScript 6.0.3 cho `apps/api`, PostgreSQL 18.7.
 - Công nghệ: NestJS 12, PostgreSQL 18 tự host, Drizzle ORM 0.45.x, Docker Compose, Caddy; frontend, backend, database cùng một VPS, triển khai một lần khi viết lại xong. Bỏ hẳn Google Sheet, Apps Script, Drive, Vercel; trang quản trị tự xây.

@@ -1,8 +1,11 @@
 import {
   HEADCOUNT_TIERS,
   INDUSTRY_SOURCES,
+  PROFILE_FIELDS,
   companyProfileSchema,
+  profileSchema,
   type CompanyProfile,
+  type ProfileValues,
 } from "@esg/shared/node";
 import { z } from "zod";
 
@@ -21,6 +24,7 @@ const companyFormSchema = companyProfileSchema.extend({
 
 export interface CompanyFormInput {
   profile: CompanyProfile;
+  extras: ProfileValues;
   reportCode: string | null;
   claimToken: string | null;
 }
@@ -54,6 +58,14 @@ export function parseCompanyForm(body: unknown): CompanyFormInput {
     throw new AppError(400, "invalid_company", message);
   }
 
+  const extrasResult = profileSchema.safeParse(
+    Object.fromEntries(PROFILE_FIELDS.map((key) => [key, textOf(record, key)])),
+  );
+  if (!extrasResult.success) {
+    const message = extrasResult.error.issues[0]?.message ?? "Thông tin doanh nghiệp không hợp lệ.";
+    throw new AppError(400, "invalid_company", message);
+  }
+
   const industry = result.data.industry;
   const headcount = result.data.headcount;
   if (!(industry in INDUSTRY_SOURCES) || !(headcount in HEADCOUNT_TIERS)) {
@@ -64,6 +76,7 @@ export function parseCompanyForm(body: unknown): CompanyFormInput {
   const ticket = textOf(record, "claimToken");
   return {
     profile: result.data,
+    extras: extrasResult.data,
     reportCode: REPORT_CODE_FIELD.test(provided) ? provided : null,
     claimToken: ticket !== "" && ticket.length <= MAX_CLAIM_TOKEN_CHARS ? ticket : null,
   };
@@ -74,7 +87,7 @@ function nullable(value: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-export function toCompanyColumns(profile: CompanyProfile): CompanyColumns {
+export function toCompanyColumns(profile: CompanyProfile, extras: ProfileValues): CompanyColumns {
   return {
     legalName: profile.name.trim(),
     taxCode: nullable(profile.taxCode),
@@ -84,6 +97,7 @@ export function toCompanyColumns(profile: CompanyProfile): CompanyColumns {
     contactEmail: nullable(profile.email),
     contactPhone: nullable(profile.phone),
     profile: {
+      ...extras,
       industry: profile.industry,
       address: profile.address.trim(),
       reportPeriod: profile.reportPeriod,

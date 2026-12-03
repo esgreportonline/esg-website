@@ -1,13 +1,13 @@
 # Đa ngôn ngữ (vi, en, fr, zh)
 
-Tài liệu bàn giao cho người phát triển và người quản trị. Cài Apps Script ở [huong-dan-cai-dat-apps-script.md](huong-dan-cai-dat-apps-script.md). Lưu ý: phần dịch bằng Apps Script (`LanguageApp`, tab "Bản dịch") chỉ đúng với bản demo; ở v2, bản dịch nằm ở bảng `translations`, dịch bằng Gemini, giữ nguyên khóa băm và quy tắc chỉnh tay thắng (xem [backend-database.md](backend-database.md), [backend-api.md](backend-api.md) mục 5 và 6.1, [backend-quyet-dinh-can-chot.md](backend-quyet-dinh-can-chot.md) mục QĐ-08). Bảng thuật ngữ của v2 là `apps/api/data/glossary.json`, đang là bản sao của `apps/web/src/i18n/glossary.json`.
+Tài liệu bàn giao cho người phát triển và người quản trị. Chữ cố định của giao diện dịch bằng Apps Script `LanguageApp` lúc `pnpm dev`/`pnpm build` (công cụ `i18n:sync`, xem [huong-dan-cai-dat-apps-script.md](huong-dan-cai-dat-apps-script.md)). Nội dung động nằm ở bảng `translations` của API, dịch bằng Gemini, giữ nguyên khóa băm và quy tắc chỉnh tay thắng (xem [backend-database.md](backend-database.md), [backend-api.md](backend-api.md) mục 5 và 6.1, [backend-quyet-dinh-can-chot.md](backend-quyet-dinh-can-chot.md) mục QĐ-08). Bảng thuật ngữ của v2 là `apps/api/data/glossary.json`, đang là bản sao của `apps/web/src/i18n/glossary.json`.
 
 ## 1. Nguyên tắc
 
-- Tiếng Việt là ngôn ngữ gốc. Người quản trị chỉ nhập tiếng Việt, các ngôn ngữ khác được dịch tự động và miễn phí (chữ cố định bằng Apps Script `LanguageApp` lúc `pnpm dev`/`pnpm build`, nội dung động bằng Apps Script lúc chạy).
+- Tiếng Việt là ngôn ngữ gốc. Người quản trị chỉ nhập tiếng Việt, các ngôn ngữ khác được dịch tự động và miễn phí (chữ cố định bằng Apps Script `LanguageApp` lúc `pnpm dev`/`pnpm build`, nội dung động bằng Gemini ở API).
 - Tiếng Việt không có tiền tố địa chỉ; `/en`, `/fr`, `/zh` cho ba ngôn ngữ còn lại. `/vi/...` chuyển 308 về địa chỉ không tiền tố.
 - Ngôn ngữ lần đầu truy cập theo quốc gia: VN là vi; CN, HK, MO, TW là zh; FR, BE, LU, MC là fr; còn lại là en. Quốc gia lấy từ header `x-vercel-ip-country` hoặc `cf-ipcountry`, sau đó `Accept-Language`, sau đó en. Bot tìm kiếm không bị chuyển hướng. Lựa chọn được nhớ trong cookie `esg-locale` (1 năm). Thử nhanh bằng `?lang=en|fr|zh|vi`.
-- Khu `/quan-tri` luôn là tiếng Việt. Email thông báo nội bộ và dữ liệu gửi vào Sheet luôn là tiếng Việt (giá trị chuẩn).
+- Khu `/quan-tri` luôn là tiếng Việt. Email thông báo nội bộ và dữ liệu lưu trong API luôn là tiếng Việt (giá trị chuẩn).
 
 ## 2. Chữ cố định trong giao diện
 
@@ -17,20 +17,15 @@ Tài liệu bàn giao cho người phát triển và người quản trị. Cài
 - `translateOptions(options, t)` dịch danh sách `{ value, label }`; `value` luôn là giá trị tiếng Việt chuẩn.
 - Chữ chưa có bản dịch hiện tiếng Việt, không gây lỗi.
 - File được `tools/esg-agents` import trực tiếp từ `apps/web` (ví dụ `features/company/constants.ts`) không được dùng alias `@/`.
-- Các lệnh: `pnpm --filter web i18n:sync` (quét chuỗi, dịch phần thiếu, ghi `src/i18n/messages/{en,fr,zh}.json`; tự chạy trước `dev` và `build`), `pnpm --filter web i18n:check` (báo thiếu, thoát mã 1), biến `I18N_SKIP=1` bỏ qua đồng bộ. Cần `GOOGLE_APPS_SCRIPT_URL` và `GOOGLE_APPS_SCRIPT_SECRET` để dịch. Sau khi sync nhớ commit các file trong `src/i18n/messages/`.
+- Các lệnh: `pnpm --filter web i18n:sync` (quét chuỗi, dịch phần thiếu, ghi `src/i18n/messages/{en,fr,zh}.json`; tự chạy trước `dev` và `build`), `pnpm --filter web i18n:check` (báo thiếu, thoát mã 1), biến `I18N_SKIP=1` bỏ qua đồng bộ. Cần `GOOGLE_APPS_SCRIPT_URL` và `GOOGLE_APPS_SCRIPT_SECRET` để dịch máy chuỗi giao diện (công cụ này vẫn dùng Apps Script). Sau khi sync nhớ commit các file trong `src/i18n/messages/`.
 - `src/i18n/glossary.json`: `keep` (giữ nguyên, ví dụ ESG, Scope 1), `exact` (bản dịch cố định cho cả câu), `terms` (thuật ngữ theo từng ngôn ngữ). `src/i18n/overrides/<ngôn ngữ>.json` ghi đè bản dịch của một câu và có ưu tiên cao hơn dịch máy.
 
 ## 3. Nội dung động (bộ câu hỏi, bài viết, số liệu)
 
-- Máy chủ gom chữ tiếng Việt, tra bộ nhớ bản dịch (tab "Bản dịch" của Sheet dữ liệu khách hàng), phần thiếu được dịch bằng Apps Script rồi ghi lại. Khóa là mã băm sha256 (16 ký tự đầu) của câu gốc đã chuẩn hóa NFC.
-- Khi gặp câu chưa dịch, trang chờ tối đa 8 giây (4 luồng song song, mỗi đợt 10 câu), phần còn lại dịch nền. Bộ nhớ trong RAM của mỗi máy chủ sống 1 phút.
-- Tab "Bản dịch" có cột `en`, `fr`, `zh` (tự động) và `en (sửa tay)`, `fr (sửa tay)`, `zh (sửa tay)`. Bản sửa tay luôn thắng; ô sửa tay trống thì dùng bản tự động; dịch tự động không bao giờ ghi đè cột sửa tay. Sửa tay xong tối đa khoảng 1 phút web đổi.
+- Bản dịch nội dung động nằm trong PostgreSQL và lấy qua `GET /api/v1/translations?locale=` (chỉ `en`, `fr`, `zh`). Khóa là mã băm sha256 (16 ký tự đầu) của câu gốc đã chuẩn hóa NFC; thứ tự ưu tiên: bản chỉnh tay > bảng thuật ngữ > máy dịch.
+- Web không còn tự dịch hay gom chữ; việc dịch nền, dọn bản dịch không còn dùng và chỉnh tay do API và trang quản trị **Bản dịch** (`/quan-tri`) đảm nhiệm, xem [backend-api.md](backend-api.md) mục 6.1.
 - Đổi chữ gốc tiếng Việt thì câu mới có mã băm mới và được dịch lại; bản sửa tay của câu cũ không tự theo sang.
-- Dịch tự động không cần bấm nút:
-  - Lưu hoặc xóa bài, lưu số liệu trên trang quản trị tự dịch nền và dọn dòng không còn dùng.
-  - Sửa Sheet câu hỏi: trigger Apps Script (`installTranslationTriggers`) đặt cờ, trong tối đa 10 phút gọi `GET /api/cron/translations?prune=1` (khóa `Authorization: Bearer <CRON_SECRET>`), mỗi 24 giờ chạy một lượt đầy đủ.
-  - Muốn dịch ngay (bản demo đang chạy): `/quan-tri/ban-dich` → "Dịch sẵn nội dung". Mã từ giai đoạn 7 của v2 không còn nút này cho nội dung Sheet; gọi `GET /api/cron/translations?prune=1` như dòng trên. Trang **Bản dịch** mới quản lý bản dịch trong PostgreSQL.
-- Dọn dữ liệu mồ côi: hành động `pruneTranslations` xóa dòng không còn thuộc bộ câu hỏi, bài (kể cả nháp) hoặc nhãn số liệu; dòng có chữ ở cột sửa tay luôn được giữ (xóa tay nếu muốn); lấy dữ liệu lỗi hoặc rỗng thì dừng và không xóa gì. Quy ước chung của dự án: tính năng nào lưu dữ liệu lên Google Sheet hoặc Drive phải có cơ chế dọn dữ liệu mồ côi.
+- Khi thêm nội dung động mới, bảo đảm API đưa chữ của nó vào bộ gom bản dịch.
 
 ## 4. SEO
 
@@ -62,10 +57,10 @@ Tài liệu bàn giao cho người phát triển và người quản trị. Cài
 
 1. Mở `/`, `/en`, `/fr`, `/zh`: ngôn ngữ đúng, công cụ đổi ngôn ngữ hoạt động, liên kết nội bộ giữ đúng tiền tố, đang có bản nháp chưa lưu thì đổi ngôn ngữ hiện hộp cảnh báo.
 2. Xóa cookie rồi mở với `?lang=` khác nhau và thử `Accept-Language`; trên Vercel thử từ quốc gia khác nhau.
-3. Điền khảo sát ở từng ngôn ngữ, lưu doanh nghiệp, gửi liên hệ và ý kiến; thông báo lỗi hiện đúng ngôn ngữ; dữ liệu trong Sheet luôn là tiếng Việt chuẩn.
+3. Điền khảo sát ở từng ngôn ngữ, lưu doanh nghiệp, gửi liên hệ và ý kiến; thông báo lỗi hiện đúng ngôn ngữ; dữ liệu trong trang quản trị luôn là tiếng Việt chuẩn.
 4. Xuất PDF và Word ở từng ngôn ngữ; với tiếng Trung kiểm tra không có ô trống và chữ không đè; xem trước và xuất đều đúng ngôn ngữ.
 5. Xem nguồn trang: canonical, hreflang, `og:locale`, không `noindex` ở ngôn ngữ đã mở; `/sitemap.xml` có đủ 4 ngôn ngữ.
-6. Lưu một bài mới, vài chục giây sau mở bản `/fr`; sửa một câu hỏi trong Sheet và kiểm tra sau tối đa 10 phút.
+6. Lưu một bài mới, vài chục giây sau mở bản `/fr`; xuất bản một phiên bản bộ câu hỏi mới và kiểm tra bản dịch sau tối đa vài phút.
 7. Xóa một bài: dòng bản dịch của bài biến mất, dòng có sửa tay còn lại.
 8. `pnpm typecheck`, `pnpm lint`, `pnpm --filter @esg/shared test`, `pnpm --filter web test`, `pnpm --filter web i18n:check`.
 9. Bật `ENABLE_BRAND_THEME=true`, ở từng ngôn ngữ chọn ảnh thương hiệu, phân tích, xuất PDF và Word: thẻ và thông báo đúng ngôn ngữ, bìa và màu theo thương hiệu, tiếng Trung không có ô trống.
@@ -99,10 +94,9 @@ Mọi chữ người dùng nhìn thấy ở trang công khai phải đi qua mộ
 - [ ] Thêm đường dẫn vào `app/sitemap.ts` (hàm `expand` tự sinh đủ ngôn ngữ và hreflang).
 - [ ] JSON-LD và breadcrumb dùng `breadcrumbJsonLd(items, locale)`, tên mục qua `t(...)`, có `inLanguage`.
 
-**Nội dung động (Sheet, bài viết, dữ liệu do người quản trị nhập)**
-- [ ] Loader mới nhận `locale` và dịch qua `translateTexts`/các hàm trong `server/translation`; chữ gốc luôn là tiếng Việt.
-- [ ] Bổ sung đường lấy chữ của nội dung mới vào `collectContentTexts` (`server/translation/warm.ts`): nếu bỏ sót, chữ đó không được dịch sẵn và cũng bị dọn nhầm khỏi tab "Bản dịch".
-- [ ] Nếu tính năng lưu dữ liệu lên Google Sheet hoặc Drive: làm luôn việc dọn dữ liệu mồ côi và gọi `scheduleTranslationMaintenance()` sau khi lưu hoặc xóa.
+**Nội dung động (bộ câu hỏi, bài viết, dữ liệu do người quản trị nhập)**
+- [ ] Loader mới nhận `locale` và gọi API với `locale`; chữ gốc luôn là tiếng Việt.
+- [ ] Bổ sung đường lấy chữ của nội dung mới vào bộ gom bản dịch phía API: nếu bỏ sót, chữ đó không được dịch sẵn và có thể bị dọn nhầm.
 - [ ] Thông tin người dùng nhập (tên công ty, mô tả) không dịch.
 
 **Báo cáo PDF và Word**
@@ -111,7 +105,7 @@ Mọi chữ người dùng nhìn thấy ở trang công khai phải đi qua mộ
 - [ ] Chữ mới đã đi qua `t` thì bản `zh` mới đúng; xuất thử đủ vi, en, fr, zh.
 
 **Máy chủ và hệ thống**
-- [ ] Email nội bộ và dữ liệu gửi vào Sheet giữ tiếng Việt; không dịch.
+- [ ] Email nội bộ và dữ liệu lưu trong API giữ tiếng Việt; không dịch.
 - [ ] File được `tools/esg-agents` import từ `apps/web` không dùng alias `@/`.
 - [ ] Biến môi trường mới ghi vào README và `.env.example`.
 

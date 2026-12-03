@@ -1,13 +1,14 @@
 import { buildReportSnapshot } from "@esg/shared";
 import { useRef, useState } from "react";
 
-import { getReportCode, saveCompany, saveReportCode } from "@/features/company";
+import { getClaimToken, getReportCode, saveClaimToken, saveCompany } from "@/features/company";
 import type { CompanyFormValues } from "@/features/company";
 import { useLocale, useT } from "@/features/locale";
 import { downloadBlob } from "@/lib/download-blob";
 
 import { buildArchiveKey } from "../lib/archive-key";
 import { loadBrandTheme } from "../lib/brand-theme-storage";
+import { clearExportSession, loadExportSession, saveExportSession } from "../lib/export-session-storage";
 import { toDraftAnswers } from "../lib/draft-state";
 import { loadPlan } from "../lib/plan-storage";
 import { linkReportOwner } from "../lib/link-owner";
@@ -17,8 +18,8 @@ import { buildReportFileName } from "../lib/report-file-name";
 import type { ReportFormat } from "../lib/report-file-name";
 import { validateReport } from "../lib/report-validation";
 import type { ReportValidation } from "../lib/report-validation";
-import { postReportAttach } from "../services/report-archive.service";
-import type { ReportFinishResult } from "../services/report-archive.service";
+import { postReportAttach, postReportClaim } from "../services/report-archive.service";
+import type { ReportExportResult } from "../services/report-archive.service";
 import { createReportBlob, createReportDocxBlob } from "../report/create-report";
 import type { AnswerMap, GroupEntry } from "../types";
 
@@ -57,7 +58,7 @@ export function useReportExport({
   const [validation, setValidation] = useState<ReportValidation | null>(null);
   const blobs = useRef<Partial<Record<ReportFormat, Promise<Blob>>>>({});
   const blobsKey = useRef<string | null>(null);
-  const archived = useRef<{ key: string; result: ReportFinishResult } | null>(null);
+  const archived = useRef<{ key: string; result: ReportExportResult } | null>(null);
 
   function currentKey(): string {
     return buildArchiveKey({
@@ -92,7 +93,7 @@ export function useReportExport({
     return created;
   }
 
-  async function archive(force: boolean): Promise<ReportFinishResult | null> {
+  async function archive(force: boolean): Promise<ReportExportResult | null> {
     const key = currentKey();
     if (!force && archived.current !== null && archived.current.key === key) {
       return archived.current.result;
@@ -108,14 +109,12 @@ export function useReportExport({
       const theme = loadBrandTheme();
       const result = await archiveReport({
         reportCode,
-        files: [
-          { format: "pdf", name: buildReportFileName(company, "pdf"), blob: pdf },
-          { format: "docx", name: buildReportFileName(company, "docx"), blob: docx },
-        ],
+        claimToken: getClaimToken(),
+        pdf: { name: buildReportFileName(company, "pdf"), blob: pdf },
+        docx: { name: buildReportFileName(company, "docx"), blob: docx },
         locale,
         isDraft: draftState.isDraft,
         isBrandTheme: !theme.isDefault,
-        companyName: company.name,
         snapshot: buildReportSnapshot({
           company,
           answers: toDraftAnswers(answers),
@@ -125,6 +124,8 @@ export function useReportExport({
           savedAt: new Date().toISOString(),
         }),
       });
+      saveClaimToken(result.claimToken);
+      saveExportSession(result.exportId, result.attachToken);
       archived.current = { key, result };
       return result;
     } catch {
@@ -133,19 +134,24 @@ export function useReportExport({
   }
 
   async function linkEmail() {
-    const current = archived.current;
-    const token = current?.result.attachToken ?? null;
+    const current = archived.current?.result ?? null;
+    const stored = loadExportSession();
+    const exportId = current?.exportId ?? stored?.exportId ?? null;
+    const attachToken = current?.attachToken ?? stored?.attachToken ?? null;
+    const reportCode = getReportCode();
+    const claimToken = getClaimToken();
     await linkReportOwner({
       attach:
-        current !== null && token !== null
-          ? () =>
-              postReportAttach({
-                exportId: current.result.exportId,
-                attachToken: token,
-              })
+        exportId !== null && attachToken !== null
+          ? () => postReportAttach({ exportId, attachToken })
+          : null,
+      claim:
+        reportCode !== null && claimToken !== null
+          ? () => postReportClaim({ reportCode, claimToken })
           : null,
       rearchive: () => archive(true),
     });
+    clearExportSession();
   }
 
   async function exportReport() {
@@ -160,12 +166,7 @@ export function useReportExport({
       let saveFailed = false;
       if (result.companyIssues.length === 0) {
         try {
-          const saved = await saveCompany({
-            values: company,
-            logo,
-            reportCode: getReportCode(),
-          });
-          saveReportCode(saved.reportCode);
+          await saveCompany({ values: company, logo });
         } catch {
           saveFailed = true;
         }

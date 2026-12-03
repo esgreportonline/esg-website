@@ -1,45 +1,63 @@
 import "server-only";
 
-import { postInputSchema, statItemSchema } from "@esg/shared";
+import {
+  EMPTY_RICH_DOC,
+  POST_SECTIONS,
+  POST_STATUSES,
+  sanitizeRichDoc,
+  statItemSchema,
+} from "@esg/shared";
 import { z } from "zod";
 
 import type { Locale } from "@/features/locale";
-import { callAbout, isAboutBridgeConfigured } from "@/server/about/bridge";
-import {
-  translateLabels,
-  translatePostFull,
-  translatePostsLite,
-} from "@/server/translation/translate-posts";
+import { ServerApiError, serverApiJson } from "@/server/api-server";
 
-import { SAMPLE_STATS } from "../data/sample-stats";
-import { SAMPLE_ACHIEVEMENTS, SAMPLE_NEWS } from "../data/sample-posts";
 import type { AchievementStats, Post, PostSection } from "../types";
 
-const CACHE_TTL_MS = 60_000;
+const REVALIDATE_SECONDS = 60;
 
-const storedPostSchema = postInputSchema.extend({
+const summarySchema = z.object({
   id: z.string().min(1),
+  section: z.enum(POST_SECTIONS),
+  slug: z.string().min(1),
+  category: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  coverUrl: z.string(),
+  author: z.string(),
+  readMinutes: z.number(),
+  publishedAt: z.string(),
+  featured: z.boolean(),
+  popular: z.boolean(),
+  spotlight: z.boolean(),
+  status: z.enum(POST_STATUSES),
   likes: z.number().int().min(0),
 });
 
-interface ContentCache {
-  published: { at: number; posts: Post[] } | null;
-  stats: { at: number; stats: AchievementStats | null } | null;
+const staleCache = new Map<string, unknown>();
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
-const shared = globalThis as typeof globalThis & {
-  __esgAboutCache?: ContentCache;
-};
-const cache: ContentCache = (shared.__esgAboutCache ??= {
-  published: null,
-  stats: null,
-});
-
-function byNewest(a: Post, b: Post): number {
-  return b.publishedAt.localeCompare(a.publishedAt);
+async function fetchWithStale(path: string): Promise<unknown> {
+  try {
+    const payload = await serverApiJson(path, REVALIDATE_SECONDS);
+    staleCache.set(path, payload);
+    return payload;
+  } catch (error) {
+    if (error instanceof ServerApiError && error.status === 404) {
+      throw error;
+    }
+    if (staleCache.has(path)) {
+      console.error(error);
+      return staleCache.get(path);
+    }
+    throw error;
+  }
 }
 
-function toPost(value: z.infer<typeof storedPostSchema>): Post {
+function toPost(value: z.infer<typeof summarySchema>, body: Post["body"]): Post {
   return {
     id: value.id,
     slug: value.slug,
@@ -57,60 +75,26 @@ function toPost(value: z.infer<typeof storedPostSchema>): Post {
     spotlight: value.spotlight,
     status: value.status,
     isSample: false,
-    body: value.body,
+    body,
   };
-}
-
-function parsePosts(raw: unknown): Post[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  const posts: Post[] = [];
-  for (const item of raw) {
-    const result = storedPostSchema.safeParse(item);
-    if (result.success) {
-      posts.push(toPost(result.data));
-    } else {
-      console.error("Bỏ qua bài viết lỗi dữ liệu:", result.error.issues[0]?.message);
-    }
-  }
-  return posts.sort(byNewest);
-}
-
-export function clearContentCache(): void {
-  cache.published = null;
-  cache.stats = null;
-}
-
-async function loadPublished(): Promise<Post[]> {
-  if (cache.published && Date.now() - cache.published.at < CACHE_TTL_MS) {
-    return cache.published.posts;
-  }
-  try {
-    const response = await callAbout("listPosts", { includeDrafts: false });
-    const posts = parsePosts(response["posts"]);
-    cache.published = { at: Date.now(), posts };
-    return posts;
-  } catch (error) {
-    console.error(error);
-    return cache.published?.posts ?? [];
-  }
-}
-
-async function getRawPosts(section: PostSection): Promise<Post[]> {
-  if (!isAboutBridgeConfigured()) {
-    const source = section === "tin-tuc" ? SAMPLE_NEWS : SAMPLE_ACHIEVEMENTS;
-    return [...source].sort(byNewest);
-  }
-  const posts = await loadPublished();
-  return posts.filter((post) => post.section === section);
 }
 
 export async function getPosts(
   section: PostSection,
   locale: Locale = "vi",
 ): Promise<Post[]> {
-  return translatePostsLite(await getRawPosts(section), locale);
+  const payload = await fetchWithStale(`/posts?section=${section}&locale=${locale}&limit=200`);
+  const raw = isRecord(payload) && Array.isArray(payload["posts"]) ? payload["posts"] : [];
+  const posts: Post[] = [];
+  for (const item of raw) {
+    const parsed = summarySchema.safeParse(item);
+    if (parsed.success) {
+      posts.push(toPost(parsed.data, EMPTY_RICH_DOC));
+    } else {
+      console.error("Bỏ qua bài viết lỗi dữ liệu:", parsed.error.issues[0]?.message);
+    }
+  }
+  return posts;
 }
 
 export async function getPost(
@@ -118,54 +102,40 @@ export async function getPost(
   slug: string,
   locale: Locale = "vi",
 ): Promise<Post | null> {
-  const posts = await getRawPosts(section);
-  const post = posts.find((item) => item.slug === slug) ?? null;
-  return post ? translatePostFull(post, locale) : null;
+  let payload: unknown;
+  try {
+    payload = await fetchWithStale(
+      `/posts/${section}/${encodeURIComponent(slug)}?locale=${locale}`,
+    );
+  } catch (error) {
+    if (error instanceof ServerApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+  const parsed = summarySchema.safeParse(payload);
+  if (!parsed.success || !isRecord(payload)) {
+    return null;
+  }
+  return toPost(parsed.data, sanitizeRichDoc(payload["body"]));
 }
 
 export async function getAchievementStats(
   locale: Locale = "vi",
 ): Promise<AchievementStats | null> {
-  const stats = await getRawAchievementStats();
-  if (!stats) {
+  const payload = await fetchWithStale(`/stats?locale=${locale}`);
+  const items = z
+    .array(statItemSchema)
+    .safeParse(isRecord(payload) ? payload["items"] : null);
+  if (!items.success || items.data.length === 0) {
     return null;
   }
-  return { ...stats, items: await translateLabels(stats.items, locale) };
-}
-
-export async function getRawAchievementStats(): Promise<AchievementStats | null> {
-  if (!isAboutBridgeConfigured()) {
-    return SAMPLE_STATS;
-  }
-  if (cache.stats && Date.now() - cache.stats.at < CACHE_TTL_MS) {
-    return cache.stats.stats;
-  }
-  try {
-    const response = await callAbout("listStats");
-    const items = z.array(statItemSchema).safeParse(response["items"]);
-    const stats: AchievementStats | null =
-      items.success && items.data.length > 0
-        ? {
-            isSample: false,
-            items: items.data.map((item, index) => ({
-              id: `stat-${index}`,
-              value: item.value,
-              label: item.label,
-            })),
-          }
-        : null;
-    cache.stats = { at: Date.now(), stats };
-    return stats;
-  } catch (error) {
-    console.error(error);
-    return cache.stats?.stats ?? null;
-  }
-}
-
-export async function getAdminPosts(): Promise<Post[]> {
-  if (!isAboutBridgeConfigured()) {
-    return [];
-  }
-  const response = await callAbout("listPosts", { includeDrafts: true });
-  return parsePosts(response["posts"]);
+  return {
+    isSample: false,
+    items: items.data.map((item, index) => ({
+      id: `stat-${index}`,
+      value: item.value,
+      label: item.label,
+    })),
+  };
 }

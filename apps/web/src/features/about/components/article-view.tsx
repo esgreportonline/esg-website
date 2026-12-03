@@ -37,7 +37,7 @@ export function ArticleView({ post, related }: ArticleViewProps) {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3">
           <ShareBar title={post.title} />
           <LikeButton
-            section={post.section}
+            postId={post.id}
             slug={post.slug}
             likes={post.likes}
           />
@@ -51,7 +51,7 @@ export function ArticleView({ post, related }: ArticleViewProps) {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3">
           <LikeButton
-            section={post.section}
+            postId={post.id}
             slug={post.slug}
             likes={post.likes}
           />

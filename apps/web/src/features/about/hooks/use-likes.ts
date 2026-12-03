@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-import type { PostSection } from "../types";
+import { apiSend } from "@/lib/api-client";
 
 const listeners = new Set<() => void>();
 const counts = new Map<string, number>();
@@ -53,11 +53,10 @@ function readLikesFromResponse(payload: unknown): number | null {
 }
 
 export function useLikes(
-  section: PostSection,
+  postId: string,
   slug: string,
   serverLikes: number,
 ): { liked: boolean; count: number; toggle: () => void } {
-  const key = `${section}:${slug}`;
   const liked = useSyncExternalStore(
     subscribe,
     () => readLiked(slug),
@@ -65,7 +64,7 @@ export function useLikes(
   );
   const count = useSyncExternalStore(
     subscribe,
-    () => counts.get(key) ?? serverLikes,
+    () => counts.get(postId) ?? serverLikes,
     () => serverLikes,
   );
 
@@ -73,26 +72,19 @@ export function useLikes(
     const nextLiked = !readLiked(slug);
     const delta = nextLiked ? 1 : -1;
     writeLiked(slug, nextLiked);
-    counts.set(key, Math.max(0, (counts.get(key) ?? serverLikes) + delta));
+    counts.set(postId, Math.max(0, (counts.get(postId) ?? serverLikes) + delta));
     notify();
 
-    void fetch("/api/likes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section, slug, delta }),
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          return;
-        }
-        const likes = readLikesFromResponse(await response.json());
+    void apiSend(`/posts/${encodeURIComponent(postId)}/like`, nextLiked ? "POST" : "DELETE")
+      .then((payload) => {
+        const likes = readLikesFromResponse(payload);
         if (likes !== null) {
-          counts.set(key, likes);
+          counts.set(postId, likes);
           notify();
         }
       })
       .catch(() => undefined);
-  }, [key, section, serverLikes, slug]);
+  }, [postId, serverLikes, slug]);
 
   return { liked, count: liked ? Math.max(count, 1) : count, toggle };
 }

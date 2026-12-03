@@ -128,6 +128,13 @@ export function EmailOtpForm({
               "Nhập email để nhận mã xác nhận. Lần sau bạn chỉ cần email này để xem lại các báo cáo đã tạo.",
             )}
       </p>
+      {!required ? (
+        <p className="mt-1 text-xs text-muted">
+          {t(
+            "Nếu chưa xác nhận email, báo cáo chỉ được giữ trong 7 ngày rồi tự động xóa.",
+          )}
+        </p>
+      ) : null}
 
       {otp.phase === "idle" ? (
         <form onSubmit={submitEmail} className="mt-3 flex gap-2" noValidate>

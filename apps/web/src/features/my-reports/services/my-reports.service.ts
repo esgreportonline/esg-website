@@ -1,6 +1,7 @@
 import { myReportListSchema, myReportSnapshotResponseSchema } from "@esg/shared";
 import type { MyReport, ReportArchiveFormat, ReportSnapshot } from "@esg/shared";
 
+import { ApiError, apiFetch, apiJson, apiSend, networkError } from "@/lib/api-client";
 import { downloadBlob } from "@/lib/download-blob";
 
 export class MyReportsError extends Error {
@@ -13,28 +14,22 @@ export class MyReportsError extends Error {
   }
 }
 
-const GENERIC_ERROR = "Không kết nối được. Vui lòng thử lại.";
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-async function failure(response: Response): Promise<MyReportsError> {
-  const payload: unknown = await response.json().catch(() => null);
-  const error = isRecord(payload) ? payload["error"] : null;
-  return new MyReportsError(
-    isRecord(error) && typeof error["message"] === "string"
-      ? error["message"]
-      : GENERIC_ERROR,
-    response.status,
-  );
+function wrap(error: unknown): MyReportsError {
+  if (error instanceof ApiError) {
+    return new MyReportsError(error.message, error.status);
+  }
+  return new MyReportsError(networkError().message, 0);
 }
 
-async function request(url: string, init: RequestInit = {}): Promise<Response> {
+async function guarded<T>(task: () => Promise<T>): Promise<T> {
   try {
-    return await fetch(url, { cache: "no-store", ...init });
-  } catch {
-    throw new MyReportsError(GENERIC_ERROR, 0);
+    return await task();
+  } catch (error) {
+    throw wrap(error);
   }
 }
 
@@ -42,44 +37,54 @@ export type MyReportsResult =
   | { readonly signedIn: false }
   | { readonly signedIn: true; readonly email: string; readonly reports: MyReport[] };
 
-export async function fetchMyReports(): Promise<MyReportsResult> {
-  const response = await request("/api/my-reports");
-  if (response.status === 401) {
-    return { signedIn: false };
-  }
-  if (!response.ok) {
-    throw await failure(response);
-  }
-  const payload: unknown = await response.json().catch(() => null);
-  const parsed = myReportListSchema.safeParse(payload);
+async function readEmail(): Promise<string | null> {
+  const payload = await apiJson("/auth/me", { cache: "no-store" });
   const email = isRecord(payload) ? payload["email"] : null;
-  if (!parsed.success || typeof email !== "string") {
-    throw new MyReportsError(GENERIC_ERROR, 0);
-  }
-  return { signedIn: true, email, reports: parsed.data.reports };
+  return typeof email === "string" ? email : null;
 }
 
-export async function fetchMyReportSnapshot(
+export function fetchMyReports(): Promise<MyReportsResult> {
+  return guarded(async () => {
+    const email = await readEmail();
+    if (email === null) {
+      return { signedIn: false } as const;
+    }
+    let payload: unknown;
+    try {
+      payload = await apiJson("/my-reports", { cache: "no-store" });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return { signedIn: false } as const;
+      }
+      throw error;
+    }
+    const parsed = myReportListSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw networkError();
+    }
+    return { signedIn: true, email, reports: parsed.data.reports } as const;
+  });
+}
+
+export function fetchMyReportSnapshot(
   exportId: string,
 ): Promise<{ snapshot: ReportSnapshot; reportCode: string }> {
-  const response = await request(`/api/my-reports/${exportId}/snapshot`);
-  if (!response.ok) {
-    throw await failure(response);
-  }
-  const parsed = myReportSnapshotResponseSchema.safeParse(
-    await response.json().catch(() => null),
-  );
-  if (!parsed.success) {
-    throw new MyReportsError(GENERIC_ERROR, 0);
-  }
-  return parsed.data;
+  return guarded(async () => {
+    const payload = await apiJson(`/my-reports/${encodeURIComponent(exportId)}/snapshot`, {
+      cache: "no-store",
+    });
+    const parsed = myReportSnapshotResponseSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw networkError();
+    }
+    return parsed.data;
+  });
 }
 
-export async function deleteMyReport(exportId: string): Promise<void> {
-  const response = await request(`/api/my-reports/${exportId}`, { method: "DELETE" });
-  if (!response.ok) {
-    throw await failure(response);
-  }
+export function deleteMyReport(exportId: string): Promise<void> {
+  return guarded(async () => {
+    await apiSend(`/my-reports/${encodeURIComponent(exportId)}`, "DELETE");
+  });
 }
 
 function fileNameFrom(response: Response, fallback: string): string {
@@ -95,21 +100,22 @@ function fileNameFrom(response: Response, fallback: string): string {
   return /filename="([^"]+)"/i.exec(header)?.[1] ?? fallback;
 }
 
-export async function downloadMyReportFile(
+export function downloadMyReportFile(
   exportId: string,
   format: ReportArchiveFormat,
 ): Promise<void> {
-  const response = await request(`/api/my-reports/${exportId}/file?format=${format}`);
-  if (!response.ok) {
-    throw await failure(response);
-  }
-  const blob = await response.blob();
-  downloadBlob(blob, fileNameFrom(response, `${exportId}.${format}`));
+  return guarded(async () => {
+    const response = await apiFetch(
+      `/my-reports/${encodeURIComponent(exportId)}/files/${format}`,
+      { cache: "no-store" },
+    );
+    const blob = await response.blob();
+    downloadBlob(blob, fileNameFrom(response, `${exportId}.${format}`));
+  });
 }
 
-export async function signOutMyReports(): Promise<void> {
-  const response = await request("/api/auth/logout", { method: "POST" });
-  if (!response.ok) {
-    throw await failure(response);
-  }
+export function signOutMyReports(): Promise<void> {
+  return guarded(async () => {
+    await apiSend("/auth/logout", "POST");
+  });
 }

@@ -60,7 +60,7 @@ export class CompaniesService {
   ) {}
 
   async save(input: SaveCompanyInput): Promise<SaveCompanyResult> {
-    const columns = toCompanyColumns(input.form.profile);
+    const columns = toCompanyColumns(input.form.profile, input.form.extras);
     const logoId =
       input.logo === null
         ? null

@@ -52,7 +52,8 @@ describe("parseCompanyForm", () => {
 
 describe("toCompanyColumns", () => {
   it("ánh xạ ngành sang mã nguồn câu hỏi, chuỗi rỗng sang null và gom phần còn lại vào profile", () => {
-    const columns = toCompanyColumns(parseCompanyForm(valid).profile);
+    const form = parseCompanyForm(valid);
+    const columns = toCompanyColumns(form.profile, form.extras);
     expect(columns).toMatchObject({
       legalName: "Công ty ABC",
       taxCode: "0100000000",
@@ -63,5 +64,15 @@ describe("toCompanyColumns", () => {
       contactPhone: null,
     });
     expect(columns.profile).toMatchObject({ reportYear: 2025, reportPeriod: "full_year", industry: "manufacturing" });
+  });
+
+  it("lưu thêm các trường mở rộng của hồ sơ", () => {
+    const form = parseCompanyForm({ ...valid, secondarySectors: "retail", capabilities: "machinery,unknown" });
+    const columns = toCompanyColumns(form.profile, form.extras);
+    expect(columns.profile).toMatchObject({ secondarySectors: "retail", capabilities: "machinery,unknown" });
+  });
+
+  it("từ chối trường mở rộng không hợp lệ", () => {
+    expect(() => parseCompanyForm({ ...valid, capabilities: "khong-ton-tai" })).toThrow(AppError);
   });
 });

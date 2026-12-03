@@ -1,8 +1,8 @@
 # Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
 
-Áp dụng từ giai đoạn 7.6 (01/12/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+Áp dụng từ giai đoạn 8 (03/12/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
 
-> **Quan trọng, cho tới khi xong giai đoạn 8:** website công khai (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ) vẫn đọc và ghi Google Sheet/Apps Script. Những gì sửa ở trang quản trị v2 **chưa hiện** trên website công khai. Nội dung thật vẫn sửa theo cách cũ (xem `huong-dan-quan-tri-bo-cau-hoi.md`).
+> **Từ giai đoạn 8:** website công khai đọc và ghi qua API v2 (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ, góp ý, lượt thích). Những gì lưu hoặc xuất bản ở trang quản trị này hiện ra trên website, tối đa chậm khoảng 1 phút do bộ nhớ đệm. Website không còn đọc Google Sheet; bài viết mẫu cũng đã bỏ, nên trang Về ESG Report Online trống tới khi có bài đã đăng.
 
 > **Thấy thiếu dữ liệu?** Xem mục 7 (Dữ liệu tự xóa) trước: hệ thống có tự dọn một số dữ liệu quá hạn.
 
@@ -52,7 +52,7 @@ Dùng cho **Quản trị viên** và **Vận hành**.
 - Dung lượng lưu trữ tăng theo số lần xuất. Xem ở **Trạng thái và cài đặt** (mục 5.2), phần dung lượng theo loại.
 - Mỗi lượt tải được ghi nhật ký. Báo cáo chứa thông tin của doanh nghiệp: chỉ tải khi cần và không chuyển cho người không liên quan.
 - Quản trị không sửa, tải lên hay xóa riêng từng báo cáo.
-- Cho tới khi xong giai đoạn 8, báo cáo tạo trên website công khai vẫn nằm ở Google Drive và chưa hiện ở đây.
+- Từ giai đoạn 8, báo cáo tạo trên website công khai lưu ở hệ thống này và hiện ở đây. Báo cáo cũ trên Google Drive chỉ vào đây sau khi chuyển dữ liệu (GĐ 9).
 
 ### 2.2 Xóa hồ sơ doanh nghiệp
 
@@ -107,7 +107,7 @@ Tối đa 8 số liệu, đổi thứ tự bằng nút lên, xuống. Xóa hết
 
 Nếu danh sách phiên bản còn trống, bấm **Nhập từ Excel** rồi chọn một trong hai cách:
 
-- **Đã có bộ câu hỏi trên Google Sheet:** trong Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**, chọn file đó, bấm **Kiểm tra file** → **Nhập thành bản nháp**.
+- **Đã có bộ câu hỏi trên Google Sheet cũ:** trong Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**, chọn file đó, bấm **Kiểm tra file** → **Nhập thành bản nháp**.
 - **Soạn từ đầu:** bấm **Tải file mẫu trống**, điền theo tab **Hướng dẫn** trong file, rồi nhập lại.
 
 Sau đó mở bản nháp → **Kiểm tra & xuất bản**.
@@ -213,7 +213,7 @@ Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải f
 | --- | --- |
 | Tab 18, 19 | Dữ liệu được giữ nhưng không sửa trên trang; chỉ sửa qua file kỹ thuật |
 | Các tab 00, 11, 13, 14, 15, 16, 17 | Không lưu và không sửa được ở đây (website không đọc các tab này). Giữ file Sheet gốc để tra cứu; các file tải về không có các tab này |
-| Câu hỏi thêm theo lĩnh vực phụ, hoạt động đặc thù | Chưa áp dụng, làm ở giai đoạn 8. Cấu hình theo mã câu được giữ nguyên |
+| Câu hỏi thêm theo lĩnh vực phụ, hoạt động đặc thù | Đã áp dụng từ giai đoạn 8: doanh nghiệp chọn lĩnh vực phụ hoặc hoạt động đặc thù sẽ thấy thêm câu của nhóm đó, nên có thể thấy nhiều câu hơn trước |
 | Lịch sử sửa từng ô, hoàn tác như Sheet | Không có. Có phiên bản: xóa bản nháp để bỏ mọi sửa đổi, hoặc xuất bản lại bản cũ |
 | Nhiều người sửa cùng lúc | Được, nhưng hai người cùng sửa một ô thì người lưu sau thắng |
 | Thêm lĩnh vực (ngành) mới | Cần lập trình viên, như trước |
@@ -298,5 +298,5 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 
 - Việc dọn chạy theo lịch nên dữ liệu có thể còn thêm một thời gian ngắn sau hạn.
 - Tệp của dữ liệu đã dọn còn trên máy chủ thêm 7 ngày. Cần lấy lại một tệp thì báo bộ phận kỹ thuật ngay trong thời gian này; cách này không đưa hồ sơ đã xóa trở lại danh sách.
-- Các quy tắc trên áp dụng cho hệ thống mới. Báo cáo tạo trên website công khai vẫn lưu ở Google Drive theo quy định cũ cho tới khi xong giai đoạn 8.
+- Các quy tắc trên áp dụng cho mọi báo cáo tạo trên website từ giai đoạn 8. Báo cáo cũ còn trên Google Drive chưa nằm trong hệ thống này.
 

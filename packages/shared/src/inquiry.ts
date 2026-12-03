@@ -34,18 +34,22 @@ export type Inquiry = z.infer<typeof inquirySchema>;
 
 export const FEEDBACK_INVITE_DELAY_DAYS = 5;
 
-export const feedbackSchema = z
-  .object({
-    comment: z.string().trim().max(2000, msg("Ý kiến tối đa 2000 ký tự")),
-    email: z
-      .string()
-      .trim()
-      .max(120, msg("Email tối đa 120 ký tự"))
-      .refine((value) => value === "" || emailRule(value), msg("Email không hợp lệ")),
-  })
-  .refine((value) => value.comment !== "" || value.email !== "", {
-    message: msg("Vui lòng nhập ý kiến hoặc để lại email"),
-    path: ["comment"],
-  });
+export const FEEDBACK_RATINGS = [1, 2, 3, 4, 5] as const;
+
+export const feedbackSchema = z.object({
+  rating: z
+    .number(msg("Vui lòng chọn mức đánh giá"))
+    .int(msg("Vui lòng chọn mức đánh giá"))
+    .min(1, msg("Vui lòng chọn mức đánh giá"))
+    .max(5, msg("Vui lòng chọn mức đánh giá")),
+  comment: z.string().trim().max(2000, msg("Ý kiến tối đa 2000 ký tự")),
+  email: z
+    .string()
+    .trim()
+    .max(120, msg("Email tối đa 120 ký tự"))
+    .refine((value) => value === "" || emailRule(value), msg("Email không hợp lệ")),
+});
+
+export const inviteFeedbackFormSchema = feedbackSchema.pick({ rating: true, comment: true });
 
 export type Feedback = z.infer<typeof feedbackSchema>;

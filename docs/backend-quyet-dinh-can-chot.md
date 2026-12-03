@@ -82,3 +82,15 @@ Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 
 | Nơi lưu sao lưu ngoài máy | GĐ 10 |
 | Dùng Cloudflare hay DNS ở PA Việt Nam | GĐ 10 |
 | Nhà cung cấp email chính thức | Đã chốt Brevo (gói miễn phí 300 thư/ngày) ở GĐ 2; Resend là dự phòng. Tên miền gửi thư để cuối, gộp với giai đoạn hạ tầng |
+
+## Cần xác nhận khi làm GĐ 8 (03/12/2026)
+
+Các thay đổi hành vi dưới đây đã nằm trong code nhưng chưa được bạn duyệt. Cột cuối là cách hoàn lại dễ nhất.
+
+| Mã | Việc | Bản demo | Hiện trong code | Cách hoàn lại |
+| --- | --- | --- | --- | --- |
+| QĐ-21 | Đồng ý liên hệ ở form liên hệ | Người dùng tự chọn | Web luôn gửi `contactConsent: true` | Dễ nhất: thêm ô tích vào form và gửi giá trị người dùng chọn; chỉ sửa `features/contact` |
+| QĐ-22 | Góp ý | Ý kiến hoặc sao tùy chọn | API bắt buộc chọn 1-5 sao; ý kiến và email tùy chọn | Cho `rating` tùy chọn trong `feedbackSchema` (`packages/shared`) và API; ảnh hưởng cả hai phía |
+| QĐ-23 | Bài viết mẫu khi API trống | Có bài mẫu | Không còn; trang trống nếu chưa đăng bài | Khôi phục `features/about/data/sample-*.ts` từ git và nối lại ở `lib/content.ts` |
+| QĐ-24 | Gộp nháp trình duyệt và nháp máy chủ | Chưa chốt (QĐ-03) | Hộp chọn khi hai bản khác nhau; mặc định ưu tiên bản mới hơn theo `savedAt` | Đổi mặc định ở `use-server-draft.ts` |
+

@@ -32,6 +32,7 @@ function toRecord(question: ParsedQuestion): BankQuestionRecord {
     improvementHint: question.improvementHint,
     declarationLevel: question.declarationLevel,
     position: question.position,
+    route: question.route,
   };
 }
 
@@ -77,6 +78,46 @@ describe("dựng khảo sát từ ngân hàng câu hỏi", () => {
         expect(ids(selectSurvey(survey, { industry, headcount }))).toEqual(expected);
       }
     }
+  });
+
+  it("trả route theo ngành và hoạt động cho câu ngành, không có route cho câu chung", () => {
+    const { survey } = buildSurveyContent(records);
+    const all = survey.flatMap((pillar) => pillar.groups.flatMap((group) => group.questions));
+
+    expect(all.filter((q) => q.source === "COMMON").every((q) => q.route === undefined)).toBe(true);
+    const sector = all.filter((q) => q.source !== "COMMON");
+    expect(sector.length).toBeGreaterThan(0);
+    for (const question of sector) {
+      expect(question.route?.sectorAny).toEqual([question.source]);
+    }
+  });
+
+  it("QA02–QA04: ngành phụ và hoạt động đặc thù thêm đúng module, mỗi câu một lần", () => {
+    const { survey } = buildSurveyContent(records);
+    const bySource = (source: string): string[] =>
+      records
+        .filter((q) => q.track !== "profile" && q.source === source && q.declarationLevel === "basic")
+        .map((q) => q.code);
+    const common = bySource("COMMON");
+
+    const merged = ids(
+      selectSurvey(survey, {
+        industry: "manufacturing",
+        headcount: "lt-10",
+        secondarySectors: "retail",
+        capabilities: "machinery,warehouse",
+      }),
+    );
+    expect(merged).toEqual([...common, ...bySource("MAN"), ...bySource("RET")].sort());
+    expect(new Set(merged).size).toBe(merged.length);
+
+    expect(
+      ids(selectSurvey(survey, { industry: "services", headcount: "lt-10", capabilities: "unknown" })),
+    ).toEqual([...common, ...bySource("SER"), ...bySource("OTH")].sort());
+
+    expect(
+      ids(selectSurvey(survey, { industry: "services", headcount: "lt-10", capabilities: "minors" })),
+    ).toEqual([...common, ...bySource("SER"), ...bySource("EDU")].sort());
   });
 
   it("ngành hoặc quy mô lạ chỉ còn câu chung mức cơ bản", () => {

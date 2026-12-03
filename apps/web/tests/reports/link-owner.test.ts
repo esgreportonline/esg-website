@@ -11,6 +11,7 @@ describe("linkReportOwner", () => {
       attach: async () => {
         attached += 1;
       },
+      claim: null,
       rearchive: async () => {
         rearchived += 1;
         return {};
@@ -25,6 +26,7 @@ describe("linkReportOwner", () => {
       attach: async () => {
         throw new Error("conflict");
       },
+      claim: null,
       rearchive: async () => {
         rearchived += 1;
         return {};
@@ -37,6 +39,7 @@ describe("linkReportOwner", () => {
     let rearchived = 0;
     await linkReportOwner({
       attach: null,
+      claim: null,
       rearchive: async () => {
         rearchived += 1;
         return {};
@@ -51,8 +54,42 @@ describe("linkReportOwner", () => {
         attach: async () => {
           throw new Error("conflict");
         },
+        claim: null,
         rearchive: async () => null,
       }),
     );
+  });
+
+  it("claims the report when attach is not possible and skips re-export", async () => {
+    let claimed = 0;
+    let rearchived = 0;
+    await linkReportOwner({
+      attach: null,
+      claim: async () => {
+        claimed += 1;
+      },
+      rearchive: async () => {
+        rearchived += 1;
+        return {};
+      },
+    });
+    assert.deepEqual([claimed, rearchived], [1, 0]);
+  });
+
+  it("falls through attach and claim failures to a new export", async () => {
+    let rearchived = 0;
+    await linkReportOwner({
+      attach: async () => {
+        throw new Error("expired");
+      },
+      claim: async () => {
+        throw new Error("expired");
+      },
+      rearchive: async () => {
+        rearchived += 1;
+        return {};
+      },
+    });
+    assert.equal(rearchived, 1);
   });
 });

@@ -25,7 +25,15 @@ import { useT } from "@/features/locale";
 import { GuidancePanel } from "@/features/guidance";
 import { LeaveDialog, useLeaveGuard } from "@/features/leave-guard";
 
+import { useSessionEmail } from "@/features/account";
+import { getClaimToken, getReportCode } from "@/features/company";
 import { useReportExport } from "../hooks/use-report-export";
+import { useServerDraft } from "../hooks/use-server-draft";
+import { deleteEvidence, uploadEvidence } from "../services/evidence.service";
+import { EmailReminderDialog } from "./email-reminder-dialog";
+import type { EmailReminderReason } from "./email-reminder-dialog";
+import { PendingReportBanner } from "./pending-report-banner";
+import { ServerDraftPanel } from "./server-draft-panel";
 import { useReportPreview } from "../hooks/use-report-preview";
 import { useSurveyAnswers } from "../hooks/use-survey-answers";
 import { useSurveyDraft } from "../hooks/use-survey-draft";
@@ -157,15 +165,69 @@ function LoadedSurveyWorkspace({
       selectSurvey(fullSurvey, {
         industry: company.industry,
         headcount: company.headcount,
+        secondarySectors: company.secondarySectors,
+        capabilities: company.capabilities,
       }),
-    [fullSurvey, company.industry, company.headcount],
+    [
+      fullSurvey,
+      company.industry,
+      company.headcount,
+      company.secondarySectors,
+      company.capabilities,
+    ],
   );
   const entries = useMemo(() => flattenGroups(survey), [survey]);
   const allQuestions = useMemo(
     () => entries.flatMap((entry) => entry.group.questions),
     [entries],
   );
-  const { answers, actions } = useSurveyAnswers(initial.answers);
+  const { answers, actions: baseActions } = useSurveyAnswers(initial.answers);
+  const session = useSessionEmail();
+  const isVerified = session.email !== null;
+  const serverDraft = useServerDraft(isVerified);
+  const [reminder, setReminder] = useState<EmailReminderReason | null>(null);
+  const evidenceIds = useRef(new Map<File, string>());
+  const answersRef = useRef(answers);
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+
+  const actions = useMemo(
+    () => ({
+      ...baseActions,
+      addEvidence: (questionId: string, file: File) => {
+        baseActions.addEvidence(questionId, file);
+        const reportCode = getClaimToken() === null ? getReportCode() : null;
+        if (!isVerified) {
+          setReminder("evidence");
+          return;
+        }
+        if (reportCode === null) {
+          return;
+        }
+        void uploadEvidence({ reportCode, questionCode: questionId, file })
+          .then((item) => {
+            evidenceIds.current.set(file, item.id);
+          })
+          .catch(() => undefined);
+      },
+      removeEvidence: (questionId: string, evidenceId: string) => {
+        const item = answersRef.current[questionId]?.evidence.find(
+          (entry) => entry.id === evidenceId,
+        );
+        baseActions.removeEvidence(questionId, evidenceId);
+        if (item === undefined) {
+          return;
+        }
+        const serverId = evidenceIds.current.get(item.file);
+        if (serverId !== undefined) {
+          evidenceIds.current.delete(item.file);
+          void deleteEvidence(serverId).catch(() => undefined);
+        }
+      },
+    }),
+    [baseActions, isVerified],
+  );
 
   const {
     index: activeIndex,
@@ -328,6 +390,12 @@ function LoadedSurveyWorkspace({
               </h2>
             </div>
 
+            <ServerDraftPanel
+              isVerified={isVerified}
+              state={serverDraft}
+              onRequestVerify={() => setReminder("draft")}
+            />
+
             {isNoticeVisible && initial.savedAt !== null ? (
               <div className="mt-4 px-5">
                 <DraftRestoredNotice
@@ -480,7 +548,20 @@ function LoadedSurveyWorkspace({
         onJump={jumpToDraftTarget}
       />
 
+      <PendingReportBanner onLinkEmail={reportExport.linkEmail} />
+
       <FeedbackCard />
+
+      {reminder !== null ? (
+        <EmailReminderDialog
+          reason={reminder}
+          onVerified={async () => {
+            await session.refresh();
+            setReminder(null);
+          }}
+          onClose={() => setReminder(null)}
+        />
+      ) : null}
     </>
   );
 }

@@ -38,7 +38,7 @@ export class CompaniesController {
       limits: {
         fileSize: FILE_RULES.logo.maxBytes + 1,
         files: 1,
-        fields: 30,
+        fields: 40,
         fieldSize: MAX_COMPANY_FIELD_BYTES,
       },
     }),

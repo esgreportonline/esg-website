@@ -6,17 +6,16 @@ import { useT } from "@/features/locale";
 import { cn } from "@/lib/cn";
 
 import { useLikes } from "../hooks/use-likes";
-import type { PostSection } from "../types";
 
 interface LikeButtonProps {
-  section: PostSection;
+  postId: string;
   slug: string;
   likes: number;
 }
 
-export function LikeButton({ section, slug, likes }: LikeButtonProps) {
+export function LikeButton({ postId, slug, likes }: LikeButtonProps) {
   const t = useT();
-  const { liked, count, toggle } = useLikes(section, slug, likes);
+  const { liked, count, toggle } = useLikes(postId, slug, likes);
   return (
     <button
       type="button"
