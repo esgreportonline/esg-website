@@ -27,7 +27,7 @@ Các quy tắc đã đúc kết trong `ke-hoach-luu-bao-cao-va-xac-thuc-email.md
 
 ## 2. Dữ liệu cần chuyển
 
-Ngày 30/11/2026 và lại ngày 04/12/2026 Google Sheet chưa có dữ liệu thật. Danh sách dưới đây là phạm vi thiết kế; công cụ GĐ 9 đã làm hết trừ bài viết (xem mục 6).
+Ngày 30/11/2026 và lại ngày 04/12/2026 Google Sheet chưa có dữ liệu thật. Danh sách dưới đây là phạm vi thiết kế; công cụ GĐ 9 đã làm hết, gồm cả bài viết (xem mục 6).
 
 | Nguồn | Đích | Cách chuyển |
 | --- | --- | --- |
@@ -71,7 +71,9 @@ Từ GĐ 8 website công khai đã gọi API v2 và PostgreSQL; không còn đ�
 
 ## 6. Cách chạy công cụ chuyển dữ liệu (GĐ 9)
 
-**Phạm vi đã làm:** hồ sơ doanh nghiệp (kèm đồng ý, logo, báo cáo), lần xuất báo cáo (ghép lại nội dung khảo sát, tệp PDF và Word), người sở hữu báo cáo, yêu cầu tư vấn và kiểm định, góp ý, số liệu thành tựu, bản dịch. **Chưa làm:** bài viết (tab `Bài viết`, `Nội dung bài viết`) và ảnh bài viết; công cụ chỉ cảnh báo số dòng chưa chuyển. Ngày 03/12/2026 Sheet vẫn trống nên chưa có gì để kiểm tra trên dữ liệu thật; công cụ được kiểm thử bằng file Excel dựng sẵn.
+**Phạm vi đã làm:** hồ sơ doanh nghiệp (kèm đồng ý, logo, báo cáo, email đã xác thực), lần xuất báo cáo (ghép lại nội dung khảo sát, tệp PDF và Word), người sở hữu báo cáo, yêu cầu tư vấn và kiểm định, góp ý, bài viết (kèm ảnh bìa và ảnh trong bài), số liệu thành tựu, bản dịch. Ngày 04/12/2026 đã chạy khô trên file Sheet thật (6 hồ sơ, 19 bài, 4 số liệu, 1241 bản dịch, không dòng nào bị từ chối).
+
+**Lưu ý đường dẫn:** `D:\sheet-cu.xlsx` và `D:\drive-cu` trong các lệnh dưới đây chỉ là ví dụ. Hãy thay bằng đường dẫn thật của file .xlsx đã tải và thư mục Drive đã tải về; đường dẫn sai thì công cụ báo ngay trước khi kết nối database.
 
 Chuẩn bị:
 
@@ -87,10 +89,11 @@ Quy tắc chuyển:
 | Nhãn tiếng Việt (lĩnh vực, quy mô, kỳ báo cáo, trạng thái, ưu tiên, giao diện) | Đổi sang mã; nhận cả cách viết cũ "và" lẫn "&". Nhãn không nhận ra: lĩnh vực, quy mô để trống kèm cảnh báo; trạng thái yêu cầu thành "Mới tiếp nhận"; lần xuất bị từ chối nếu ngôn ngữ, trạng thái hoặc thời gian sai |
 | Thời gian không có múi giờ | Hiểu là giờ Việt Nam (UTC+7) |
 | Đồng ý B2B, đồng ý tổng hợp dữ liệu | Chỉ ghi dòng khi đã đồng ý, `granted_at` lấy từ `Ngày tạo`, phiên bản `legacy-sheet` |
-| Email đã xác thực của lần xuất | Tạo người dùng đã xác minh, gắn `reports.owner_user_id` và `companies.user_id` (hồ sơ được coi là đã xác minh) |
+| Email đã xác thực (tab `Báo cáo đã xuất` hoặc `Data khách hàng`) | Tạo người dùng đã xác minh, gắn `reports.owner_user_id` và `companies.user_id` (hồ sơ được coi là đã xác minh) |
 | Nội dung khảo sát | Ghép các ô theo cột `Phần`, kiểm tra JSON và `reportSnapshotSchema`; hỏng thì từ chối lần xuất đó |
 | Tệp Drive thiếu | Từ chối dòng; thêm `--allow-missing-files` để vẫn nhập, bỏ qua tệp |
 | Cột không nằm trong danh sách đã biết (ví dụ cột chăm sóc khách hàng tự thêm) | Không chuyển, in cảnh báo tên cột |
+| Bài viết (tab `Bài viết`) | Khóa là `Mã bài` → `posts.legacy_code`, chạy lại thì bỏ qua bài đã có. Mục, chuyên mục, tác giả, phút đọc, ba cờ ("Có" = bật), trạng thái ("Đã đăng" → published, "Nháp" → draft; giá trị khác bị từ chối), `Lượt tim` → `like_base`, `Cập nhật lúc` → `created_at`/`updated_at`. Nội dung (JSON) qua `postInputSchema`/`sanitizeRichDoc`; ngôn ngữ luôn là `vi`. Ảnh bìa và ảnh trong bài có liên kết Google (`lh3.googleusercontent.com/d/<id>`, `drive.google.com`) được tìm theo Id trong thư mục Drive: thấy thì lưu thành `files` loại `post_image`, ghi `post_files` và đổi thành `/api/v1/files/:id`; không thấy thì giữ liên kết Google và in cảnh báo (ảnh sẽ mất khi ngừng chia sẻ Drive). Trùng slug trong cùng mục thì dòng bị từ chối |
 | Góp ý | Nhập là loại `direct`, không có điểm sao; cột "Đã gửi email mời góp ý" thành `invite_sent_at` |
 
 Lệnh (PowerShell, chạy ở thư mục gốc repo):

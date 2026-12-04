@@ -197,3 +197,18 @@ export function blankToNull(text: string): string | null {
   const value = text.trim();
   return value === "" ? null : value;
 }
+
+export function parseYes(text: string): boolean {
+  return ["có", "co", "x", "true", "yes", "1"].includes(text.trim().toLowerCase());
+}
+
+export function parsePostStatus(text: string): "published" | "draft" | null {
+  const value = text.trim().toLowerCase();
+  if (["đã đăng", "published", "công khai"].includes(value)) {
+    return "published";
+  }
+  if (["nháp", "bản nháp", "draft", ""].includes(value)) {
+    return "draft";
+  }
+  return null;
+}

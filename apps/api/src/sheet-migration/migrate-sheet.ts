@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
+import { basename } from "node:path";
 
-import { RETENTION, reportSnapshotSchema, statItemSchema } from "@esg/shared/node";
+import { RETENTION, postImagePath, postInputSchema, reportSnapshotSchema, statItemSchema } from "@esg/shared/node";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "../database/client.js";
@@ -10,6 +11,8 @@ import {
   feedbacks,
   files,
   inquiries,
+  postFiles,
+  posts,
   questionBanks,
   reportExports,
   reports,
@@ -23,7 +26,8 @@ import { FILE_RULES, type UploadKind } from "../files/file-rules.js";
 import type { StorageService } from "../files/storage.service.js";
 import { ACHIEVEMENT_STATS_KEY } from "../stats/stats.constants.js";
 import { hashText } from "../translation/hash.js";
-import { DriveIndex, readDriveFile } from "./drive-files.js";
+import { formatPublishDate, parsePublishDate } from "../posts/publish-date.js";
+import { DriveIndex, extractDriveId, readDriveFile } from "./drive-files.js";
 import { readWorkbook, type SheetRow, type SheetTable } from "./sheet-reader.js";
 import {
   blankToNull,
@@ -40,6 +44,8 @@ import {
   parseLocale,
   parseReportPeriod,
   parseSheetTime,
+  parsePostStatus,
+  parseYes,
 } from "./sheet-values.js";
 import { KNOWN_COLUMNS, TAB, TAB_REQUESTS } from "./tabs.js";
 
@@ -246,9 +252,17 @@ async function importCompanies(context: Context, table: SheetTable | undefined):
       }
     }
 
+    const ownerText = cell(row, "Email đã xác thực");
+    const ownerEmail = parseEmail(ownerText);
+    if (ownerText !== "" && ownerEmail === null) {
+      context.report.warnings.push(`${code}: email xác thực không hợp lệ, bỏ qua chủ sở hữu.`);
+    }
+    const ownerId = ownerEmail === null ? null : await resolveUser(tx, ownerEmail, created);
+
     const [company] = await tx
       .insert(companies)
       .values({
+        userId: ownerId,
         legalName: name,
         taxCode: blankToNull(cell(row, "Mã số thuế")),
         primarySector: industry?.sector ?? null,
@@ -292,6 +306,7 @@ async function importCompanies(context: Context, table: SheetTable | undefined):
     await tx.insert(reports).values({
       code,
       companyId: company.id,
+      ownerUserId: ownerId,
       bankVersionId: bankId,
       status: "draft",
       createdAt: created,
@@ -610,6 +625,152 @@ async function importTranslations(context: Context, table: SheetTable | undefine
   });
 }
 
+const GOOGLE_IMAGE_HOST = /^https:\/\/(lh\d+\.googleusercontent\.com|drive\.google\.com)\//;
+
+async function localizeImage(
+  context: Context,
+  tx: Database,
+  url: string,
+  label: string,
+  fileIds: Set<string>,
+): Promise<string> {
+  if (!GOOGLE_IMAGE_HOST.test(url)) {
+    return url;
+  }
+  const driveId = extractDriveId(url);
+  const path = driveId === null ? null : context.drive.find(driveId, "");
+  if (path === null) {
+    context.report.warnings.push(`${label}: không thấy ảnh trong thư mục Drive, giữ liên kết Google (${url}); ảnh sẽ mất khi ngừng chia sẻ Drive.`);
+    return url;
+  }
+  const stored = await storeFile(context, tx, path, "post_image", basename(path), null);
+  if (stored.id === null) {
+    return url;
+  }
+  fileIds.add(stored.id);
+  return postImagePath(stored.id);
+}
+
+async function localizeBodyImages(
+  context: Context,
+  tx: Database,
+  node: unknown,
+  label: string,
+  fileIds: Set<string>,
+): Promise<void> {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      await localizeBodyImages(context, tx, item, label, fileIds);
+    }
+    return;
+  }
+  if (typeof node !== "object" || node === null) {
+    return;
+  }
+  const record = node as Record<string, unknown>;
+  const attrs = record["attrs"];
+  if (record["type"] === "image" && typeof attrs === "object" && attrs !== null) {
+    const target = attrs as Record<string, unknown>;
+    if (typeof target["src"] === "string") {
+      target["src"] = await localizeImage(context, tx, target["src"], label, fileIds);
+    }
+  }
+  await localizeBodyImages(context, tx, record["content"], label, fileIds);
+}
+
+async function importPosts(context: Context, table: SheetTable | undefined): Promise<void> {
+  const result = startTab(context, TAB.posts, table);
+  await processRows(context, result, table, "Mã bài", async (tx, row) => {
+    const code = cell(row, "Mã bài");
+    if (code === "") {
+      reject("Thiếu mã bài.");
+    }
+    const [existing] = await tx.select({ id: posts.id }).from(posts).where(eq(posts.legacyCode, code)).limit(1);
+    if (existing !== undefined) {
+      return "skipped";
+    }
+    const status = parsePostStatus(cell(row, "Trạng thái"));
+    if (status === null) {
+      reject(`Trạng thái "${cell(row, "Trạng thái")}" không nhận ra.`);
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(cell(row, "Nội dung (JSON)"));
+    } catch {
+      reject("Nội dung bài không phải JSON hợp lệ.");
+    }
+    const publishedText = cell(row, "Ngày đăng");
+    const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(publishedText)
+      ? publishedText
+      : formatPublishDate(parseSheetTime(publishedText) ?? context.now);
+    const parsed = postInputSchema.safeParse({
+      section: cell(row, "Mục"),
+      slug: cell(row, "Slug"),
+      category: cell(row, "Chuyên mục"),
+      title: cell(row, "Tiêu đề"),
+      summary: cell(row, "Tóm tắt"),
+      coverUrl: cell(row, "Ảnh bìa"),
+      author: cell(row, "Tác giả"),
+      readMinutes: Number(cell(row, "Phút đọc")),
+      publishedAt,
+      featured: parseYes(cell(row, "Nổi bật")),
+      popular: parseYes(cell(row, "Đọc nhiều")),
+      spotlight: parseYes(cell(row, "Chuyên đề")),
+      status,
+      body,
+    });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      reject(`${issue?.path.join(".") ?? "bài viết"}: ${issue?.message ?? "không hợp lệ"}`);
+    }
+    const input = parsed.data;
+    const publishDate = parsePublishDate(input.publishedAt);
+    if (publishDate === null) {
+      reject("Ngày đăng không hợp lệ.");
+    }
+    const fileIds = new Set<string>();
+    const label = `${code}`;
+    const coverUrl = input.coverUrl === "" ? "" : await localizeImage(context, tx, input.coverUrl, label, fileIds);
+    const coverFileId = fileIds.size > 0 ? [...fileIds][0] ?? null : null;
+    const bodyDoc = structuredClone(input.body) as unknown as Record<string, unknown>;
+    await localizeBodyImages(context, tx, bodyDoc, label, fileIds);
+    const likes = Number(cell(row, "Lượt tim"));
+    const updated = parseSheetTime(cell(row, "Cập nhật lúc")) ?? publishDate;
+    const [inserted] = await tx
+      .insert(posts)
+      .values({
+        slug: input.slug,
+        locale: "vi",
+        section: input.section,
+        category: input.category,
+        authorName: input.author,
+        readMinutes: input.readMinutes,
+        featured: input.featured,
+        popular: input.popular,
+        spotlight: input.spotlight,
+        likeBase: Number.isInteger(likes) && likes > 0 ? likes : 0,
+        legacyCode: code,
+        title: input.title,
+        excerpt: input.summary,
+        body: bodyDoc,
+        coverFileId,
+        coverUrl: coverFileId !== null || coverUrl === "" ? null : coverUrl,
+        status: input.status,
+        publishedAt: publishDate,
+        createdAt: updated,
+        updatedAt: updated,
+      })
+      .returning({ id: posts.id });
+    if (inserted === undefined) {
+      throw new Error("Không tạo được bài viết");
+    }
+    if (fileIds.size > 0) {
+      await tx.insert(postFiles).values([...fileIds].map((fileId) => ({ postId: inserted.id, fileId })));
+    }
+    return "imported";
+  });
+}
+
 export async function migrateSheet(db: Database, options: MigrateOptions): Promise<MigrationReport> {
   const workbook = await readWorkbook(options.workbookPath, TAB_REQUESTS);
   const drive = await DriveIndex.build(options.driveDir);
@@ -627,10 +788,6 @@ export async function migrateSheet(db: Database, options: MigrateOptions): Promi
   for (const tab of workbook.missingKeys) {
     report.warnings.push(`Tab "${tab}" không có dòng tiêu đề đúng, bỏ qua.`);
   }
-  const posts = workbook.tables.get(TAB.posts);
-  if (posts !== undefined && posts.rows.length > 0) {
-    report.warnings.push(`Tab "${TAB.posts}" có ${posts.rows.length} dòng nhưng công cụ chưa chuyển bài viết; nhập lại bài bằng trang quản trị.`);
-  }
 
   const writtenKeys: string[] = [];
   const now = options.now ?? new Date();
@@ -642,6 +799,7 @@ export async function migrateSheet(db: Database, options: MigrateOptions): Promi
       await importExports(context, workbook.tables.get(TAB.exports), workbook.tables.get(TAB.snapshots));
       await importInquiries(context, workbook.tables.get(TAB.inquiries));
       await importFeedback(context, workbook.tables.get(TAB.feedback));
+      await importPosts(context, workbook.tables.get(TAB.posts));
       await importStats(context, workbook.tables.get(TAB.stats));
       await importTranslations(context, workbook.tables.get(TAB.translations));
       if (options.dryRun) {

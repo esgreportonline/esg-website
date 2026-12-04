@@ -108,7 +108,24 @@ async function buildWorkbook(): Promise<void> {
       ["không-hợp-lệ", "x", "y", "", "", "", "", "", ""],
     ],
   );
-  addTable(workbook, "Bài viết", ["Mã bài", "Mục", "Slug"], [["P1", "tin-tuc", "bai-1"]]);
+  const postBody = (src: string) =>
+    JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Nội dung bài" }] },
+        { type: "image", attrs: { src, alt: "Ảnh", caption: "", align: "center", width: 100 } },
+      ],
+    });
+  addTable(
+    workbook,
+    "Bài viết",
+    ["Mã bài", "Mục", "Slug", "Chuyên mục", "Tiêu đề", "Tóm tắt", "Ảnh bìa", "Tác giả", "Phút đọc", "Ngày đăng", "Nổi bật", "Đọc nhiều", "Chuyên đề", "Trạng thái", "Nội dung (JSON)", "Lượt tim", "Cập nhật lúc"],
+    [
+      ["P-20261119-AAAA", "tin-tuc", "bai-mot", "Kiến thức ESG", "Bài một", "Tóm tắt một", "https://lh3.googleusercontent.com/d/POSTCOVER1234567=w1600", "Ban biên tập", "5", "2026-11-19", "Có", "", "Có", "Đã đăng", postBody("https://lh3.googleusercontent.com/d/POSTBODY12345678=w1600"), "7", "2026-11-19 18:31:29"],
+      ["P-20261119-BBBB", "thanh-tuu", "bai-hai", "Thành tựu", "Bài hai", "Tóm tắt hai", "https://lh3.googleusercontent.com/d/MISSING123456789=w1600", "Ban biên tập", "4", "2026-11-20", "", "", "", "Nháp", postBody("https://example.com/anh.png"), "", ""],
+      ["P-20261119-CCCC", "tin-tuc", "bai-ba", "Kiến thức ESG", "Bài ba", "Tóm tắt ba", "", "Ban biên tập", "4", "2026-11-20", "", "", "", "Trạng thái lạ", postBody("https://example.com/anh.png"), "", ""],
+    ],
+  );
   await workbook.xlsx.writeFile(workbookPath);
 }
 
@@ -152,6 +169,8 @@ beforeAll(async () => {
   driveDir = join(workDir, "drive");
   await mkdir(join(driveDir, "con"), { recursive: true });
   await writeFile(join(driveDir, "LOGOID123456789.png"), PNG);
+  await writeFile(join(driveDir, "POSTCOVER1234567.png"), PNG);
+  await writeFile(join(driveDir, "con", "POSTBODY12345678.png"), PNG);
   await writeFile(join(driveDir, "con", "PDFID12345678.pdf"), PDF);
   await writeFile(join(driveDir, "con", "bao-cao.docx"), DOCX);
   workbookPath = join(workDir, "sheet.xlsx");
@@ -189,13 +208,31 @@ describe("migrateSheet", () => {
     expect(reasons).toContain("JSON");
     expect(reasons).toContain("Loại yêu cầu không hợp lệ");
     expect(report.warnings.join("\n")).toContain("Cột lạ");
-    expect(report.warnings.join("\n")).toContain("chưa chuyển bài viết");
+    expect(tab(report, "Bài viết")).toMatchObject({ read: 3, imported: 2, rejected: 1 });
+    expect(reasons).toContain("Trạng thái");
+    expect(report.warnings.join("\n")).toContain("giữ liên kết Google");
 
     expect(await count("companies")).toBe(2);
     expect(await count("reports")).toBe(2);
     expect(await count("report_exports")).toBe(1);
-    expect(await count("files")).toBe(3);
-    expect(await storedFileCount()).toBe(3);
+    expect(await count("files")).toBe(5);
+    expect(await storedFileCount()).toBe(5);
+  });
+
+  it("maps posts: legacy code, flags, local images and kept external links", async () => {
+    const rows = await database.pool.query(
+      "select legacy_code, section, status, featured, popular, spotlight, like_base, read_minutes, cover_file_id, cover_url, body from posts order by legacy_code",
+    );
+    expect(rows.rows).toHaveLength(2);
+    const [first, second] = rows.rows;
+    expect(first).toMatchObject({ legacy_code: "P-20261119-AAAA", section: "tin-tuc", status: "published", featured: true, popular: false, spotlight: true, like_base: 7, read_minutes: 5, cover_url: null });
+    expect(first.cover_file_id).not.toBeNull();
+    expect(JSON.stringify(first.body)).toContain(`/api/v1/files/`);
+    expect(JSON.stringify(first.body)).not.toContain("googleusercontent");
+    expect(second).toMatchObject({ legacy_code: "P-20261119-BBBB", section: "thanh-tuu", status: "draft", cover_file_id: null });
+    expect(second.cover_url).toContain("MISSING123456789");
+    const attached = await database.pool.query("select count(*) from post_files");
+    expect(Number(attached.rows[0].count)).toBe(2);
   });
 
   it("links owner, consents, snapshot parts and file references", async () => {
@@ -257,7 +294,9 @@ describe("migrateSheet", () => {
     expect(tab(report, "Đăng ký Tư vấn & Kiểm định").imported).toBe(0);
     expect(tab(report, "Góp ý").imported).toBe(0);
     expect(tab(report, "Bản dịch").imported).toBe(0);
-    expect(await count("files")).toBe(3);
+    expect(tab(report, "Bài viết")).toMatchObject({ imported: 0, skipped: 2, rejected: 1 });
+    expect(await count("posts")).toBe(2);
+    expect(await count("files")).toBe(5);
     expect(await count("companies")).toBe(2);
   });
 

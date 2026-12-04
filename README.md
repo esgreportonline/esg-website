@@ -95,7 +95,7 @@ pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --drive-dir D:\drive-
 pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --drive-dir D:\drive-cu
 ```
 
-Công cụ chạy lại nhiều lần được (dòng đã có thì bỏ qua), xuất `migration-rejects.xlsx` cho dòng bị từ chối. Chi tiết và các bước tải Sheet, Drive: [docs/backend-migration.md](docs/backend-migration.md).
+`D:\sheet-cu.xlsx` và `D:\drive-cu` chỉ là ví dụ, hãy thay bằng đường dẫn thật. Công cụ chạy lại nhiều lần được (dòng đã có thì bỏ qua), xuất `migration-rejects.xlsx` cho dòng bị từ chối. Chi tiết và các bước tải Sheet, Drive: [docs/backend-migration.md](docs/backend-migration.md).
 
 Dùng thử đăng nhập OTP khi dev: để `MAIL_PROVIDER=console`, gọi `POST /api/v1/auth/email/request`, mã 6 số hiện trong log của API.
 

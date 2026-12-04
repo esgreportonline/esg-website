@@ -1,3 +1,4 @@
+import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -56,6 +57,17 @@ async function main(): Promise<void> {
     process.exit(values.help === true ? 0 : 1);
   }
 
+  const workbookPath = resolve(values.file);
+  if (!existsSync(workbookPath) || !statSync(workbookPath).isFile()) {
+    console.error(`Không thấy file Excel: ${workbookPath}\nĐường dẫn trong hướng dẫn chỉ là ví dụ. Hãy thay bằng đường dẫn thật tới file .xlsx đã tải từ Google Sheet.`);
+    process.exit(1);
+  }
+  const driveDir = values["drive-dir"] === undefined ? null : resolve(values["drive-dir"]);
+  if (driveDir !== null && (!existsSync(driveDir) || !statSync(driveDir).isDirectory())) {
+    console.error(`Không thấy thư mục Drive: ${driveDir}\nHãy thay bằng thư mục thật chứa các tệp đã tải từ Google Drive, hoặc bỏ --drive-dir nếu chưa có.`);
+    process.exit(1);
+  }
+
   loadEnvFile();
   const env = loadEnv(process.env);
   if (values["dry-run"] !== true && env.JOBS_ENABLED) {
@@ -64,8 +76,8 @@ async function main(): Promise<void> {
   const pool = createPool(env.DATABASE_URL, 2);
   try {
     const report = await migrateSheet(createDatabase(pool), {
-      workbookPath: resolve(values.file),
-      driveDir: values["drive-dir"] === undefined ? null : resolve(values["drive-dir"]),
+      workbookPath,
+      driveDir,
       dryRun: values["dry-run"] === true,
       allowMissingFiles: values["allow-missing-files"] === true,
       storage: new StorageService(env),

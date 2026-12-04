@@ -27,7 +27,7 @@ export const KNOWN_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "Mã báo cáo", "Ngày tạo", "Trạng thái hồ sơ", "Doanh nghiệp", "Mã số thuế", "Lĩnh vực",
     "Quy mô nhân sự", "Địa chỉ", "Năm báo cáo", "Kỳ báo cáo", "Phạm vi báo cáo", "Người liên hệ",
     "Email", "Điện thoại", "Nhu cầu tư vấn", "Nhu cầu thẩm định", "Đồng ý kết nối B2B",
-    "Đồng ý tổng hợp dữ liệu", "Link hồ sơ bảo mật",
+    "Đồng ý tổng hợp dữ liệu", "Link hồ sơ bảo mật", "Email đã xác thực",
   ],
   [TAB.inquiries]: [
     "Mã yêu cầu", "Loại yêu cầu", "Thời gian gửi", "Trạng thái xử lý", "Mức ưu tiên", "Nguồn gửi",
@@ -39,6 +39,10 @@ export const KNOWN_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "Mã lần xuất", "Mã báo cáo", "Thời gian", "Ngôn ngữ", "Trạng thái", "Doanh nghiệp", "Giao diện",
     "Id file PDF", "Id file Word", "Tên file PDF", "Tên file Word", "Link file PDF", "Link file Word",
     "Email đã xác thực",
+  ],
+  [TAB.posts]: [
+    "Mã bài", "Mục", "Slug", "Chuyên mục", "Tiêu đề", "Tóm tắt", "Ảnh bìa", "Tác giả", "Phút đọc",
+    "Ngày đăng", "Nổi bật", "Đọc nhiều", "Chuyên đề", "Trạng thái", "Nội dung (JSON)", "Lượt tim", "Cập nhật lúc",
   ],
   [TAB.snapshots]: ["Mã lần xuất", "Phần", "Nội dung"],
   [TAB.stats]: ["Thứ tự", "Giá trị", "Nhãn"],
