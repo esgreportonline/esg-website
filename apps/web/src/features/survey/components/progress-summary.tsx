@@ -2,6 +2,10 @@ import { useLocale, useT } from "@/features/locale";
 import type { Locale, TFunction } from "@/features/locale";
 
 import { formatSavedAt } from "../lib/format-saved-at";
+import { Button } from "@/components/ui";
+
+const SAMPLE_REPORT_URL = "/samples/THEGIOIROBOT_ESG.pdf";
+const SAMPLE_REPORT_FILENAME = "THEGIOIROBOT_ESG.pdf";
 
 interface ProgressSummaryProps {
   completed: number;
@@ -64,6 +68,18 @@ export function ProgressSummary(props: ProgressSummaryProps) {
           style={{ width: `${percent}%` }}
         />
       </div>
+      <Button
+        type="button"
+        variant="primary"
+        onClick={() => {
+          const link = document.createElement("a");
+          link.href = SAMPLE_REPORT_URL;
+          link.download = SAMPLE_REPORT_FILENAME;
+          link.click();
+        }}
+      >
+        {t("Mẫu báo cáo")}
+      </Button>
     </div>
   );
 }
