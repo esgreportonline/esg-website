@@ -21,10 +21,10 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 7.5 | Giữ hồ sơ đang chăm sóc (xong 01/12/2026) | Việc dọn giữ hồ sơ có dữ liệu chăm sóc; xác minh email trong 7 ngày; tìm doanh nghiệp theo điện thoại | `apps/api`, `packages/shared`, `apps/web` (admin) | Giữ đúng hồ sơ, xóa đúng báo cáo; hết hạn đúng 7 ngày |
 | 7.6 | Giữ hồ sơ đã xác minh và xóa hồ sơ (xong 01/12/2026) | Không tự xóa hồ sơ đã xác minh email; nút **Xóa hồ sơ**; sửa hai lỗi quyền với báo cáo chưa xác minh; `claimToken` 7 ngày; tìm yêu cầu tư vấn theo điện thoại | `apps/api`, `packages/shared`, `apps/web` (admin) | Tái hiện hai lỗi rồi sửa; xóa đúng dữ liệu theo vai trò |
 | 8 | Chuyển frontend sang API v2 (xong 03/12/2026) | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
-| 9 | Chuyển dữ liệu | `tools/migrate-from-sheet`, chạy khô và chạy thật trên bản thử, đối chiếu số liệu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
+| 9 | Chuyển dữ liệu (xong 04/12/2026, trừ bài viết) | Công cụ `pnpm --filter api migrate:sheet` (đặt trong `apps/api/src/sheet-migration`), chạy khô và chạy thật, báo cáo đối chiếu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
 | 10 | Hạ tầng và cutover | VPS, Docker Compose, Caddy, sao lưu và diễn tập khôi phục, CI/CD, DNS, gửi email thật, chuyển | Hệ thống production | Danh sách ở `backend-deployment.md`, mục 6 |
 
-Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã xong (xem mục 1.15).**
+Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã xong (xem mục 1.15), GĐ 9 đã xong phần dữ liệu (xem mục 1.16).**
 
 ### 1.1 Kết quả giai đoạn 1 (23/11/2026)
 
@@ -193,7 +193,7 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 
 - Website công khai chuyển hết sang API v2 (`/api/v1`, cùng nguồn gốc qua rewrite): bộ câu hỏi (`/survey-bank`, cache 60 giây, giữ bản cũ khi API lỗi), hồ sơ doanh nghiệp, xuất báo cáo, OTP, Báo cáo của tôi, liên hệ, góp ý, bài viết, lượt thích, số liệu.
 - Xuất báo cáo gửi PDF và Word trong một yêu cầu multipart tới `/reports/exports`, bỏ cơ chế tải từng mảnh. `next.config.ts` đặt `proxyClientMaxBodySize` 60 MB vì mỗi file tối đa 25 MB.
-- `claimToken` gửi kèm khi cập nhật hồ sơ và xuất báo cáo chưa có chủ, luôn lưu mã mới nhất; gặp `invalid_claim_token` thì tạo hồ sơ mới không báo lỗi. `attachToken` giữ trong trình duyệt 7 ngày; thanh nhắc "báo cáo chưa gắn email" cho phép xác minh email sau khi rời trang xuất. Hộp email không còn dòng về hạn 7 ngày (bỏ ngày 03/12/2026); biểu ngữ "chưa gắn email" vẫn nêu hạn 7 ngày.
+- `claimToken` gửi kèm khi cập nhật hồ sơ và xuất báo cáo chưa có chủ, luôn lưu mã mới nhất; gặp `invalid_claim_token` thì tạo hồ sơ mới không báo lỗi. `attachToken` giữ trong trình duyệt 7 ngày; thanh nhắc "báo cáo chưa gắn email" cho phép xác minh email sau khi rời trang xuất. Hộp email không còn dòng về hạn 7 ngày (bỏ ngày 03/12/2026); biểu ngữ "chưa gắn email" cũng bỏ chữ về hạn 7 ngày (04/12/2026), chỉ nói xác nhận email để lưu và xem lại báo cáo đã xuất.
 - Định tuyến ROUTE-01: `/survey-bank` trả thêm `route` cho từng câu; `selectSurvey` nhận `secondarySectors` và `capabilities`. Thêm giá trị `unknown` ("Chưa xác định") cho hoạt động đặc thù.
 - Lưu nháp trên máy chủ cho người đã xác minh email (`PUT/GET /drafts`, hộp chọn khi trùng bản nháp), tải minh chứng lên máy chủ khi đã xác minh và báo cáo đã có chủ; người chưa xác minh thấy hộp nhắc và nháp ở lại trong trình duyệt.
 - Góp ý có chọn 1-5 sao (API bắt buộc); thêm trang `/feedback?token=` (noindex) cho thư mời góp ý.
@@ -204,6 +204,16 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 - Kiểm thử đã chạy: typecheck, lint, test shared (93), web (31), api đơn vị (145), tích hợp 228/228 trên PostgreSQL 18 (còn 1 lỗi teardown 57P01 khi xóa database thử, không làm test nào hỏng), `next build`, và Playwright với API thật và web thật: điền, xuất, xác minh email, gắn báo cáo, "Báo cáo của tôi", xóa.
 - Bổ sung 03/12/2026: QĐ-21 đã hoàn lại (form liên hệ có ô tích đồng ý, mặc định không tích); QĐ-22, QĐ-23, QĐ-24 đã chốt giữ nguyên. Thêm nút "Điền báo cáo mẫu" ở trang chủ để kiểm thử nhanh, chỉ hiện khi `ENABLE_SAMPLE_FILL=true` (mặc định tắt, chỉ dùng máy cá nhân hoặc staging; không dành cho quản trị trên production vì sẽ làm bẩn dữ liệu khách hàng).
 - Còn lại cho sau: thông báo giữ thông tin liên hệ sau khi xóa báo cáo (làm cùng phần chính sách); chưa thử bằng trình duyệt: xung đột bản nháp, tải minh chứng, các ca QA02-QA04, trang `/feedback?token=`; trang hiển thị đa ngôn ngữ chỉ kiểm tra dòng giữ 7 ngày ở tiếng Việt.
+
+### 1.16 Kết quả giai đoạn 9 (04/12/2026)
+
+- Quyết định đã chốt (04/12/2026): Google Sheet vẫn trống hoặc chỉ có dữ liệu thử, nên làm công cụ gọn; tệp Drive được tải cả thư mục về máy rồi đưa cho công cụ qua `--drive-dir`.
+- Công cụ `pnpm --filter api migrate:sheet -- --file <xlsx> [--drive-dir <thư-mục>] [--dry-run] [--allow-missing-files] [--rejects <file>]`, mã nguồn ở `apps/api/src/sheet-migration` (đặt trong `apps/api` thay vì `tools/` để dùng chung schema, kết nối và lưu trữ tệp, giống công cụ nhập bộ câu hỏi).
+- Chuyển: hồ sơ doanh nghiệp + đồng ý + logo + báo cáo, lần xuất (ghép nội dung khảo sát, PDF, Word), email xác thực thành người sở hữu, yêu cầu tư vấn/kiểm định, góp ý, số liệu thành tựu, bản dịch. Chạy lại được; không ghi đè dòng đã có. Chạy khô thực hiện toàn bộ rồi hoàn tác một giao dịch, mỗi dòng nằm trong một savepoint nên một dòng lỗi không làm hỏng cả lần chạy.
+- Dòng bị từ chối ghi vào `migration-rejects.xlsx`; cột lạ, nhãn không nhận ra, tệp thiếu, lần xuất sắp bị việc dọn dẹp xóa đều có cảnh báo.
+- Chưa làm: bài viết và ảnh bài viết (tab `Bài viết` chỉ được cảnh báo), vì Sheet chưa có bài thật và cấu trúc cần xác nhận lại trên dữ liệu thật; chưa chạy trên dữ liệu thật vì chưa có.
+- Không có biến môi trường mới, không có migration mới.
+- Kiểm thử đã chạy: typecheck, lint, test api đơn vị (150), kiểm thử tích hợp mới `sheet-migration.integration.spec.ts` (6 kịch bản: chạy khô không ghi gì, nhập và từ chối đúng dòng, chủ sở hữu và đồng ý và tệp, ánh xạ các tab còn lại, chạy lại không nhập thêm, `--allow-missing-files`). Chạy trên PostgreSQL 16 có hàm `uuidv7()` giả vì sandbox không còn PostgreSQL 18.
 
 ## 2. Nguyên tắc kiểm thử
 

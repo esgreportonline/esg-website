@@ -88,6 +88,15 @@ pnpm --filter api question-bank:import -- --file data/question-bank-v0.1.xlsx --
 
 `--version` bỏ trống thì lấy từ cột `content_version` (file v0.1 đang ghi `0.1-draft`). Bản đã xuất bản không bị ghi đè; muốn đổi nội dung hãy dùng số phiên bản mới. Kiểm tra: `http://localhost:3001/api/v1/survey-bank`. `apps/api` dùng `@esg/shared` qua bản build (`@esg/shared/node`); các script `build`, `start`, `start:dev`, `typecheck`, `test`, `test:integration`, `question-bank:import` tự build trước, còn chạy thẳng `vitest` hoặc `tsc` thì cần `pnpm --filter @esg/shared build` một lần.
 
+Chuyển dữ liệu từ Google Sheet và Drive cũ (chạy thử trước, không ghi gì):
+
+```bash
+pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --drive-dir D:\drive-cu --dry-run
+pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --drive-dir D:\drive-cu
+```
+
+Công cụ chạy lại nhiều lần được (dòng đã có thì bỏ qua), xuất `migration-rejects.xlsx` cho dòng bị từ chối. Chi tiết và các bước tải Sheet, Drive: [docs/backend-migration.md](docs/backend-migration.md).
+
 Dùng thử đăng nhập OTP khi dev: để `MAIL_PROVIDER=console`, gọi `POST /api/v1/auth/email/request`, mã 6 số hiện trong log của API.
 
 Kiểm thử: `pnpm --filter api test` (không cần database) và `TEST_DATABASE_URL=postgres://esg:esg@localhost:5432/postgres pnpm --filter api test:integration` (cần PostgreSQL 18, tạo và xóa database tạm). Sinh migration sau khi sửa schema: `pnpm db:generate`.

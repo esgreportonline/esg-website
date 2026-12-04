@@ -70,6 +70,15 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 | Hộp nhập email khi xuất báo cáo | Thêm dòng về hạn 7 ngày, làm ở GĐ 8. **Đổi ngày 03/12/2026:** bỏ dòng này vì bản lưu 7 ngày chỉ để quản trị xem báo cáo đã tạo; người dùng quản lý báo cáo qua email, nháp vẫn lưu trong trình duyệt |
 | Thông báo trên website về việc giữ thông tin liên hệ | Chưa cần, làm sau ở phần chính sách |
 
+## Quyết định đã chốt khi làm GĐ 9 (04/12/2026)
+
+| Việc | Chốt |
+| --- | --- |
+| Dữ liệu trong Google Sheet | Vẫn trống hoặc chỉ có dữ liệu thử (cập nhật dòng "Dữ liệu nhập từ Sheet bị việc dọn xóa" ở trên) |
+| Cách đưa tệp Drive cho công cụ | Tải cả thư mục Drive về máy, công cụ đọc qua `--drive-dir` (không dùng Google API) |
+| Bài viết và ảnh bài viết | Chưa chuyển trong GĐ 9; làm khi Sheet có bài thật |
+| Vị trí công cụ | `apps/api/src/sheet-migration` (không phải `tools/migrate-from-sheet`) |
+
 ## Cách trả lời
 
 Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 đổi thành ... ". Mục nào bạn chưa trả lời, tôi sẽ giữ theo cột "Đề xuất" khi đến giai đoạn liên quan và nhắc lại trước khi làm.
