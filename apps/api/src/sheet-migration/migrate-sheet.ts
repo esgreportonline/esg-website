@@ -58,6 +58,7 @@ export interface MigrateOptions {
   readonly driveDir: string | null;
   readonly dryRun: boolean;
   readonly allowMissingFiles: boolean;
+  readonly downloadImages?: boolean;
   readonly storage: StorageService | null;
   readonly now?: Date;
 }
@@ -159,7 +160,18 @@ async function storeFile(
   originalName: string | null,
   ownerUserId: string | null,
 ): Promise<StoredFileRef> {
-  const buffer = await readDriveFile(path);
+  return storeBuffer(context, tx, await readDriveFile(path), path, kind, originalName, ownerUserId);
+}
+
+async function storeBuffer(
+  context: Context,
+  tx: Database,
+  buffer: Buffer,
+  path: string,
+  kind: UploadKind,
+  originalName: string | null,
+  ownerUserId: string | null,
+): Promise<StoredFileRef> {
   const rule = FILE_RULES[kind];
   if (buffer.length === 0) {
     reject(`Tệp rỗng: ${path}`);
@@ -627,6 +639,20 @@ async function importTranslations(context: Context, table: SheetTable | undefine
 
 const GOOGLE_IMAGE_HOST = /^https:\/\/(lh\d+\.googleusercontent\.com|drive\.google\.com)\//;
 
+const DOWNLOAD_TIMEOUT_MS = 30_000;
+
+async function downloadImage(url: string, limit: number): Promise<Buffer> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+  if (!response.ok) {
+    reject(`Không tải được ảnh (${response.status}): ${url}`);
+  }
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > limit) {
+    reject(`Ảnh vượt giới hạn ${Math.round(limit / 1024 / 1024)} MB: ${url}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
 async function localizeImage(
   context: Context,
   tx: Database,
@@ -639,11 +665,22 @@ async function localizeImage(
   }
   const driveId = extractDriveId(url);
   const path = driveId === null ? null : context.drive.find(driveId, "");
-  if (path === null) {
+  let stored: StoredFileRef;
+  if (path !== null) {
+    stored = await storeFile(context, tx, path, "post_image", basename(path), null);
+  } else if (context.options.downloadImages === true) {
+    try {
+      const buffer = await downloadImage(url, FILE_RULES.post_image.maxBytes);
+      stored = await storeBuffer(context, tx, buffer, url, "post_image", driveId, null);
+    } catch (error) {
+      const reason = error instanceof RowRejected ? error.message : errorText(error);
+      context.report.warnings.push(`${label}: không tải được ảnh, giữ liên kết Google (${reason}).`);
+      return url;
+    }
+  } else {
     context.report.warnings.push(`${label}: không thấy ảnh trong thư mục Drive, giữ liên kết Google (${url}); ảnh sẽ mất khi ngừng chia sẻ Drive.`);
     return url;
   }
-  const stored = await storeFile(context, tx, path, "post_image", basename(path), null);
   if (stored.id === null) {
     return url;
   }

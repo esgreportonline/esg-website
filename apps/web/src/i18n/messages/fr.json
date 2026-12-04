@@ -65,6 +65,7 @@
   "Bản xem trước báo cáo PDF": "Aperçu du rapport PDF",
   "Bản xem trước giao diện báo cáo": "Aperçu du design du rapport",
   "Bao bì": "Conditionnement",
+  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "Le rapport que vous venez d'exporter n'est pas lié à un e-mail. Confirmez votre e-mail pour l'enregistrer et revoir le rapport exporté.",
   "Báo cáo chưa đánh giá tác động tại nhà cung cấp hoặc đối tác nếu hồ sơ không có số liệu tương ứng.": "Le rapport n'a pas évalué l'impact chez le fournisseur ou le partenaire si les données correspondantes ne sont pas disponibles dans les dossiers.",
   "Báo cáo của tôi": "Mes rapports",
   "Báo cáo đủ điều kiện xuất ở trạng thái “Hoàn tất tự khai”.": "Le rapport peut être exporté avec le statut « Auto-déclaration terminée ».",
@@ -141,6 +142,7 @@
   "Chỉ chấp nhận tệp PDF hoặc ảnh (PNG, JPG, WEBP).": "Seuls les fichiers PDF ou image (PNG, JPG, WEBP) sont acceptés.",
   "Chỉ chọn khi doanh nghiệp có hoạt động thực tế ngoài lĩnh vực chính.": "Ne sélectionnez que si l'entreprise exerce réellement des activités en dehors de son secteur principal.",
   "Chỉ có ý nghĩa trong phạm vi và lý do được doanh nghiệp cung cấp.": "Cela n'a de sens que dans le cadre et pour les raisons fournies par l'entreprise.",
+  "Chỉ dùng để kiểm thử, không bật trên production.": "Réservé aux tests, désactivé en production.",
   "Chỉ hiển thị khi bạn chọn. Không dùng để chấm điểm ESG.": "Affiché uniquement si vous le sélectionnez. Non utilisé pour la notation ESG.",
   "Chỉ nhận ảnh PNG, JPG hoặc WEBP.": "Seules les images PNG, JPG ou WEBP sont acceptées.",
   "Chỉ số": "Indice",
@@ -340,6 +342,7 @@
   "Đề xuất được tạo từ trạng thái trả lời, không kèm người phụ trách, hạn hoàn thành hay trạng thái thực hiện. Mức gợi ý ưu tiên: Cao, Trung bình, Cần làm rõ trước.": "Les suggestions sont générées en fonction de l'état de la réponse, sans tenir compte du responsable, de la date limite ni de l'état d'avancement. Niveaux de priorité des suggestions : Élevée, Moyenne, À préciser.",
   "Đi tới đây": "Y aller",
   "Địa chỉ trụ sở": "Adresse du siège",
+  "Điền báo cáo mẫu": "Remplir un rapport d'exemple",
   "Điện năng tiêu thụ": "Consommation d'électricité",
   "Điện sử dụng": "consommation d'électricité",
   "Điền tên, lĩnh vực, quy mô nhân sự, địa chỉ, kỳ báo cáo và năm báo cáo ở cột bên trái.": "Renseignez le nom, le secteur, l'effectif, l'adresse, la période et l'année du rapport dans la colonne de gauche.",
@@ -992,6 +995,7 @@
   "Tình trạng xác minh": "État de vérification",
   "Tóm tắt điều hành": "Résumé exécutif",
   "Tối đa 1000 ký tự": "1000 caractères maximum",
+  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "J'accepte que ESG Report Online me contacte avec les informations fournies.",
   "Tối ưu": "Optimisation",
   "Tồn kho": "Inventaire",
   "Tôn trọng": "Respect",
@@ -1133,9 +1137,5 @@
   "Ý nghĩa": "Signification",
   "Ý nghĩa của trạng thái": "La signification de l'état",
   "Yêu cầu ngành": "exigences de l'industrie",
-  "Yêu cầu thị trường": "Demande du marché",
-  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "J'accepte que ESG Report Online me contacte avec les informations fournies.",
-  "Điền báo cáo mẫu": "Remplir un rapport d'exemple",
-  "Chỉ dùng để kiểm thử, không bật trên production.": "Réservé aux tests, désactivé en production.",
-  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "Le rapport que vous venez d'exporter n'est pas lié à un e-mail. Confirmez votre e-mail pour l'enregistrer et revoir le rapport exporté."
+  "Yêu cầu thị trường": "Demande du marché"
 }

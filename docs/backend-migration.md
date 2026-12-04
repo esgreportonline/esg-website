@@ -93,7 +93,7 @@ Quy tắc chuyển:
 | Nội dung khảo sát | Ghép các ô theo cột `Phần`, kiểm tra JSON và `reportSnapshotSchema`; hỏng thì từ chối lần xuất đó |
 | Tệp Drive thiếu | Từ chối dòng; thêm `--allow-missing-files` để vẫn nhập, bỏ qua tệp |
 | Cột không nằm trong danh sách đã biết (ví dụ cột chăm sóc khách hàng tự thêm) | Không chuyển, in cảnh báo tên cột |
-| Bài viết (tab `Bài viết`) | Khóa là `Mã bài` → `posts.legacy_code`, chạy lại thì bỏ qua bài đã có. Mục, chuyên mục, tác giả, phút đọc, ba cờ ("Có" = bật), trạng thái ("Đã đăng" → published, "Nháp" → draft; giá trị khác bị từ chối), `Lượt tim` → `like_base`, `Cập nhật lúc` → `created_at`/`updated_at`. Nội dung (JSON) qua `postInputSchema`/`sanitizeRichDoc`; ngôn ngữ luôn là `vi`. Ảnh bìa và ảnh trong bài có liên kết Google (`lh3.googleusercontent.com/d/<id>`, `drive.google.com`) được tìm theo Id trong thư mục Drive: thấy thì lưu thành `files` loại `post_image`, ghi `post_files` và đổi thành `/api/v1/files/:id`; không thấy thì giữ liên kết Google và in cảnh báo (ảnh sẽ mất khi ngừng chia sẻ Drive). Trùng slug trong cùng mục thì dòng bị từ chối |
+| Bài viết (tab `Bài viết`) | Khóa là `Mã bài` → `posts.legacy_code`, chạy lại thì bỏ qua bài đã có. Mục, chuyên mục, tác giả, phút đọc, ba cờ ("Có" = bật), trạng thái ("Đã đăng" → published, "Nháp" → draft; giá trị khác bị từ chối), `Lượt tim` → `like_base`, `Cập nhật lúc` → `created_at`/`updated_at`. Nội dung (JSON) qua `postInputSchema`/`sanitizeRichDoc`; ngôn ngữ luôn là `vi`. Ảnh bìa và ảnh trong bài có liên kết Google (`lh3.googleusercontent.com/d/<id>`, `drive.google.com`) được tìm theo Id trong thư mục Drive: thấy thì lưu thành `files` loại `post_image`, ghi `post_files` và đổi thành `/api/v1/files/:id`; không thấy thì giữ liên kết Google và in cảnh báo (ảnh sẽ mất khi ngừng chia sẻ Drive). Tên file Drive tải về (ví dụ `20261119-174348-HB9F.jpg`) không chứa Id nên thường không khớp; thêm `--download-images` để công cụ tải thẳng ảnh từ liên kết Google trong Sheet (cần mạng, tối đa 3 MB mỗi ảnh, kiểm tra loại ảnh như tải lên bình thường, tải lỗi thì giữ liên kết và cảnh báo). Chạy lại không sửa được bài đã nhập; muốn nhập lại ảnh thì xóa các bài có mã bài cũ rồi chạy lại Trùng slug trong cùng mục thì dòng bị từ chối |
 | Góp ý | Nhập là loại `direct`, không có điểm sao; cột "Đã gửi email mời góp ý" thành `invite_sent_at` |
 
 Lệnh (PowerShell, chạy ở thư mục gốc repo):
@@ -101,6 +101,7 @@ Lệnh (PowerShell, chạy ở thư mục gốc repo):
 ```powershell
 pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --drive-dir D:\drive-cu --dry-run
 pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --drive-dir D:\drive-cu
+pnpm --filter api migrate:sheet -- --file D:\sheet-cu.xlsx --download-images
 ```
 
 Kết quả in bảng số dòng nguồn, đã nhập, đã có sẵn, bị bỏ qua cho từng tab, số tệp đã lưu, cảnh báo, và ghi `migration-rejects.xlsx` (tab, dòng, mã, lý do) nếu có dòng bị từ chối; khi có dòng bị từ chối, lệnh trả mã thoát 2. Dòng bị từ chối không bị xóa khỏi Sheet. Sửa Sheet rồi chạy lại: các dòng đã nhập được bỏ qua.

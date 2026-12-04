@@ -65,6 +65,7 @@
   "Bản xem trước báo cáo PDF": "报告 PDF 预览",
   "Bản xem trước giao diện báo cáo": "报告外观预览",
   "Bao bì": "包装",
+  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "您刚导出的报告尚未关联邮箱。验证邮箱即可保存并随时查看已导出的报告。",
   "Báo cáo chưa đánh giá tác động tại nhà cung cấp hoặc đối tác nếu hồ sơ không có số liệu tương ứng.": "如果记录中没有相应的数据，该报告没有评估对供应商或合作伙伴的影响。",
   "Báo cáo của tôi": "我的报告",
   "Báo cáo đủ điều kiện xuất ở trạng thái “Hoàn tất tự khai”.": "报告符合以“自行申报完成”状态导出的条件。",
@@ -141,6 +142,7 @@
   "Chỉ chấp nhận tệp PDF hoặc ảnh (PNG, JPG, WEBP).": "仅接受 PDF 或图片文件（PNG、JPG、WEBP）。",
   "Chỉ chọn khi doanh nghiệp có hoạt động thực tế ngoài lĩnh vực chính.": "仅在企业在主营领域之外确有实际业务时选择。",
   "Chỉ có ý nghĩa trong phạm vi và lý do được doanh nghiệp cung cấp.": "只有在企业规定的范围内和出于企业规定的原因，它才有意义。",
+  "Chỉ dùng để kiểm thử, không bật trên production.": "仅用于测试，生产环境不启用。",
   "Chỉ hiển thị khi bạn chọn. Không dùng để chấm điểm ESG.": "仅在您选择时显示。不用于 ESG 评分。",
   "Chỉ nhận ảnh PNG, JPG hoặc WEBP.": "仅支持 PNG、JPG 或 WEBP 图片。",
   "Chỉ số": "指数",
@@ -340,6 +342,7 @@
   "Đề xuất được tạo từ trạng thái trả lời, không kèm người phụ trách, hạn hoàn thành hay trạng thái thực hiện. Mức gợi ý ưu tiên: Cao, Trung bình, Cần làm rõ trước.": "建议是根据回复状态生成的，不包含负责人、截止日期或实施状态等信息。建议优先级分为：高、中、需要先澄清。",
   "Đi tới đây": "前往处理",
   "Địa chỉ trụ sở": "注册地址",
+  "Điền báo cáo mẫu": "填入示例报告",
   "Điện năng tiêu thụ": "用电量",
   "Điện sử dụng": "用电量",
   "Điền tên, lĩnh vực, quy mô nhân sự, địa chỉ, kỳ báo cáo và năm báo cáo ở cột bên trái.": "在左侧栏中填写企业名称、行业、员工规模、地址、报告期和报告年度。",
@@ -992,6 +995,7 @@
   "Tình trạng xác minh": "验证状态",
   "Tóm tắt điều hành": "执行摘要",
   "Tối đa 1000 ký tự": "最多 1000 个字符",
+  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "我同意 ESG Report Online 按所提供的信息与我联系。",
   "Tối ưu": "优化",
   "Tồn kho": "存货",
   "Tôn trọng": "尊重",
@@ -1133,9 +1137,5 @@
   "Ý nghĩa": "意义",
   "Ý nghĩa của trạng thái": "国家的意义",
   "Yêu cầu ngành": "行业要求",
-  "Yêu cầu thị trường": "市场需求",
-  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "我同意 ESG Report Online 按所提供的信息与我联系。",
-  "Điền báo cáo mẫu": "填入示例报告",
-  "Chỉ dùng để kiểm thử, không bật trên production.": "仅用于测试，生产环境不启用。",
-  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "您刚导出的报告尚未关联邮箱。验证邮箱即可保存并随时查看已导出的报告。"
+  "Yêu cầu thị trường": "市场需求"
 }

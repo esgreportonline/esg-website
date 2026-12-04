@@ -65,6 +65,7 @@
   "Bản xem trước báo cáo PDF": "Report PDF preview",
   "Bản xem trước giao diện báo cáo": "Report design preview",
   "Bao bì": "Packaging",
+  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "The report you just exported is not linked to an email. Verify your email to save it and view the exported report later.",
   "Báo cáo chưa đánh giá tác động tại nhà cung cấp hoặc đối tác nếu hồ sơ không có số liệu tương ứng.": "The report has not assessed the impact at the supplier or partner if the corresponding data is not available in the records.",
   "Báo cáo của tôi": "My reports",
   "Báo cáo đủ điều kiện xuất ở trạng thái “Hoàn tất tự khai”.": "The report is eligible to be exported with the status “Self-declaration complete”.",
@@ -141,6 +142,7 @@
   "Chỉ chấp nhận tệp PDF hoặc ảnh (PNG, JPG, WEBP).": "Only PDF or image files (PNG, JPG, WEBP) are accepted.",
   "Chỉ chọn khi doanh nghiệp có hoạt động thực tế ngoài lĩnh vực chính.": "Only select if the business has real activities outside its main sector.",
   "Chỉ có ý nghĩa trong phạm vi và lý do được doanh nghiệp cung cấp.": "It is only meaningful within the scope and for the reasons provided by the business.",
+  "Chỉ dùng để kiểm thử, không bật trên production.": "For testing only, not enabled in production.",
   "Chỉ hiển thị khi bạn chọn. Không dùng để chấm điểm ESG.": "Shown only if you select it. Not used to score ESG.",
   "Chỉ nhận ảnh PNG, JPG hoặc WEBP.": "Only PNG, JPG or WEBP images are accepted.",
   "Chỉ số": "Index",
@@ -340,6 +342,7 @@
   "Đề xuất được tạo từ trạng thái trả lời, không kèm người phụ trách, hạn hoàn thành hay trạng thái thực hiện. Mức gợi ý ưu tiên: Cao, Trung bình, Cần làm rõ trước.": "Suggestions are generated from the response status, without including the person in charge, the deadline, or the implementation status. Priority suggestion levels: High, Medium, Needs clarification first.",
   "Đi tới đây": "Go here",
   "Địa chỉ trụ sở": "Registered address",
+  "Điền báo cáo mẫu": "Fill sample report",
   "Điện năng tiêu thụ": "Electricity consumption",
   "Điện sử dụng": "Electricity usage",
   "Điền tên, lĩnh vực, quy mô nhân sự, địa chỉ, kỳ báo cáo và năm báo cáo ở cột bên trái.": "Fill in the name, sector, headcount, address, reporting period and reporting year in the left column.",
@@ -992,6 +995,7 @@
   "Tình trạng xác minh": "Verification status",
   "Tóm tắt điều hành": "Executive Summary",
   "Tối đa 1000 ký tự": "At most 1000 characters",
+  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "I agree that ESG Report Online may contact me using the details I provided.",
   "Tối ưu": "Optimization",
   "Tồn kho": "Inventory",
   "Tôn trọng": "Respect",
@@ -1133,9 +1137,5 @@
   "Ý nghĩa": "Meaning",
   "Ý nghĩa của trạng thái": "The meaning of state",
   "Yêu cầu ngành": "Industry requirements",
-  "Yêu cầu thị trường": "Market demand",
-  "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "I agree that ESG Report Online may contact me using the details I provided.",
-  "Điền báo cáo mẫu": "Fill sample report",
-  "Chỉ dùng để kiểm thử, không bật trên production.": "For testing only, not enabled in production.",
-  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "The report you just exported is not linked to an email. Verify your email to save it and view the exported report later."
+  "Yêu cầu thị trường": "Market demand"
 }

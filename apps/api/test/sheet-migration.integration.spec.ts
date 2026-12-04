@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import ExcelJS from "exceljs";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { AppEnv } from "../src/config/env.schema.js";
 import { createDatabase, type Database } from "../src/database/client.js";
@@ -306,5 +306,27 @@ describe("migrateSheet", () => {
     expect(report.warnings.join("\n")).toContain("thiếu tệp PDF");
     const row = await database.pool.query("select pdf_file_id from report_exports where export_code = 'RX-20261103-BBBBBB'");
     expect(row.rows[0].pdf_file_id).toBeNull();
+  });
+
+  it("downloads post images from Google links when asked", async () => {
+    await database.pool.query("delete from posts");
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        fetched.push(url);
+        return new Response(PNG, { status: 200 });
+      }),
+    );
+    try {
+      const report = await migrateSheet(db, { ...options(false), downloadImages: true });
+      expect(tab(report, "Bài viết")).toMatchObject({ imported: 2, rejected: 1 });
+      expect(fetched.some((url) => url.includes("MISSING123456789"))).toBe(true);
+      const rows = await database.pool.query("select cover_file_id, cover_url from posts where legacy_code = 'P-20261119-BBBB'");
+      expect(rows.rows[0].cover_file_id).not.toBeNull();
+      expect(rows.rows[0].cover_url).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

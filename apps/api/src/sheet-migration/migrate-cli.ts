@@ -10,9 +10,10 @@ import { migrateSheet, type MigrationReport } from "./migrate-sheet.js";
 import { writeRejectsFile } from "./rejects-file.js";
 
 const USAGE = `Cách dùng:
-  pnpm --filter api migrate:sheet -- --file <sheet.xlsx> [--drive-dir <thư-mục-drive>] [--dry-run] [--allow-missing-files] [--rejects migration-rejects.xlsx]
+  pnpm --filter api migrate:sheet -- --file <sheet.xlsx> [--drive-dir <thư-mục-drive>] [--dry-run] [--allow-missing-files] [--download-images] [--rejects migration-rejects.xlsx]
 
   --file                 File xlsx tải từ Google Sheet (bắt buộc)
+  --download-images      Ảnh bài viết không có trong thư mục Drive thì tải thẳng từ liên kết Google trong Sheet (cần mạng)
   --drive-dir            Thư mục chứa tệp đã tải từ Drive (logo, PDF, Word); tìm tệp theo Id hoặc tên trong Sheet
   --dry-run              Chạy thử toàn bộ rồi hoàn tác, không ghi database và không ghi tệp
   --allow-missing-files  Nhập cả những dòng có tệp Drive bị mất (bỏ qua tệp đó) thay vì từ chối dòng
@@ -47,6 +48,7 @@ async function main(): Promise<void> {
       "drive-dir": { type: "string" },
       "dry-run": { type: "boolean", default: false },
       "allow-missing-files": { type: "boolean", default: false },
+      "download-images": { type: "boolean", default: false },
       rejects: { type: "string", default: "migration-rejects.xlsx" },
       help: { type: "boolean", default: false },
     },
@@ -80,6 +82,7 @@ async function main(): Promise<void> {
       driveDir,
       dryRun: values["dry-run"] === true,
       allowMissingFiles: values["allow-missing-files"] === true,
+      downloadImages: values["download-images"] === true,
       storage: new StorageService(env),
     });
     printReport(report);
