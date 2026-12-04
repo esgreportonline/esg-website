@@ -65,7 +65,6 @@
   "Bản xem trước báo cáo PDF": "报告 PDF 预览",
   "Bản xem trước giao diện báo cáo": "报告外观预览",
   "Bao bì": "包装",
-  "Báo cáo bạn vừa xuất chưa gắn với email và sẽ bị xóa sau 7 ngày. Xác nhận email để giữ lại và xem lại sau.": "您刚导出的报告尚未关联邮箱，将在 7 天后删除。验证邮箱即可保留并稍后查看。",
   "Báo cáo chưa đánh giá tác động tại nhà cung cấp hoặc đối tác nếu hồ sơ không có số liệu tương ứng.": "如果记录中没有相应的数据，该报告没有评估对供应商或合作伙伴的影响。",
   "Báo cáo của tôi": "我的报告",
   "Báo cáo đủ điều kiện xuất ở trạng thái “Hoàn tất tự khai”.": "报告符合以“自行申报完成”状态导出的条件。",
@@ -1137,5 +1136,6 @@
   "Yêu cầu thị trường": "市场需求",
   "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "我同意 ESG Report Online 按所提供的信息与我联系。",
   "Điền báo cáo mẫu": "填入示例报告",
-  "Chỉ dùng để kiểm thử, không bật trên production.": "仅用于测试，生产环境不启用。"
+  "Chỉ dùng để kiểm thử, không bật trên production.": "仅用于测试，生产环境不启用。",
+  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "您刚导出的报告尚未关联邮箱。验证邮箱即可保存并随时查看已导出的报告。"
 }

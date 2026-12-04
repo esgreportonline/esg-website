@@ -65,7 +65,6 @@
   "Bản xem trước báo cáo PDF": "Aperçu du rapport PDF",
   "Bản xem trước giao diện báo cáo": "Aperçu du design du rapport",
   "Bao bì": "Conditionnement",
-  "Báo cáo bạn vừa xuất chưa gắn với email và sẽ bị xóa sau 7 ngày. Xác nhận email để giữ lại và xem lại sau.": "Le rapport que vous venez d'exporter n'est pas lié à un e-mail et sera supprimé après 7 jours. Confirmez votre e-mail pour le conserver et le consulter plus tard.",
   "Báo cáo chưa đánh giá tác động tại nhà cung cấp hoặc đối tác nếu hồ sơ không có số liệu tương ứng.": "Le rapport n'a pas évalué l'impact chez le fournisseur ou le partenaire si les données correspondantes ne sont pas disponibles dans les dossiers.",
   "Báo cáo của tôi": "Mes rapports",
   "Báo cáo đủ điều kiện xuất ở trạng thái “Hoàn tất tự khai”.": "Le rapport peut être exporté avec le statut « Auto-déclaration terminée ».",
@@ -1137,5 +1136,6 @@
   "Yêu cầu thị trường": "Demande du marché",
   "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "J'accepte que ESG Report Online me contacte avec les informations fournies.",
   "Điền báo cáo mẫu": "Remplir un rapport d'exemple",
-  "Chỉ dùng để kiểm thử, không bật trên production.": "Réservé aux tests, désactivé en production."
+  "Chỉ dùng để kiểm thử, không bật trên production.": "Réservé aux tests, désactivé en production.",
+  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "Le rapport que vous venez d'exporter n'est pas lié à un e-mail. Confirmez votre e-mail pour l'enregistrer et revoir le rapport exporté."
 }

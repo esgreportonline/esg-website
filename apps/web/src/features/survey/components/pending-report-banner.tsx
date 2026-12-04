@@ -34,7 +34,7 @@ export function PendingReportBanner({ onLinkEmail }: PendingReportBannerProps) {
       >
         <p>
           {t(
-            "Báo cáo bạn vừa xuất chưa gắn với email và sẽ bị xóa sau 7 ngày. Xác nhận email để giữ lại và xem lại sau.",
+            "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.",
           )}
         </p>
         <Button variant="secondary" onClick={() => setIsOpen(true)}>

@@ -65,7 +65,6 @@
   "Bản xem trước báo cáo PDF": "Report PDF preview",
   "Bản xem trước giao diện báo cáo": "Report design preview",
   "Bao bì": "Packaging",
-  "Báo cáo bạn vừa xuất chưa gắn với email và sẽ bị xóa sau 7 ngày. Xác nhận email để giữ lại và xem lại sau.": "The report you just exported is not linked to an email and will be deleted after 7 days. Verify your email to keep it and view it later.",
   "Báo cáo chưa đánh giá tác động tại nhà cung cấp hoặc đối tác nếu hồ sơ không có số liệu tương ứng.": "The report has not assessed the impact at the supplier or partner if the corresponding data is not available in the records.",
   "Báo cáo của tôi": "My reports",
   "Báo cáo đủ điều kiện xuất ở trạng thái “Hoàn tất tự khai”.": "The report is eligible to be exported with the status “Self-declaration complete”.",
@@ -1137,5 +1136,6 @@
   "Yêu cầu thị trường": "Market demand",
   "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.": "I agree that ESG Report Online may contact me using the details I provided.",
   "Điền báo cáo mẫu": "Fill sample report",
-  "Chỉ dùng để kiểm thử, không bật trên production.": "For testing only, not enabled in production."
+  "Chỉ dùng để kiểm thử, không bật trên production.": "For testing only, not enabled in production.",
+  "Báo cáo bạn vừa xuất chưa gắn với email. Xác nhận email để lưu và xem lại báo cáo đã xuất.": "The report you just exported is not linked to an email. Verify your email to save it and view the exported report later."
 }
