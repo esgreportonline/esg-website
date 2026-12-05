@@ -61,7 +61,7 @@ export function ProgressSummary(props: ProgressSummaryProps) {
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={completed}
-        className="mt-2 h-2 w-full overflow-hidden bg-surface-muted"
+        className="mt-2 mb-2 h-2 w-full overflow-hidden bg-surface-muted"
       >
         <div
           className="h-full bg-primary-600"
