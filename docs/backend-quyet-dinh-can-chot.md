@@ -55,7 +55,7 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 | --- | --- |
 | Hồ sơ đang được chăm sóc | Việc dọn tự động giữ hồ sơ có dữ liệu chăm sóc, chỉ xóa báo cáo. Người dùng tự xóa báo cáo cuối cùng thì vẫn xóa hồ sơ. Thông tin liên hệ của hồ sơ được giữ lâu hơn trước, không có hạn |
 | Thời gian được xác minh email sau khi xuất | 7 ngày (trước là 6 giờ) |
-| Dữ liệu nhập từ Sheet bị việc dọn xóa | Sheet chưa có dữ liệu thật; kiểm tra lại ở GĐ 9 |
+| Dữ liệu nhập từ Sheet bị việc dọn xóa | Đã xử lý ở GĐ 9: công cụ gắn chủ khi có email xác thực và cảnh báo lần xuất sắp bị dọn; chạy thật với `JOBS_ENABLED=false`. File Sheet thật (04/12/2026) chỉ có 6 hồ sơ thử, không có lần xuất |
 | Tìm doanh nghiệp theo điện thoại | Bổ sung |
 
 ## Quyết định đã chốt sau GĐ 7.5 (01/12/2026), làm ở GĐ 7.6 và GĐ 8
@@ -74,23 +74,24 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 
 | Việc | Chốt |
 | --- | --- |
-| Dữ liệu trong Google Sheet | Vẫn trống hoặc chỉ có dữ liệu thử (cập nhật dòng "Dữ liệu nhập từ Sheet bị việc dọn xóa" ở trên) |
+| Dữ liệu trong Google Sheet | Ban đầu dự kiến trống hoặc chỉ có dữ liệu thử; file thật ngày 04/12/2026 có 6 hồ sơ thử, 19 bài viết, 4 số liệu, 1241 bản dịch |
 | Cách đưa tệp Drive cho công cụ | Tải cả thư mục Drive về máy, công cụ đọc qua `--drive-dir` (không dùng Google API) |
-| Bài viết và ảnh bài viết | Chưa chuyển trong GĐ 9; làm khi Sheet có bài thật |
+| Bài viết và ảnh bài viết | Đã chuyển sau khi có file Sheet thật (04/12/2026). Ảnh tải thẳng từ liên kết Google bằng `--download-images` vì tên file Drive tải về không chứa Id; ảnh lỗi thì giữ liên kết và cảnh báo, không từ chối bài. Đã chạy thật thành công |
+| Cột chăm sóc khách hàng và tiến độ trong Sheet | Không chuyển (đang trống, chưa có chỗ trong schema) |
 | Vị trí công cụ | `apps/api/src/sheet-migration` (không phải `tools/migrate-from-sheet`) |
 
 ## Cách trả lời
 
 Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 đổi thành ... ". Mục nào bạn chưa trả lời, tôi sẽ giữ theo cột "Đề xuất" khi đến giai đoạn liên quan và nhắc lại trước khi làm.
 
-## Quyết định hạ tầng để sau
+## Quyết định hạ tầng (đã chốt 05/12/2026, GĐ 10)
 
-| Việc | Khi nào quyết |
+| Việc | Chốt |
 | --- | --- |
-| Nhà cung cấp VPS và cấu hình | GĐ 10 |
-| Nơi lưu sao lưu ngoài máy | GĐ 10 |
-| Dùng Cloudflare hay DNS ở PA Việt Nam | GĐ 10 |
-| Nhà cung cấp email chính thức | Đã chốt Brevo (gói miễn phí 300 thư/ngày) ở GĐ 2; Resend là dự phòng. Tên miền gửi thư để cuối, gộp với giai đoạn hạ tầng |
+| Nhà cung cấp máy chủ và cấu hình | Cloud Server của PA Việt Nam, Ubuntu 24.04 LTS, 2 vCPU, 4 GB RAM, 80 GB SSD |
+| Nơi lưu sao lưu ngoài máy | Cloudflare R2 (gói miễn phí 10 GB lưu trữ mỗi tháng, vượt thì $0,015 mỗi GB mỗi tháng); mã hóa phía máy bằng cụm mật khẩu do bạn giữ |
+| DNS | Giữ ở PA Việt Nam, chỉ trỏ bản ghi A về IP máy chủ |
+| Nhà cung cấp email | Brevo (gói miễn phí 300 thư/ngày); gửi từ tên miền chính của website, xác thực SPF, DKIM, DMARC ở DNS của PA |
 
 ## Cần xác nhận khi làm GĐ 8 (03/12/2026)
 

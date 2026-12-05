@@ -1,6 +1,6 @@
 # ESGstudio v2: Triển khai và sao lưu
 
-**Làm sau cùng**, sau khi toàn bộ backend và frontend v2 hoàn tất. Tài liệu này chỉ thiết kế để các giai đoạn code không đi sai hướng; chưa cần chọn nhà cung cấp VPS lúc này.
+**Đã làm ở GĐ 10 (05/12/2026):** cấu hình nằm ở thư mục `deploy/`, các bước triển khai từng bước ở [huong-dan-trien-khai.md](huong-dan-trien-khai.md). Đã chốt: Cloud Server của PA Việt Nam, DNS giữ ở PA Việt Nam, sao lưu ngoài máy lên Cloudflare R2, email gửi từ tên miền chính qua Brevo. Các ảnh Docker chưa được dựng thử trong môi trường phát triển (không có Docker daemon); bước `docker-build` của CI dựng cả ba ảnh để lỗi hiện ra ở CI, không phải trên máy chủ.
 
 ## 1. Thành phần chạy trên VPS
 
@@ -14,7 +14,9 @@
 
 Volume: `pgdata` (database), `files` (tệp người dùng), `backups` (bản sao tại máy). Chỉ Caddy mở cổng 80/443.
 
-Cấu hình VPS đề xuất ban đầu: 2 vCPU, 4 GB RAM, 80 GB SSD, Ubuntu LTS. Tăng dần theo dung lượng tệp minh chứng.
+Cấu hình máy chủ: 2 vCPU, 4 GB RAM, 80 GB SSD, Ubuntu 24.04 LTS. Tăng dần theo dung lượng tệp minh chứng.
+
+Các file: `deploy/compose.prod.yaml`, `deploy/Caddyfile`, `deploy/Dockerfile.api`, `deploy/Dockerfile.web`, `deploy/backup/` (ảnh sao lưu và script), `deploy/scripts/` (`setup-server.sh`, `deploy.sh`, `rollback.sh`, `restore-drill.sh`), bản mẫu `*.env.example`. Ảnh `api` và `web` mang cả kho mã đã cài đủ thư viện (nặng, nhưng chạy được công cụ nhập bằng `docker compose exec api node --import tsx ...`); có thể thu nhỏ sau bằng `pnpm deploy`.
 
 ## 2. Biến môi trường chính
 
@@ -41,22 +43,22 @@ Kiểm tra bằng schema lúc khởi động. Không có biến nào dùng chung
 | Database | `pg_dump` định dạng custom, nén | Hằng đêm | 14 bản hằng ngày, 8 bản hằng tuần, 6 bản hằng tháng |
 | Database (tùy chọn) | Lưu WAL để khôi phục theo thời điểm | Liên tục | 7 ngày |
 | Tệp người dùng | Đồng bộ thư mục `files` sang kho ngoài máy (rsync/rclone) | Hằng đêm | Tăng dần, không xóa theo sau |
-| Ngoài máy | Kho lưu trữ đối tượng tương thích S3 ở nhà cung cấp khác VPS, mã hóa phía máy | Hằng đêm | Theo chính sách ở trên |
+| Ngoài máy | Cloudflare R2 (bucket riêng, mã hóa phía máy bằng `rclone crypt` với `BACKUP_PASSPHRASE`), gói miễn phí 10 GB lưu trữ mỗi tháng | Hằng đêm 02:00 giờ Việt Nam | 14 bản ngày, 8 bản tuần, 6 bản tháng cho database; tệp chỉ thêm, không xóa theo |
 
 Yêu cầu bắt buộc:
 
 - **Diễn tập khôi phục** trên máy sạch ít nhất mỗi quý, ghi lại thời gian; một bản sao lưu chưa từng khôi phục thì chưa tính là có.
 - Cảnh báo (email cho quản trị) khi job sao lưu thất bại hoặc bản mới nhất quá 36 giờ.
-- Nơi lưu sao lưu ngoài máy và ngân sách: bạn quyết định ở giai đoạn hạ tầng.
+- Nơi lưu sao lưu ngoài máy: Cloudflare R2 (đã chốt 05/12/2026). Cảnh báo email khi sao lưu lỗi cần `BREVO_API_KEY`, `ALERT_FROM`, `ALERT_EMAIL` trong `backup.env`; dịch vụ `backup` báo `unhealthy` khi bản thành công gần nhất quá 36 giờ. Bản sao lưu cục bộ giữ 14 bản trong volume `backups`.
 
 ## 4. CI/CD
 
-GitHub Actions: build `@esg/shared` (`pnpm --filter @esg/shared build`, các script của `apps/api` tự gọi), kiểm tra kiểu, lint, kiểm thử → build image → đẩy lên GHCR → SSH vào VPS chạy `docker compose pull && docker compose up -d`. Migration chạy bởi `api` khi khởi động; có khóa advisory để tránh hai instance chạy cùng lúc. Có bước quay lui (`docker compose` giữ tag image trước).
+Đã làm ở GĐ 10 (`.github/workflows/deploy.yml`): sau khi CI thành công trên `main`, dựng ảnh `esg-api` và `esg-web`, đẩy lên GHCR với tag `sha-<12 ký tự>` và `latest`, SSH vào máy chủ chạy `deploy.sh` (kéo ảnh, `up -d`, chờ `api` khỏe, lưu tag trước vào `.previous-tag`; `rollback.sh` quay lui). Secret cần có: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, tùy chọn `VPS_PORT`. Ý định ban đầu: GitHub Actions: build `@esg/shared` (`pnpm --filter @esg/shared build`, các script của `apps/api` tự gọi), kiểm tra kiểu, lint, kiểm thử → build image → đẩy lên GHCR → SSH vào VPS chạy `docker compose pull && docker compose up -d`. Migration chạy bởi `api` khi khởi động; có khóa advisory để tránh hai instance chạy cùng lúc. Có bước quay lui (`docker compose` giữ tag image trước).
 
 ## 5. Tên miền, DNS, Cloudflare
 
-- Tên miền mua ở PA Việt Nam. Có hai cách: giữ DNS ở PA Việt Nam trỏ bản ghi A về IP VPS; hoặc dùng Cloudflare.
-- Cloudflare miễn phí cho nhu cầu cơ bản (DNS, proxy, chứng chỉ); đăng ký bằng email, rồi đổi nameserver của tên miền ở PA Việt Nam sang nameserver Cloudflare. Chưa chốt; quyết định ở giai đoạn hạ tầng. Thiết kế hiện tại chạy đúng cả hai cách, chỉ cần cấu hình `TRUSTED_PROXY` để lấy IP thật cho giới hạn tần suất.
+- Tên miền mua ở PA Việt Nam. **Đã chốt (05/12/2026): giữ DNS ở PA Việt Nam**, trỏ bản ghi A về IP máy chủ. Cloudflare chỉ dùng cho R2 (sao lưu), không giữ DNS.
+- Cloudflare miễn phí cho nhu cầu cơ bản (DNS, proxy, chứng chỉ); đăng ký bằng email, rồi đổi nameserver của tên miền ở PA Việt Nam sang nameserver Cloudflare. Thiết kế hiện tại chạy đúng cả hai cách, chỉ cần cấu hình `TRUSTED_PROXY` để lấy IP thật cho giới hạn tần suất.
 - Email gửi đi cần bản ghi SPF, DKIM, DMARC cho tên miền (QĐ-14).
 
 ## 6. Danh sách kiểm tra trước cutover

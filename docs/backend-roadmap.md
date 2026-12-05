@@ -22,9 +22,9 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 7.6 | Giữ hồ sơ đã xác minh và xóa hồ sơ (xong 01/12/2026) | Không tự xóa hồ sơ đã xác minh email; nút **Xóa hồ sơ**; sửa hai lỗi quyền với báo cáo chưa xác minh; `claimToken` 7 ngày; tìm yêu cầu tư vấn theo điện thoại | `apps/api`, `packages/shared`, `apps/web` (admin) | Tái hiện hai lỗi rồi sửa; xóa đúng dữ liệu theo vai trò |
 | 8 | Chuyển frontend sang API v2 (xong 03/12/2026) | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
 | 9 | Chuyển dữ liệu (xong 04/12/2026) | Công cụ `pnpm --filter api migrate:sheet` (đặt trong `apps/api/src/sheet-migration`), chạy khô và chạy thật, báo cáo đối chiếu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
-| 10 | Hạ tầng và cutover | VPS, Docker Compose, Caddy, sao lưu và diễn tập khôi phục, CI/CD, DNS, gửi email thật, chuyển | Hệ thống production | Danh sách ở `backend-deployment.md`, mục 6 |
+| 10 | Hạ tầng và cutover (cấu hình xong 05/12/2026, chờ bạn triển khai) | Docker Compose, Caddy, sao lưu lên R2 và diễn tập khôi phục, CI/CD, hướng dẫn DNS và email Brevo, chuyển | `deploy/`, `.github/workflows/deploy.yml`, `docs/huong-dan-trien-khai.md` | Danh sách ở `backend-deployment.md`, mục 6 |
 
-Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã xong (xem mục 1.15), GĐ 9 đã xong phần dữ liệu (xem mục 1.16).**
+Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã xong (xem mục 1.15), GĐ 9 đã xong (xem mục 1.16), GĐ 10 đã xong phần cấu hình (xem mục 1.17).**
 
 ### 1.1 Kết quả giai đoạn 1 (23/11/2026)
 
@@ -216,6 +216,15 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 - Cột chăm sóc khách hàng (Người phụ trách, Trạng thái chăm sóc, Ngày liên hệ tiếp, Ghi chú) và cột tiến độ/đếm câu trả lời trong Sheet thật chưa có chỗ trong schema; hiện chỉ in cảnh báo "cột không được chuyển", và các cột này đang trống.
 - Không có biến môi trường mới, không có migration mới.
 - Kiểm thử đã chạy: typecheck, lint, test api đơn vị (150), kiểm thử tích hợp mới `sheet-migration.integration.spec.ts` (7 kịch bản, kể cả bài viết: chạy khô không ghi gì, nhập và từ chối đúng dòng, chủ sở hữu và đồng ý và tệp, ánh xạ các tab còn lại, chạy lại không nhập thêm, `--allow-missing-files`). Chạy trên PostgreSQL 16 có hàm `uuidv7()` giả vì sandbox không còn PostgreSQL 18.
+
+### 1.17 Kết quả giai đoạn 10 (05/12/2026)
+
+- Quyết định đã chốt (05/12/2026): Cloud Server của PA Việt Nam; DNS giữ ở PA Việt Nam; sao lưu ngoài máy lên Cloudflare R2 (gói miễn phí 10 GB đủ lúc đầu, R2 không cần chuyển DNS sang Cloudflare); email gửi từ tên miền chính qua Brevo (tên miền cụ thể điền ở `deploy/.env` và `deploy/api.env`).
+- Thư mục `deploy/`: `compose.prod.yaml` (db, api, web, caddy, backup; chỉ Caddy mở cổng 80 và 443), `Caddyfile` (HTTPS tự động, `/api/v1/*` thẳng về `api` với thời gian chờ 180 giây, thân yêu cầu tối đa 60 MB, `www` chuyển về tên miền chính), `Dockerfile.api`, `Dockerfile.web`, ảnh `backup` (pg_dump hằng đêm 02:00, kiểm tra đọc lại bản dump, mã hóa và đẩy lên R2, giữ 14/8/6 bản, đồng bộ tệp người dùng không xóa theo, email cảnh báo khi lỗi), script `setup-server.sh`, `deploy.sh`, `rollback.sh`, `restore-drill.sh`, bản mẫu `*.env.example`.
+- `.github/workflows/deploy.yml` (dựng ảnh, đẩy GHCR, SSH triển khai sau khi CI xanh) và thêm bước `docker-build` vào CI. Thêm `.gitattributes` ép dòng mới kiểu Unix cho script, tránh lỗi khi sửa trên Windows.
+- Hướng dẫn từng bước: `docs/huong-dan-trien-khai.md` (máy chủ, DNS, Brevo SPF/DKIM/DMARC, R2, secret GitHub, lần triển khai đầu, nhập bộ câu hỏi, chuyển dữ liệu Sheet, kiểm tra, diễn tập khôi phục, cutover).
+- Chưa kiểm chứng được ở môi trường phát triển: dựng ảnh Docker (không có Docker daemon), chạy Caddy, sao lưu lên R2 thật, gửi thư Brevo thật, triển khai thật. Những mục này kiểm chứng ở lần triển khai đầu theo hướng dẫn. Đã kiểm tra: cú pháp YAML và script, `docker compose config` với cấu hình mẫu.
+- Việc còn lại để cutover: bạn thực hiện hướng dẫn, đặc biệt diễn tập khôi phục và kiểm tra thư OTP vào hộp thư chính.
 
 ## 2. Nguyên tắc kiểm thử
 

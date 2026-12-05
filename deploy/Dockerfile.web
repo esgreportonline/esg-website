@@ -1,0 +1,20 @@
+FROM node:24-slim AS build
+RUN corepack enable
+WORKDIR /repo
+COPY . .
+ARG API_INTERNAL_URL=http://api:3001
+ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @esg/shared build
+RUN pnpm --filter web build
+
+FROM node:24-slim
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV API_INTERNAL_URL=http://api:3001
+WORKDIR /repo/apps/web
+COPY --chown=node:node --from=build /repo /repo
+USER node
+EXPOSE 3000
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-p", "3000"]
