@@ -38,8 +38,12 @@ export function ReportDownloadDialog({
     <Modal title={t("Tải báo cáo")} onClose={onClose}>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-muted">{t("Bạn có thể tải cả hai định dạng.")}</p>
-          {themeLabel ? <p className="mt-1 text-xs text-subtle">{themeLabel}</p> : null}
+          <p className="text-sm text-muted">
+            {t("Bạn có thể tải cả hai định dạng.")}
+          </p>
+          {themeLabel ? (
+            <p className="mt-1 text-xs text-subtle">{themeLabel}</p>
+          ) : null}
         </div>
         {isDraft ? (
           <span className="rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-600">
@@ -123,7 +127,7 @@ export function ReportDownloadDialog({
                     onClick={() => onJump(reason.target)}
                     className="font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900"
                   >
-                    {t("Đi tới đây")}
+                    {t("Đi đến câu hỏi")}
                   </button>
                 </li>
               ))}

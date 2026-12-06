@@ -25,7 +25,7 @@ export function ReportPreviewDialog({
         {preview.missingCount === 0
           ? t("Đây là file PDF sẽ được xuất. Thông tin đã đầy đủ.")
           : t(
-              "Đây là file PDF sẽ được xuất. Còn {count} mục chưa hoàn thành, các mục này sẽ hiện là chưa trả lời.",
+              "Bản xem trước PDF của bạn đang còn {count} mục chưa hoàn thành — các mục này sẽ hiển thị là chưa trả lời.",
               { count: preview.missingCount },
             )}
       </p>
@@ -44,7 +44,9 @@ export function ReportPreviewDialog({
           <ExternalLink aria-hidden className="size-4" />
           {t("Mở trong tab mới")}
         </a>
-        {themeLabel ? <span className="text-xs text-subtle">{themeLabel}</span> : null}
+        {themeLabel ? (
+          <span className="text-xs text-subtle">{themeLabel}</span>
+        ) : null}
         <Button variant="secondary" onClick={onClose}>
           {t("Đóng")}
         </Button>

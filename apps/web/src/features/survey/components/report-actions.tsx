@@ -42,9 +42,7 @@ function DraftNotice({
       role="note"
       className="w-full rounded-card border border-warning-600/40 bg-warning-50 px-4 py-3 text-sm"
     >
-      <p className="font-medium">
-        {t("Báo cáo sẽ được đánh dấu “Bản nháp”")}
-      </p>
+      <p className="font-medium">{t("Báo cáo đang lưu ở dạng “Bản nháp”")}</p>
       <p className="mt-1 text-muted">{t("Lý do:")}</p>
       <ul className="mt-1 list-disc space-y-1 pl-5">
         {draftState.reasons.map((reason) => (
@@ -56,7 +54,7 @@ function DraftNotice({
                 onClick={() => onJump(reason.target)}
                 className="font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900"
               >
-                {t("Đi tới đây")}
+                {t("Đi đến câu hỏi")}
               </button>
             ) : null}
           </li>
@@ -64,7 +62,7 @@ function DraftNotice({
       </ul>
       <p className="mt-2 text-muted">
         {t(
-          "Để báo cáo ở trạng thái “Hoàn tất tự khai”: điền đủ thông tin doanh nghiệp, trả lời đầy đủ các câu hỏi bắt buộc và chọn “Có” ở câu xác nhận của người có thẩm quyền.",
+          "Để báo cáo chuyển sang “Hoàn tất tự khai”, bạn cần điền đủ thông tin doanh nghiệp, trả lời đầy đủ các câu hỏi bắt buộc và chọn “Có” ở phần xác nhận của người có thẩm quyền.",
         )}
       </p>
     </div>
