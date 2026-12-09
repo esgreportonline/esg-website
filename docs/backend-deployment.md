@@ -49,7 +49,7 @@ Yêu cầu bắt buộc:
 
 - **Diễn tập khôi phục** trên máy sạch ít nhất mỗi quý, ghi lại thời gian; một bản sao lưu chưa từng khôi phục thì chưa tính là có.
 - Cảnh báo (email cho quản trị) khi job sao lưu thất bại hoặc bản mới nhất quá 36 giờ.
-- Nơi lưu sao lưu ngoài máy: Cloudflare R2 (đã chốt 05/12/2026). Cảnh báo email khi sao lưu lỗi cần `BREVO_API_KEY`, `ALERT_FROM`, `ALERT_EMAIL` trong `backup.env`; dịch vụ `backup` báo `unhealthy` khi bản thành công gần nhất quá 36 giờ. Bản sao lưu cục bộ giữ 14 bản trong volume `backups`.
+- Nơi lưu sao lưu ngoài máy: Cloudflare R2 (đã chốt 05/12/2026). Cảnh báo email khi sao lưu lỗi cần `BREVO_API_KEY`, `ALERT_FROM`, `ALERT_EMAIL` trong `backup.env`; dịch vụ `backup` báo `unhealthy` khi bản thành công gần nhất quá 36 giờ. Bản sao lưu cục bộ giữ 14 bản trong volume `backups`. Khi chưa cấu hình R2 (05/12/2026: bạn chưa có tài khoản Cloudflare cho công ty), dịch vụ chỉ sao lưu trên máy chủ và in cảnh báo; phải bật R2 trước cutover.
 
 ## 4. CI/CD
 

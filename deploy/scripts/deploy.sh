@@ -17,7 +17,7 @@ else
 fi
 
 docker compose -f compose.prod.yaml pull api web
-docker compose -f compose.prod.yaml up -d --remove-orphans
+docker compose -f compose.prod.yaml up -d --build --remove-orphans
 
 for attempt in $(seq 1 30); do
   status="$(docker compose -f compose.prod.yaml ps --format '{{.Health}}' api | head -n 1)"

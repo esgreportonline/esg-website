@@ -94,6 +94,8 @@ Sau khi quản trị đầu tiên đã đăng nhập được, xóa dòng `ADMIN
 
 ## Bước 7. Sao lưu lên Cloudflare R2
 
+Bước này có thể làm sau. Nếu để trống các dòng `R2_*` và `BACKUP_PASSPHRASE` trong `backup.env`, dịch vụ vẫn sao lưu database mỗi đêm ngay trên máy chủ (giữ 14 bản trong volume `backups`) và in cảnh báo. Bản này chỉ bảo vệ khi dữ liệu bị xóa hoặc hỏng, **không bảo vệ khi mất máy chủ**, nên bật R2 trước khi chuyển tên miền thật. Khi có thông tin R2, điền vào `backup.env` rồi chạy `docker compose -f compose.prod.yaml up -d backup` để bật.
+
 1. Đăng nhập Cloudflare, vào **R2 Object Storage**, tạo bucket tên `esg-backup`. Gói miễn phí gồm 10 GB lưu trữ mỗi tháng; vượt thì tính $0,015 mỗi GB mỗi tháng. R2 không cần chuyển DNS sang Cloudflare.
 2. Trong R2 chọn **Manage API tokens**, tạo token quyền **Object Read & Write**, giới hạn cho bucket `esg-backup`. Ghi lại Access Key ID, Secret Access Key. Account ID hiện ở trang R2.
 3. Chọn một cụm mật khẩu dài làm `BACKUP_PASSPHRASE`. Bản sao lưu được mã hóa bằng cụm này; **mất nó thì không giải mã được bản sao lưu**. Lưu ở ít nhất hai nơi ngoài máy chủ (ví dụ trình quản lý mật khẩu và một bản in cất kỹ).
