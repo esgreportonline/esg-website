@@ -22,9 +22,9 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 7.6 | Giữ hồ sơ đã xác minh và xóa hồ sơ (xong 01/12/2026) | Không tự xóa hồ sơ đã xác minh email; nút **Xóa hồ sơ**; sửa hai lỗi quyền với báo cáo chưa xác minh; `claimToken` 7 ngày; tìm yêu cầu tư vấn theo điện thoại | `apps/api`, `packages/shared`, `apps/web` (admin) | Tái hiện hai lỗi rồi sửa; xóa đúng dữ liệu theo vai trò |
 | 8 | Chuyển frontend sang API v2 (xong 03/12/2026) | Thay route handler gọi Apps Script bằng gọi `/api/v1`; thêm dialog nhắc xác thực email; câu hỏi thêm theo lĩnh vực phụ và hoạt động đặc thù (QĐ-04); giữ nguyên trải nghiệm điền/xuất | `apps/web`, `apps/api` | Kiểm thử đầu-cuối: điền → xuất → xác thực → xem lại → xóa; ca định tuyến QA02–QA04 |
 | 9 | Chuyển dữ liệu (xong 04/12/2026) | Công cụ `pnpm --filter api migrate:sheet` (đặt trong `apps/api/src/sheet-migration`), chạy khô và chạy thật, báo cáo đối chiếu | Công cụ nhập, báo cáo đối chiếu | Số dòng/tệp/dung lượng khớp, mẫu sha256 |
-| 10 | Hạ tầng và cutover (cấu hình xong 05/12/2026, chờ bạn triển khai) | Docker Compose, Caddy, sao lưu lên R2 và diễn tập khôi phục, CI/CD, hướng dẫn DNS và email Brevo, chuyển | `deploy/`, `.github/workflows/deploy.yml`, `docs/huong-dan-trien-khai.md` | Danh sách ở `backend-deployment.md`, mục 6 |
+| 10 | Hạ tầng và cutover (cấu hình xong 05/12/2026, đã triển khai và chuyển tên miền 09/12/2026) | Docker Compose, Caddy, sao lưu lên R2 và diễn tập khôi phục, CI/CD, hướng dẫn DNS và email Brevo, chuyển | `deploy/`, `.github/workflows/deploy.yml`, `docs/huong-dan-trien-khai.md` | Danh sách ở `backend-deployment.md`, mục 6 |
 
-Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã xong (xem mục 1.15), GĐ 9 đã xong (xem mục 1.16), GĐ 10 đã xong phần cấu hình (xem mục 1.17).**
+Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã xong (xem mục 1.15), GĐ 9 đã xong (xem mục 1.16), GĐ 10 đã xong cấu hình và đã triển khai thật (xem mục 1.17).**
 
 ### 1.1 Kết quả giai đoạn 1 (23/11/2026)
 
@@ -224,7 +224,10 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 - `.github/workflows/deploy.yml` (dựng ảnh, đẩy GHCR, SSH triển khai sau khi CI xanh) và thêm bước `docker-build` vào CI. Thêm `.gitattributes` ép dòng mới kiểu Unix cho script, tránh lỗi khi sửa trên Windows.
 - Hướng dẫn từng bước: `docs/huong-dan-trien-khai.md` (máy chủ, DNS, Brevo SPF/DKIM/DMARC, R2, secret GitHub, lần triển khai đầu, nhập bộ câu hỏi, chuyển dữ liệu Sheet, kiểm tra, diễn tập khôi phục, cutover).
 - Chưa kiểm chứng được ở môi trường phát triển: dựng ảnh Docker (không có Docker daemon), chạy Caddy, sao lưu lên R2 thật, gửi thư Brevo thật, triển khai thật. Những mục này kiểm chứng ở lần triển khai đầu theo hướng dẫn. Đã kiểm tra: cú pháp YAML và script, `docker compose config` với cấu hình mẫu.
-- Việc còn lại để cutover: bạn thực hiện hướng dẫn, đặc biệt diễn tập khôi phục và kiểm tra thư OTP vào hộp thư chính.
+- Triển khai thật 09/12/2026 (máy chủ PA Việt Nam 103.1.238.96, tên miền `esgreportonline.com`): CI xanh, Deploy xanh, `api` và `db` `healthy`; nhập bộ câu hỏi 0.1 (175 câu, 173 đã duyệt); chuyển dữ liệu Sheet (6 khách, 19 bài, 4 số liệu, 1241 bản dịch, 20 tệp ảnh); đổi DNS từ Vercel sang máy chủ (`@` A và `www` A).
+- Phát hiện khi triển khai: PA chặn cổng 22 từ nước ngoài, nên GitHub Actions không SSH vào được; đã cho `sshd` nghe thêm cổng 2222, thêm secret `VPS_PORT=2222`, `VPS_KNOWN_HOSTS` dạng `[IP]:2222 ssh-rsa ...` (máy chỉ có khóa RSA). Nhánh `backend` đã merge vào `main` (có xung đột bản dịch `en/fr/zh.json` đã sửa tay). Các thay đổi này ghi trong `huong-dan-trien-khai.md`, không đổi mã.
+- Từ giờ: mỗi lần `main` nhận mã, CI chạy, CI xanh thì Deploy tự cập nhật máy chủ.
+- Còn lại, do bạn thực hiện: bật sao lưu Cloudflare R2 (hiện chỉ sao lưu cục bộ trên cùng máy chủ), diễn tập khôi phục, kiểm tra thư OTP về hộp thư chính và đăng nhập quản trị trên tên miền thật, xóa `ADMIN_BOOTSTRAP_PASSWORD` khỏi `api.env` sau khi đăng nhập được, giữ Sheet/Drive chỉ đọc 90 ngày, xóa tên miền khỏi dự án Vercel sau vài ngày ổn định.
 
 ## 2. Nguyên tắc kiểm thử
 

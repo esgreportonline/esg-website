@@ -1,6 +1,6 @@
 # ESGstudio v2: Triển khai và sao lưu
 
-**Đã làm ở GĐ 10 (05/12/2026):** cấu hình nằm ở thư mục `deploy/`, các bước triển khai từng bước ở [huong-dan-trien-khai.md](huong-dan-trien-khai.md). Đã chốt: Cloud Server của PA Việt Nam, DNS giữ ở PA Việt Nam, sao lưu ngoài máy lên Cloudflare R2, email gửi từ tên miền chính qua Brevo. Các ảnh Docker chưa được dựng thử trong môi trường phát triển (không có Docker daemon); bước `docker-build` của CI dựng cả ba ảnh để lỗi hiện ra ở CI, không phải trên máy chủ.
+**Đã làm ở GĐ 10 (cấu hình 05/12/2026, triển khai thật 09/12/2026):** cấu hình nằm ở thư mục `deploy/`, các bước triển khai từng bước ở [huong-dan-trien-khai.md](huong-dan-trien-khai.md). Đã chốt: Cloud Server của PA Việt Nam, DNS giữ ở PA Việt Nam, sao lưu ngoài máy lên Cloudflare R2, email gửi từ tên miền chính qua Brevo. Ngày 09/12/2026 CI dựng được ảnh `api` và `web`, đẩy lên GHCR, Deploy chạy `deploy.sh` thành công, `api` và `db` báo `healthy`, đã nhập bộ câu hỏi 0.1 và dữ liệu Sheet (6 khách, 19 bài, 20 tệp ảnh, 4 số liệu, 1241 bản dịch), và tên miền `esgreportonline.com` đã chuyển từ Vercel sang máy chủ này. **Cổng SSH 22 bị PA chặn từ nước ngoài, nên SSH dùng cổng 2222** (xem mục 4).
 
 ## 1. Thành phần chạy trên VPS
 
@@ -12,9 +12,9 @@
 | `db` | `postgres:18` | Volume riêng, không mở cổng ra ngoài. Từ PG 18 image dùng thư mục dữ liệu theo phiên bản, nên mount volume vào `/var/lib/postgresql` (không phải `/var/lib/postgresql/data`) như `compose.dev.yaml` |
 | `backup` | tiện ích `pg_dump` + công cụ đồng bộ | Chạy theo lịch, xem mục 3 |
 
-Volume: `pgdata` (database), `files` (tệp người dùng), `backups` (bản sao tại máy). Chỉ Caddy mở cổng 80/443.
+Volume: `pgdata` (database), `files` (tệp người dùng), `backups` (bản sao tại máy). Chỉ Caddy mở cổng 80/443 cho website; SSH nghe ở cổng 22 và 2222 (tường lửa `ufw` cho phép 22, 80, 443, 2222).
 
-Cấu hình máy chủ: 2 vCPU, 4 GB RAM, 80 GB SSD, Ubuntu 24.04 LTS. Tăng dần theo dung lượng tệp minh chứng.
+Cấu hình máy chủ: 2 vCPU, 4 GB RAM, 80 GB SSD; máy PA cấp thực tế chạy Ubuntu 22.04 LTS (24.04 chưa kiểm chứng). Tăng dần theo dung lượng tệp minh chứng.
 
 Các file: `deploy/compose.prod.yaml`, `deploy/Caddyfile`, `deploy/Dockerfile.api`, `deploy/Dockerfile.web`, `deploy/backup/` (ảnh sao lưu và script), `deploy/scripts/` (`setup-server.sh`, `deploy.sh`, `rollback.sh`, `restore-drill.sh`), bản mẫu `*.env.example`. Ảnh `api` và `web` mang cả kho mã đã cài đủ thư viện (nặng, nhưng chạy được công cụ nhập bằng `docker compose exec api node --import tsx ...`); có thể thu nhỏ sau bằng `pnpm deploy`.
 
@@ -53,11 +53,12 @@ Yêu cầu bắt buộc:
 
 ## 4. CI/CD
 
-Đã làm ở GĐ 10 (`.github/workflows/deploy.yml`): sau khi CI thành công trên `main`, dựng ảnh `esg-api` và `esg-web`, đẩy lên GHCR với tag `sha-<12 ký tự>` và `latest`, SSH vào máy chủ chạy `deploy.sh` (kéo ảnh, `up -d`, chờ `api` khỏe, lưu tag trước vào `.previous-tag`; `rollback.sh` quay lui). Secret cần có: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, tùy chọn `VPS_PORT`. Ý định ban đầu: GitHub Actions: build `@esg/shared` (`pnpm --filter @esg/shared build`, các script của `apps/api` tự gọi), kiểm tra kiểu, lint, kiểm thử → build image → đẩy lên GHCR → SSH vào VPS chạy `docker compose pull && docker compose up -d`. Migration chạy bởi `api` khi khởi động; có khóa advisory để tránh hai instance chạy cùng lúc. Có bước quay lui (`docker compose` giữ tag image trước).
+Đã làm ở GĐ 10 (`.github/workflows/deploy.yml`): sau khi CI thành công trên `main`, dựng ảnh `esg-api` và `esg-web`, đẩy lên GHCR với tag `sha-<12 ký tự>` và `latest`, SSH vào máy chủ chạy `deploy.sh` (kéo ảnh, `up -d`, chờ `api` khỏe, lưu tag trước vào `.previous-tag`; `rollback.sh` quay lui). Secret (đặt trong environment `production`): `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_PORT`. Thực tế đang dùng `VPS_PORT=2222` vì PA chặn cổng 22 từ nước ngoài (GitHub Actions bị `Connection timed out`), và `VPS_KNOWN_HOSTS` ở dạng `[IP]:2222 ssh-rsa ...` (máy PA chỉ có khóa RSA). Quy trình bắt đầu khi `main` nhận mã (đẩy trực tiếp hoặc merge Pull Request): CI chạy trên `main`, CI xanh thì Deploy tự chạy; Pull Request và nhánh khác chỉ chạy CI; có thể chạy tay Deploy bằng `workflow_dispatch`. Quy trình tự đăng nhập GHCR trên máy chủ bằng `GITHUB_TOKEN`, ảnh để riêng tư. Ý định ban đầu: GitHub Actions: build `@esg/shared` (`pnpm --filter @esg/shared build`, các script của `apps/api` tự gọi), kiểm tra kiểu, lint, kiểm thử → build image → đẩy lên GHCR → SSH vào VPS chạy `docker compose pull && docker compose up -d`. Migration chạy bởi `api` khi khởi động; có khóa advisory để tránh hai instance chạy cùng lúc. Có bước quay lui (`docker compose` giữ tag image trước).
 
 ## 5. Tên miền, DNS, Cloudflare
 
 - Tên miền mua ở PA Việt Nam. **Đã chốt (05/12/2026): giữ DNS ở PA Việt Nam**, trỏ bản ghi A về IP máy chủ. Cloudflare chỉ dùng cho R2 (sao lưu), không giữ DNS.
+- **Đã chuyển 09/12/2026** cho `esgreportonline.com`: `@` loại A `216.198.79.1` (Vercel) đổi thành `103.1.238.96`; `www` CNAME `a62f05302b50c89d.vercel-dns-017.com.` (Vercel) đổi thành A `103.1.238.96`. Các bản ghi khác (Brevo, `_dmarc`, MX, `mail`, `ftp`, `*`, SPF, Google) giữ nguyên. Đường lui: đặt lại hai giá trị Vercel cũ (TTL 360 giây). Caddy chuyển `www` về tên miền chính, nên `PUBLIC_BASE_URL` là `https://esgreportonline.com`.
 - Cloudflare miễn phí cho nhu cầu cơ bản (DNS, proxy, chứng chỉ); đăng ký bằng email, rồi đổi nameserver của tên miền ở PA Việt Nam sang nameserver Cloudflare. Thiết kế hiện tại chạy đúng cả hai cách, chỉ cần cấu hình `TRUSTED_PROXY` để lấy IP thật cho giới hạn tần suất.
 - Email gửi đi cần bản ghi SPF, DKIM, DMARC cho tên miền (QĐ-14).
 
@@ -65,7 +66,7 @@ Yêu cầu bắt buộc:
 
 1. Chạy nhập dữ liệu thử và đối chiếu (xem `backend-migration.md`).
 2. Khôi phục thử từ sao lưu thành công.
-3. Kiểm tra gửi/nhận OTP từ tên miền thật, không vào thư rác. Cần làm trước: xác thực tên miền ở Brevo (thêm bản ghi SPF/DKIM/DMARC do Brevo cung cấp vào DNS), tạo người gửi trên tên miền đó rồi đổi `MAIL_FROM`; trong lúc phát triển dùng người gửi đã xác minh tạm.
+3. Kiểm tra gửi/nhận OTP từ tên miền thật, không vào thư rác. Đã làm: Brevo báo tên miền `Authenticated` (DKIM và DMARC đã có), người gửi `no-reply@esgreportonline.com` đã xác minh, `MAIL_FROM` đã đổi. **Chưa kiểm tra thực tế thư OTP về hộp thư chính.** Không bấm "Activate for API keys" ở Brevo (giới hạn theo IP sẽ chặn thư nếu chưa khai báo IP máy chủ).
 4. Kiểm thử tải: nhiều người cùng điền và xuất báo cáo.
 5. Đã thông báo thời điểm chuyển và việc đăng nhập lại.
 6. Sheet/Drive đã chuyển sang chỉ đọc và đã có bản sao nguyên trạng.

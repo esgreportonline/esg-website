@@ -88,10 +88,12 @@ Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 
 
 | Việc | Chốt |
 | --- | --- |
-| Nhà cung cấp máy chủ và cấu hình | Cloud Server của PA Việt Nam, Ubuntu 24.04 LTS, 2 vCPU, 4 GB RAM, 80 GB SSD |
+| Nhà cung cấp máy chủ và cấu hình | Cloud Server của PA Việt Nam, 2 vCPU, 4 GB RAM, 80 GB SSD; thực tế PA cấp Ubuntu 22.04 LTS |
+| Cổng SSH (09/12/2026) | PA chặn cổng 22 từ nước ngoài, nên GitHub Actions không vào được. Chốt dùng cổng 2222 cho SSH (giữ cả 22 cho bạn dùng trong nước), secret `VPS_PORT=2222` |
 | Nơi lưu sao lưu ngoài máy | Cloudflare R2 (gói miễn phí 10 GB lưu trữ mỗi tháng, vượt thì $0,015 mỗi GB mỗi tháng); mã hóa phía máy bằng cụm mật khẩu do bạn giữ |
-| DNS | Giữ ở PA Việt Nam, chỉ trỏ bản ghi A về IP máy chủ |
-| Nhà cung cấp email | Brevo (gói miễn phí 300 thư/ngày); gửi từ tên miền chính của website, xác thực SPF, DKIM, DMARC ở DNS của PA |
+| DNS | Giữ ở PA Việt Nam, chỉ trỏ bản ghi A về IP máy chủ. Đã chuyển 09/12/2026 từ Vercel: `@` và `www` đều là bản ghi A về `103.1.238.96` |
+| Nhà cung cấp email | Brevo (gói miễn phí 300 thư/ngày); gửi từ tên miền chính của website (người gửi `no-reply@esgreportonline.com`, không dùng Gmail), xác thực DKIM và DMARC ở DNS của PA |
+| Sao lưu ngoài máy (R2) | Hoãn vì công ty chưa có tài khoản Cloudflare (05/12/2026). Hiện chỉ sao lưu cục bộ trên máy chủ, **không bảo vệ khi mất máy chủ**. Bạn quyết định chuyển tên miền trước khi bật R2 (09/12/2026); cần bật R2 sớm nhất có thể |
 
 ## Cần xác nhận khi làm GĐ 8 (03/12/2026)
 
