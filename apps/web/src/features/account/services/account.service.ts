@@ -1,3 +1,5 @@
+import { ApiError, apiJson, apiSend, networkError } from "@/lib/api-client";
+
 export class AccountError extends Error {
   readonly status: number;
   readonly retryAfter: number | null;
@@ -17,8 +19,6 @@ export class AccountError extends Error {
   }
 }
 
-const GENERIC_ERROR = "Không kết nối được. Vui lòng thử lại.";
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -28,42 +28,24 @@ function readNumber(source: Record<string, unknown>, key: string): number | null
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-async function send(
-  url: string,
-  init: RequestInit,
-): Promise<unknown> {
-  let response: Response;
-  try {
-    response = await fetch(url, init);
-  } catch {
-    throw new AccountError(GENERIC_ERROR, 0);
+function toAccountError(error: unknown): AccountError {
+  if (error instanceof ApiError) {
+    return new AccountError(error.message, error.status, error.retryAfter, error.triesLeft);
   }
-  const payload: unknown = await response.json().catch(() => null);
-  if (response.ok) {
-    return payload;
-  }
-  const error = isRecord(payload) ? payload["error"] : null;
-  throw new AccountError(
-    isRecord(error) && typeof error["message"] === "string"
-      ? error["message"]
-      : GENERIC_ERROR,
-    response.status,
-    isRecord(error) ? readNumber(error, "retryAfter") : null,
-    isRecord(error) ? readNumber(error, "triesLeft") : null,
-  );
+  throw error;
 }
 
-function postJson(url: string, body: Record<string, unknown>): Promise<unknown> {
-  return send(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+async function call(task: () => Promise<unknown>): Promise<unknown> {
+  try {
+    return await task();
+  } catch (error) {
+    throw toAccountError(error);
+  }
 }
 
 export async function fetchSessionEmail(): Promise<string | null> {
   try {
-    const payload = await send("/api/auth/me", { cache: "no-store" });
+    const payload = await apiJson("/auth/me", { cache: "no-store" });
     const email = isRecord(payload) ? payload["email"] : null;
     return typeof email === "string" ? email : null;
   } catch {
@@ -75,7 +57,7 @@ export async function requestEmailCode(input: {
   email: string;
   locale: string;
 }): Promise<{ resendAfter: number }> {
-  const payload = await postJson("/api/auth/email/request", input);
+  const payload = await call(() => apiSend("/auth/email/request", "POST", input));
   const resendAfter = isRecord(payload) ? readNumber(payload, "resendAfter") : null;
   return { resendAfter: resendAfter ?? 60 };
 }
@@ -84,14 +66,14 @@ export async function verifyEmailCode(input: {
   email: string;
   code: string;
 }): Promise<string> {
-  const payload = await postJson("/api/auth/email/verify", input);
+  const payload = await call(() => apiSend("/auth/email/verify", "POST", input));
   const email = isRecord(payload) ? payload["email"] : null;
   if (typeof email !== "string") {
-    throw new AccountError(GENERIC_ERROR, 0);
+    throw new AccountError(networkError().message, 0);
   }
   return email;
 }
 
 export async function logoutEmail(): Promise<void> {
-  await send("/api/auth/logout", { method: "POST" });
+  await call(() => apiSend("/auth/logout", "POST"));
 }

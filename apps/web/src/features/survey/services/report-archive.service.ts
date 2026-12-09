@@ -1,86 +1,65 @@
-import type { ReportArchiveFormat, ReportFinishInput } from "@esg/shared";
+import type { ReportArchiveLocale } from "@esg/shared";
 
-export class ReportArchiveError extends Error {
-  readonly retryable: boolean;
+import { ApiError, apiFetch, apiSend, messageForCode } from "@/lib/api-client";
 
-  constructor(message: string, retryable: boolean) {
-    super(message);
-    this.name = "ReportArchiveError";
-    this.retryable = retryable;
-  }
+export interface ReportExportResult {
+  readonly exportId: string;
+  readonly reportCode: string;
+  readonly attachToken: string | null;
+  readonly claimToken: string | null;
 }
 
-const GENERIC_ERROR = "Không lưu được báo cáo.";
+export interface ReportExportRequest {
+  readonly reportCode: string;
+  readonly claimToken: string | null;
+  readonly locale: ReportArchiveLocale;
+  readonly status: "draft" | "complete";
+  readonly theme: "default" | "brand";
+  readonly snapshot: string;
+  readonly pdf: { readonly name: string; readonly blob: Blob };
+  readonly docx: { readonly name: string; readonly blob: Blob };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-async function readFailure(response: Response): Promise<ReportArchiveError> {
-  const payload: unknown = await response.json().catch(() => null);
-  const error = isRecord(payload) ? payload["error"] : null;
-  const message =
-    isRecord(error) && typeof error["message"] === "string"
-      ? error["message"]
-      : GENERIC_ERROR;
-  return new ReportArchiveError(message, response.status >= 500);
+function readString(source: Record<string, unknown>, key: string): string | null {
+  const value = source[key];
+  return typeof value === "string" ? value : null;
 }
 
-export async function postReportChunk(input: {
-  uploadId: string;
-  format: ReportArchiveFormat;
-  index: number;
-  total: number;
-  chunk: Blob;
-}): Promise<void> {
+export async function postReportExport(
+  request: ReportExportRequest,
+): Promise<ReportExportResult> {
   const body = new FormData();
-  body.append("uploadId", input.uploadId);
-  body.append("format", input.format);
-  body.append("index", String(input.index));
-  body.append("total", String(input.total));
-  body.append("chunk", input.chunk, `${input.format}-${input.index}.part`);
-
-  let response: Response;
-  try {
-    response = await fetch("/api/reports/upload", { method: "POST", body });
-  } catch {
-    throw new ReportArchiveError(GENERIC_ERROR, true);
+  body.append("reportCode", request.reportCode);
+  if (request.claimToken !== null) {
+    body.append("claimToken", request.claimToken);
   }
-  if (!response.ok) {
-    throw await readFailure(response);
-  }
-}
+  body.append("locale", request.locale);
+  body.append("status", request.status);
+  body.append("theme", request.theme);
+  body.append("snapshot", request.snapshot);
+  body.append("pdf", request.pdf.blob, request.pdf.name);
+  body.append("docx", request.docx.blob, request.docx.name);
 
-export interface ReportFinishResult {
-  readonly exportId: string;
-  readonly attachToken: string | null;
-}
-
-export async function postReportFinish(
-  payload: ReportFinishInput,
-): Promise<ReportFinishResult> {
-  let response: Response;
-  try {
-    response = await fetch("/api/reports/finish", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+  const response = await apiFetch("/reports/exports", { method: "POST", body });
+  const payload: unknown = await response.json().catch(() => null);
+  const exportId = isRecord(payload) ? readString(payload, "exportId") : null;
+  const reportCode = isRecord(payload) ? readString(payload, "reportCode") : null;
+  if (exportId === null || reportCode === null) {
+    throw new ApiError({
+      status: response.status,
+      code: "internal_error",
+      message: messageForCode("internal_error"),
     });
-  } catch {
-    throw new ReportArchiveError(GENERIC_ERROR, true);
   }
-  if (!response.ok) {
-    throw await readFailure(response);
-  }
-  const result: unknown = await response.json().catch(() => null);
-  const exportId = isRecord(result) ? result["exportId"] : null;
-  if (typeof exportId !== "string") {
-    throw new ReportArchiveError(GENERIC_ERROR, false);
-  }
-  const attachToken = isRecord(result) ? result["attachToken"] : null;
   return {
     exportId,
-    attachToken: typeof attachToken === "string" ? attachToken : null,
+    reportCode,
+    attachToken: isRecord(payload) ? readString(payload, "attachToken") : null,
+    claimToken: isRecord(payload) ? readString(payload, "claimToken") : null,
   };
 }
 
@@ -88,17 +67,14 @@ export async function postReportAttach(input: {
   exportId: string;
   attachToken: string;
 }): Promise<void> {
-  let response: Response;
-  try {
-    response = await fetch("/api/reports/attach", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-  } catch {
-    throw new ReportArchiveError(GENERIC_ERROR, true);
-  }
-  if (!response.ok) {
-    throw await readFailure(response);
-  }
+  await apiSend(`/reports/exports/${encodeURIComponent(input.exportId)}/attach`, "POST", {
+    attachToken: input.attachToken,
+  });
+}
+
+export async function postReportClaim(input: {
+  reportCode: string;
+  claimToken: string;
+}): Promise<void> {
+  await apiSend("/reports/claim", "POST", input);
 }

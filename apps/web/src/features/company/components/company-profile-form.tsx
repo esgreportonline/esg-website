@@ -24,7 +24,6 @@ import { msg, translateOptions, useT } from "@/features/locale";
 import { REPORT_PERIOD_OPTIONS } from "../constants";
 import type { CompanyField, CompanyFormValues } from "../constants";
 import { isCompanyField } from "../lib/company-values";
-import { getReportCode, saveReportCode } from "../lib/report-code-storage";
 import { SaveCompanyError, saveCompany } from "../services/save-company";
 import { BusinessProfileSection } from "./business-profile-section";
 import { CollapsibleSection } from "./collapsible-section";
@@ -110,12 +109,7 @@ export function CompanyProfileForm({
     setSubmitError(null);
     setIsSaving(true);
     try {
-      const saved = await saveCompany({
-        values,
-        logo,
-        reportCode: getReportCode(),
-      });
-      saveReportCode(saved.reportCode);
+      const saved = await saveCompany({ values, logo });
       onSaved?.();
       setSavedCode(saved.reportCode);
     } catch (error) {

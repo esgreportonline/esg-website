@@ -21,7 +21,6 @@ export const REPORT_ARCHIVE_LIMITS = {
   maxChunks: 12,
   maxSnapshotChars: 600_000,
   maxFileNameLength: 120,
-  keepExports: 5,
 } as const;
 
 export const REPORT_FILE_SIGNATURES: Record<

@@ -1,0 +1,302 @@
+# Hướng dẫn dùng trang quản trị v2 (`/quan-tri`)
+
+Áp dụng từ giai đoạn 8 (03/12/2026). Trang quản trị gọi API mới (`apps/api`) và ghi vào PostgreSQL.
+
+> **Từ giai đoạn 8:** website công khai đọc và ghi qua API v2 (bài viết, số liệu, bản dịch, bộ câu hỏi, form liên hệ, góp ý, lượt thích). Những gì lưu hoặc xuất bản ở trang quản trị này hiện ra trên website, tối đa chậm khoảng 1 phút do bộ nhớ đệm. Website không còn đọc Google Sheet; bài viết mẫu cũng đã bỏ, nên trang Về ESG Report Online trống tới khi có bài đã đăng.
+
+> **Thấy thiếu dữ liệu?** Xem mục 7 (Dữ liệu tự xóa) trước: hệ thống có tự dọn một số dữ liệu quá hạn.
+
+## 1. Đăng nhập và quyền
+
+- Mở `/quan-tri`, nhập email và mật khẩu của tài khoản quản trị. Mật khẩu chung `ADMIN_PASSWORD` không còn dùng.
+- Tài khoản đầu tiên tạo từ `ADMIN_BOOTSTRAP_EMAIL` và `ADMIN_BOOTSTRAP_PASSWORD` trong `apps/api/.env` (chỉ khi chưa có tài khoản nào). Các tài khoản sau tạo ở mục **Tài khoản**.
+- Sai mật khẩu 5 lần thì khóa 15 phút.
+- Phiên hết hạn khi đang làm: hộp **Đăng nhập lại** hiện ra, đăng nhập xong thì nội dung đang gõ vẫn còn.
+- Đổi mật khẩu của mình: **Đổi mật khẩu** ở thanh bên. Các thiết bị khác bị đăng xuất.
+
+| Vai trò | Thấy các mục |
+| --- | --- |
+| Quản trị viên (`admin`) | Tất cả |
+| Biên tập nội dung (`content`) | Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Dữ liệu tự xóa, Giải pháp carbon |
+| Vận hành (`ops`) | Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Dữ liệu tự xóa, Giải pháp carbon |
+
+Danh sách nào có bộ lọc thì bộ lọc nằm trên địa chỉ trang, có thể gửi đường dẫn cho đồng nghiệp.
+
+## 2. Khách hàng
+
+| Mục | Làm được gì |
+| --- | --- |
+| Yêu cầu tư vấn | Tìm theo mã, tên, email, điện thoại (số điện thoại gõ liền hay có dấu cách, dấu chấm đều được); lọc loại, trạng thái, người phụ trách. Mở một yêu cầu để đổi trạng thái, ưu tiên, người phụ trách, hẹn gọi lại, kết quả, thêm ghi chú |
+| Doanh nghiệp | Tìm theo tên, mã số thuế, email, điện thoại (số điện thoại gõ liền hay có dấu cách, dấu chấm đều được). Mở hồ sơ để xem thông tin, báo cáo, lịch sử đồng ý; sửa trạng thái chăm sóc, người phụ trách, ngày liên hệ tiếp theo, ghi chú |
+| Phản hồi | Xem đánh giá gửi trực tiếp và qua thư mời, điểm trung bình |
+
+Nút **Xuất CSV** và **Xuất Excel** tải đúng danh sách đang lọc (tối đa 10.000 dòng). Mỗi lần xuất được ghi nhật ký.
+
+Ở mục **Doanh nghiệp**, hồ sơ sắp bị hệ thống tự dọn có nhãn **Tự xóa sau (ngày giờ)**. Hồ sơ đã xác minh email hoặc đã có dữ liệu chăm sóc (mục 7.1) không bị việc dọn tự động xóa; trang hồ sơ ghi ở dòng **Xác minh email**. Chọn **Chờ tự xóa** ở ô lọc **Tự xóa** để xem riêng các hồ sơ này, hạn gần nhất đứng đầu. File xuất có cột **Tự xóa sau**. Mở một hồ sơ như vậy sẽ thấy khung cảnh báo ghi lý do, những gì mất theo và cách giữ.
+
+### 2.1 Tải báo cáo của doanh nghiệp
+
+Dùng cho **Quản trị viên** và **Vận hành**.
+
+1. Mở **Doanh nghiệp**, bấm tên doanh nghiệp.
+2. Ở bảng **Báo cáo đã xuất**, bấm **Tải PDF** hoặc **Tải Word** trên dòng cần lấy.
+
+| Trong bảng | Ý nghĩa |
+| --- | --- |
+| Đầy đủ, Bản nháp | **Bản nháp** là báo cáo được xuất khi doanh nghiệp chưa điền đủ |
+| Tiếng Việt, Tiếng Anh… | Ngôn ngữ của báo cáo |
+| Xóa sau (ngày giờ) | Lần xuất chưa gắn với email đã xác minh, được giữ 7 ngày. Cần giữ lâu hơn thì tải về trước thời điểm này |
+| Không có nút Tải Word | Lần xuất đó chỉ có tệp PDF |
+
+- Mọi lần xuất đều được lưu, không giới hạn số lượng. Lần xuất chỉ mất khi người dùng tự xóa, hoặc khi quá 7 ngày mà chưa gắn với email đã xác minh.
+- Dung lượng lưu trữ tăng theo số lần xuất. Xem ở **Trạng thái và cài đặt** (mục 5.2), phần dung lượng theo loại.
+- Mỗi lượt tải được ghi nhật ký. Báo cáo chứa thông tin của doanh nghiệp: chỉ tải khi cần và không chuyển cho người không liên quan.
+- Quản trị không sửa, tải lên hay xóa riêng từng báo cáo.
+- Từ giai đoạn 8, báo cáo tạo trên website công khai lưu ở hệ thống này và hiện ở đây. Báo cáo cũ trên Google Drive chỉ vào đây sau khi chuyển dữ liệu (GĐ 9).
+
+### 2.2 Xóa hồ sơ doanh nghiệp
+
+Chỉ **Quản trị viên** thấy mục này. Dùng khi doanh nghiệp yêu cầu xóa dữ liệu hoặc hồ sơ là dữ liệu rác.
+
+1. Trước khi xóa theo yêu cầu, xác nhận người yêu cầu đúng là chủ hồ sơ. Cần giữ tệp nào thì tải về trước.
+2. Mở **Doanh nghiệp**, bấm tên doanh nghiệp.
+3. Ở cột bên phải, khung **Xóa hồ sơ**, bấm **Xóa hồ sơ**.
+4. Đọc hộp xác nhận (tên doanh nghiệp, số báo cáo, số lần xuất) rồi bấm **Xóa vĩnh viễn**.
+
+| Bị xóa | Được giữ |
+| --- | --- |
+| Hồ sơ, thông tin liên hệ, logo, lịch sử đồng ý, dữ liệu chăm sóc | Yêu cầu tư vấn và ghi chú của yêu cầu, kể cả thông tin liên hệ trong đó |
+| Báo cáo, mọi lần xuất (PDF, Word), tệp minh chứng, bản nháp của các báo cáo đó | Phản hồi, đánh giá |
+| | Tài khoản đăng nhập của người dùng và bản nháp không gắn báo cáo |
+
+- **Không khôi phục được trên trang quản trị.** Tệp xóa hẳn khỏi máy chủ sau 7 ngày; bản sao lưu (nếu có) theo quy định sao lưu.
+- Nếu khách yêu cầu xóa toàn bộ dữ liệu cá nhân, phần **Được giữ** chưa xóa được trên trang quản trị: báo bộ phận kỹ thuật.
+- Mỗi lần xóa được ghi nhật ký.
+
+## 3. Nội dung
+
+### 3.1 Bài viết
+
+- **Đăng bài mới** để soạn; **Lưu nháp** hoặc **Đăng bài**. Bài đã đăng có thể **Gỡ về nháp**.
+- Đường dẫn (slug) tự tạo từ tiêu đề, sửa được; không trùng trong cùng một mục.
+- Ảnh PNG, JPG, WEBP tối đa 3 MB. Gỡ ảnh khỏi bài hoặc xóa bài thì ảnh không còn dùng được dọn tự động.
+- Rời trang khi chưa lưu sẽ được hỏi lại.
+
+### 3.2 Số liệu thành tựu
+
+Tối đa 8 số liệu, đổi thứ tự bằng nút lên, xuống. Xóa hết và lưu thì dải số liệu bị ẩn.
+
+### 3.3 Bản dịch
+
+- Chọn ngôn ngữ (Anh, Pháp, Trung), lọc theo tình trạng, tìm theo chữ nguồn hoặc bản dịch.
+- Sửa một đoạn: bản sửa tay luôn được ưu tiên; bỏ bản sửa tay thì quay lại bản máy dịch.
+- **Dịch phần còn thiếu**, **Thử lại đoạn bị lỗi**, **Dọn bản dịch không còn dùng**.
+- Máy dịch cần `GEMINI_API_KEY` trong `apps/api/.env`. Không có khóa vẫn sửa tay được.
+- Bản dịch của nội dung quản trị lưu trong cơ sở dữ liệu. Chữ cố định của giao diện (nút, nhãn, tiêu đề) lưu trong mã nguồn, chưa sửa được ở đây.
+
+## 4. Bộ câu hỏi
+
+### 4.1 Nguyên tắc
+
+- Bộ câu hỏi có phiên bản: **Bản nháp** (sửa được), **Đang xuất bản** (chỉ xem, khảo sát đang dùng), **Đã lưu trữ** (chỉ xem).
+- Mỗi lần chỉ một bản đang xuất bản. Báo cáo đã tạo giữ phiên bản đã dùng.
+- Mọi chỉnh sửa làm trên bản nháp, khảo sát chỉ đổi khi bấm **Xuất bản**.
+- Có hai cách sửa, dùng cách nào cũng được: sửa trực tiếp trên trang (4.3), hoặc tải file Excel về sửa rồi nhập lại (4.5).
+
+### 4.2 Lần đầu
+
+Nếu danh sách phiên bản còn trống, bấm **Nhập từ Excel** rồi chọn một trong hai cách:
+
+- **Đã có bộ câu hỏi trên Google Sheet cũ:** trong Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**, chọn file đó, bấm **Kiểm tra file** → **Nhập thành bản nháp**.
+- **Soạn từ đầu:** bấm **Tải file mẫu trống**, điền theo tab **Hướng dẫn** trong file, rồi nhập lại.
+
+Sau đó mở bản nháp → **Kiểm tra & xuất bản**.
+
+### 4.3 Sửa câu hỏi trên trang
+
+1. Bấm **Sửa bộ câu hỏi**. Hệ thống mở bản nháp đang có, hoặc tạo bản nháp mới từ bản đang xem.
+2. Chọn tab (Hồ sơ, Chung, 8 ngành). Có ô tìm, bộ lọc duyệt và mức khai báo; bộ lọc triển khai nằm trong **Lọc nâng cao**.
+3. Bấm vào câu cần sửa, sửa ở khung bên phải, bấm **Lưu câu hỏi** hoặc Ctrl+S.
+
+| Muốn làm | Cách làm |
+| --- | --- |
+| Thêm câu | **Thêm câu hỏi**; mã câu để trống thì tự cấp |
+| Nhân bản | Mở câu → **Nhân bản** |
+| Chèn đúng chỗ, đổi thứ tự | Ô **Vị trí trong tab**, hoặc nút lên, xuống trong danh sách |
+| Ẩn tạm | Đổi **Trạng thái duyệt** khác `Đã duyệt` |
+| Loại bỏ nhưng còn lưu | Trạng thái `Loại bỏ` |
+| Xóa hẳn | **Xóa câu**, hoặc tích nhiều câu rồi xóa |
+| Duyệt hàng loạt | Tích các câu → đổi trạng thái duyệt, mức khai báo, bắt buộc, triển khai → **Áp dụng** |
+| Ghi tình trạng triển khai, nguồn tham chiếu | Mục **Nâng cao** (chỉ để theo dõi công việc, không đổi khảo sát) |
+
+Khi duyệt một câu mà để trống người duyệt và ngày duyệt, hệ thống tự điền tên bạn và ngày hôm nay.
+
+Các quy tắc tự động:
+
+- Nhóm câu hỏi tự tạo theo **Chủ đề** (mỗi nhóm lưu nháp tối đa 5 câu); không cần tạo hay đổi tên nhóm.
+- Mã câu đã từng xuất bản không đổi được, vì câu trả lời lưu theo mã.
+- Loại trả lời quyết định bộ lựa chọn và cách kiểm tra dữ liệu (thay các cột `option_set_id`, `validation_rule` của tab 12).
+- Mức `Mở rộng` chỉ hỏi doanh nghiệp từ 50 người.
+- Một số câu có cảnh báo vì báo cáo đang đọc theo mã; xóa hoặc ẩn sẽ làm báo cáo thiếu dữ liệu.
+
+### 4.4 Xuất bản
+
+**Kiểm tra & xuất bản** liệt kê lỗi (phải sửa), lưu ý (đọc rồi quyết định) và số câu thêm mới, có sửa, đã bỏ so với bản đang dùng. Bấm vào một dòng để mở câu đó. Hết lỗi mới bấm được **Xuất bản**.
+
+Muốn quay lại bản cũ: mở bản **Đã lưu trữ** → **Xuất bản lại**.
+
+### 4.5 Sửa bằng Excel
+
+#### Lấy file
+
+| Nút | Ở đâu | File nhận được |
+| --- | --- | --- |
+| **Tải Excel** | Mỗi phiên bản trong danh sách và trong trang sửa | Toàn bộ câu hỏi của phiên bản đó |
+| **Tải bản nháp đang sửa**, **Tải bộ câu hỏi đang dùng** | Hộp **Nhập từ Excel** | Như trên |
+| **Tải file mẫu trống** | Hộp **Nhập từ Excel** | File đúng mẫu, chưa có câu nào |
+
+File gồm tab **Hướng dẫn** và 10 tab câu hỏi từ `01 Hồ sơ` đến `10 Khác`. Ô có danh sách chọn thì chọn trong danh sách.
+
+Màu tiêu đề cột:
+
+- **Nền đỏ gạch** (Trụ cột, Câu hỏi): bắt buộc điền ở mọi dòng có câu hỏi. Tab Hồ sơ chỉ có Câu hỏi.
+- **Nền xanh đậm** (các cột còn lại): được để trống. Riêng Mã câu chỉ để trống ở câu mới.
+- Cột tên **Bắt buộc** hỏi doanh nghiệp có phải trả lời câu đó không, không phải bạn có phải điền cột đó không.
+
+| Cột | Ghi chú |
+| --- | --- |
+| Mã câu | Câu mới thì để trống, hệ thống tự cấp |
+| Trụ cột | Bắt buộc. Tab Hồ sơ không có cột này |
+| Câu hỏi | Bắt buộc |
+| Loại trả lời | Để trống: tab Hồ sơ là Văn bản, tab khác là Thực hành |
+| Bắt buộc, Mức khai báo, Trạng thái duyệt | Để trống: Có, Cơ bản, Chờ duyệt |
+| Chủ đề, Hướng dẫn điền, Bằng chứng gợi ý, Gợi ý cải thiện, Đơn vị, Góp ý | Được để trống |
+| Người duyệt, Ngày duyệt | Câu mới được duyệt mà để trống thì tự điền người nhập và ngày nhập |
+
+#### Cách sửa
+
+| Muốn làm | Trong file |
+| --- | --- |
+| Sửa câu | Sửa ngay trên dòng, giữ nguyên Mã câu |
+| Thêm câu | Viết một dòng mới ở đúng tab, để trống Mã câu |
+| Xóa câu | Xóa cả dòng |
+| Ẩn tạm | Đổi Trạng thái duyệt |
+| Đổi thứ tự | Di chuyển cả dòng |
+
+Không đổi tên tab, không đổi tên hoặc xóa cột.
+
+#### Nhập lại
+
+1. **Nhập từ Excel** → chọn file → **Kiểm tra file**. Lỗi được chỉ rõ tab và số dòng.
+2. Đọc số câu **Thêm mới**, **Có sửa**, **Đã bỏ**.
+3. Bấm **Nhập thành bản nháp** (hoặc **Thay bản nháp** nếu đã có bản nháp).
+4. Mở bản nháp → **Kiểm tra & xuất bản**.
+
+Lưu ý:
+
+- File nhập lên **thay toàn bộ** bộ câu hỏi của bản nháp. Câu không còn trong file sẽ bị bỏ. Nếu sau khi tải file bạn lại sửa trên trang, những sửa đổi đó cũng bị file ghi đè.
+- Sau khi nhập, muốn sửa tiếp bằng Excel thì tải file mới về để có mã của các câu vừa thêm.
+- Dữ liệu không có trong file (tình trạng triển khai, nguồn tham chiếu, cấu hình kỹ thuật) được giữ theo mã câu.
+- Để trống **Số phiên bản** (mục Tùy chọn) thì hệ thống ghi vào bản nháp đang có, hoặc tạo số phiên bản mới. Số đã xuất bản hoặc lưu trữ không ghi đè được.
+- File tải từ Google Sheet cũ vẫn nhập được. Riêng với file này, nếu không nhập số phiên bản thì hệ thống lấy số ghi trong file.
+
+#### File kỹ thuật (chỉ quản trị viên)
+
+Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải file kỹ thuật**. File theo định dạng Google Sheet cũ, có tab 01–10, `12 Logic cho Bình`, `18 Quy tắc minh chứng`, `19 Ca mẫu kiểm thử AI`. Chỉ dùng khi lập trình viên cần sửa ba tab cuối; sửa xong nhập lại bằng **Nhập từ Excel**.
+
+- Tab 12: cấu hình của từng câu (định tuyến theo ngành, loại dữ liệu, trạng thái triển khai).
+- Tab 18 và 19: dữ liệu chuẩn bị cho tính năng AI đánh giá minh chứng, chưa làm. Hiện khảo sát và báo cáo không dùng.
+
+### 4.6 Khác với Google Sheet
+
+| Việc | Trang quản trị |
+| --- | --- |
+| Tab 18, 19 | Dữ liệu được giữ nhưng không sửa trên trang; chỉ sửa qua file kỹ thuật |
+| Các tab 00, 11, 13, 14, 15, 16, 17 | Không lưu và không sửa được ở đây (website không đọc các tab này). Giữ file Sheet gốc để tra cứu; các file tải về không có các tab này |
+| Câu hỏi thêm theo lĩnh vực phụ, hoạt động đặc thù | Đã áp dụng từ giai đoạn 8: doanh nghiệp chọn lĩnh vực phụ hoặc hoạt động đặc thù sẽ thấy thêm câu của nhóm đó, nên có thể thấy nhiều câu hơn trước |
+| Lịch sử sửa từng ô, hoàn tác như Sheet | Không có. Có phiên bản: xóa bản nháp để bỏ mọi sửa đổi, hoặc xuất bản lại bản cũ |
+| Nhiều người sửa cùng lúc | Được, nhưng hai người cùng sửa một ô thì người lưu sau thắng |
+| Thêm lĩnh vực (ngành) mới | Cần lập trình viên, như trước |
+
+## 5. Hệ thống (chỉ quản trị viên)
+
+### 5.1 Tài khoản
+
+Thêm tài khoản, đổi họ tên, vai trò, đặt lại mật khẩu, tắt **Đang hoạt động**. Không xóa tài khoản để giữ lịch sử. Hệ thống không cho vô hiệu hóa quản trị viên cuối cùng.
+
+### 5.2 Trạng thái và cài đặt
+
+| Phần | Nội dung |
+| --- | --- |
+| Cài đặt | Số ngày sau khi xuất báo cáo thì mời đánh giá (1–29); email nhận thông báo yêu cầu mới. Để trống thì dùng mặc định (5 ngày; `ADMIN_NOTIFY_EMAIL`) |
+| Việc nền | Giải thích từng việc, lần chạy gần nhất, đã dọn bao nhiêu, nút **Chạy ngay** (chỉ dọn dữ liệu đã quá hạn) |
+| Thư | Thư gửi lỗi, đang chờ, đã gửi. **Gửi lại** hoặc **Xóa** thư lỗi. Thư chứa mã OTP không gửi lại được |
+| Tệp lưu trữ | Tệp bị mất trên đĩa, tệp thừa (xóa được nếu cũ hơn 24 giờ), tệp đang chờ dọn, dung lượng theo loại |
+
+## 6. Giải pháp carbon
+
+Hai trang **Trồng rừng** và **Tín chỉ carbon** là bản mẫu, chưa lưu dữ liệu. Nay phải đăng nhập mới xem được.
+
+## 7. Dữ liệu tự xóa
+
+Trên trang quản trị: mục **Dữ liệu tự xóa** ở thanh bên, mọi tài khoản đều xem được. Mục này ghi cùng nội dung dưới đây và, với quản trị viên và vận hành, số hồ sơ doanh nghiệp đang chờ tự xóa.
+
+Dữ liệu quá hạn được hệ thống tự dọn, đó không phải lỗi. **Dữ liệu đã dọn không khôi phục được trên trang quản trị.** Nếu mất thứ không nằm trong các trường hợp dưới đây, hãy báo quản trị viên.
+
+### 7.1 Doanh nghiệp và báo cáo
+
+**Xác minh email** là bước người làm khảo sát nhập mã 6 số gửi tới email của họ, thực hiện trong 7 ngày sau khi xuất báo cáo. Quá hạn thì phải xuất lại báo cáo rồi mới xác minh được. Quản trị không làm thay được.
+
+**Dữ liệu chăm sóc** là một trong bốn thứ ở khung **Chăm sóc khách hàng** của hồ sơ:
+
+- Trạng thái chăm sóc khác **Mới**.
+- Ghi chú chăm sóc.
+- Người phụ trách.
+- Ngày liên hệ tiếp theo.
+
+**Hồ sơ đã xác minh email** là hồ sơ từng có báo cáo được xác minh. Đây là khách hàng thật: hệ thống **không bao giờ tự xóa**, kể cả khi người dùng đã xóa hết báo cáo.
+
+Hồ sơ chưa xác minh nhưng có dữ liệu chăm sóc thì việc dọn tự động **chỉ xóa báo cáo quá hạn, giữ lại hồ sơ**. Trang hồ sơ ghi rõ **Hồ sơ này được giữ lại vì đã có dữ liệu chăm sóc**.
+
+| Dữ liệu | Khi nào bị xóa | Mất những gì | Muốn giữ thì làm gì |
+| --- | --- | --- | --- |
+| **Hồ sơ doanh nghiệp** | Chỉ khi chưa xác minh email, chưa có dữ liệu chăm sóc và không còn báo cáo nào (hai dòng dưới) | Hồ sơ biến khỏi danh sách, cùng thông tin liên hệ, logo và lịch sử đồng ý. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ | Trước hạn, doanh nghiệp xác minh email, hoặc lưu dữ liệu chăm sóc cho hồ sơ |
+| Bản xuất báo cáo chưa xác minh email | 7 ngày sau khi xuất | Tệp PDF, Word và câu trả lời của lần xuất đó | Xác minh email, hoặc tải tệp về trước hạn |
+| Báo cáo chưa xuất lần nào, chưa xác minh | 7 ngày sau khi khai thông tin doanh nghiệp | Mã báo cáo đã cấp và dữ liệu đi kèm | Xuất báo cáo rồi xác minh email |
+| Bản nháp khảo sát lưu trên hệ thống | 12 tháng không cập nhật | Câu trả lời đang làm dở | Người dùng mở và lưu lại |
+
+Ví dụ: doanh nghiệp xuất báo cáo ngày 1/12 và không xác minh email. Danh sách hiện nhãn **Tự xóa sau 8/12**. Nếu ngày 5/12 họ xuất thêm một lần, hạn của hồ sơ lùi thành 12/12 (bản ngày 1/12 vẫn bị xóa ngày 8/12). Nếu ngày 6/12 bạn ghi chú vào hồ sơ, nhãn biến mất: ngày 8/12 và 12/12 hai bản xuất vẫn bị xóa, còn hồ sơ được giữ.
+
+Bỏ giữ một hồ sơ: đưa trạng thái về **Mới**, xóa ghi chú, người phụ trách và ngày liên hệ. Nếu hồ sơ không còn báo cáo nào, nó sẽ tự xóa sau 7 ngày kể từ lúc lưu; trong thời gian đó nhập lại dữ liệu chăm sóc là giữ được.
+
+### 7.2 Bài viết, ảnh và bản dịch
+
+| Dữ liệu | Khi nào bị xóa | Ghi nhớ |
+| --- | --- | --- |
+| Ảnh đã tải lên nhưng bài chưa được lưu | 24 giờ sau khi tải lên | Thêm ảnh xong bấm **Lưu nháp** hoặc **Đăng bài** |
+| Ảnh đã gỡ khỏi bài, hoặc thuộc bài đã xóa | Ngừng dùng ngay nếu không bài nào khác dùng, xóa hẳn sau 7 ngày | Giữ ảnh gốc trên máy của bạn |
+| Bản dịch máy của đoạn chữ không còn dùng | Mỗi ngày | Bản sửa tay luôn được giữ; đoạn chữ dùng lại thì được dịch lại |
+
+### 7.3 Dữ liệu kỹ thuật
+
+| Dữ liệu | Khi nào bị xóa |
+| --- | --- |
+| Dòng thư đã gửi trong danh sách (thư đã tới người nhận không bị ảnh hưởng) | Sau 30 ngày, dọn mỗi tuần một lần |
+| Mã xác nhận email | 1 ngày sau khi hết hạn hoặc đã dùng |
+| Phiên đăng nhập đã hết hạn | Dọn mỗi giờ |
+| Bộ đếm chống thao tác dồn dập | Sau 2 ngày |
+
+### 7.4 Không bao giờ tự xóa
+
+Báo cáo đã xác minh email (chỉ mất khi người dùng tự xóa hoặc quản trị viên xóa hồ sơ); hồ sơ doanh nghiệp đã xác minh email (chỉ quản trị viên xóa được); hồ sơ doanh nghiệp đã có dữ liệu chăm sóc (việc dọn tự động không xóa hồ sơ); yêu cầu tư vấn và ghi chú; phản hồi; bài viết (kể cả nháp) và số liệu; bản dịch sửa tay; mọi phiên bản bộ câu hỏi; tài khoản; nhật ký thao tác; thư gửi lỗi.
+
+### 7.5 Chỉ mất khi có người bấm xóa
+
+Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu hỏi trong bản nháp (nhập Excel trùng số phiên bản một bản nháp sẽ thay bản nháp đó); thư gửi lỗi và tệp thừa; báo cáo, minh chứng, bản nháp do người dùng tự xóa (hồ sơ doanh nghiệp đã xác minh vẫn được giữ); hồ sơ doanh nghiệp do quản trị viên xóa (mục 2.2).
+
+### 7.6 Lưu ý
+
+- Việc dọn chạy theo lịch nên dữ liệu có thể còn thêm một thời gian ngắn sau hạn.
+- Tệp của dữ liệu đã dọn còn trên máy chủ thêm 7 ngày. Cần lấy lại một tệp thì báo bộ phận kỹ thuật ngay trong thời gian này; cách này không đưa hồ sơ đã xóa trở lại danh sách.
+- Các quy tắc trên áp dụng cho mọi báo cáo tạo trên website từ giai đoạn 8. Báo cáo cũ còn trên Google Drive chưa nằm trong hệ thống này.
+

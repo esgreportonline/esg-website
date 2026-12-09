@@ -1,4 +1,9 @@
+import { HEADCOUNT_TIERS, INDUSTRY_SOURCES } from "@esg/shared";
 import type { InquiryKind } from "@esg/shared";
+
+import { getReportCode } from "@/features/company";
+import { msg } from "@/features/locale";
+import { ApiError, apiJson, apiSend } from "@/lib/api-client";
 
 import type { InquiryFormValues } from "../constants";
 
@@ -12,64 +17,84 @@ export class SubmitContactError extends Error {
   }
 }
 
-const GENERIC_ERROR = "Không gửi được yêu cầu. Vui lòng thử lại sau.";
+const INQUIRY_ERROR = msg("Không gửi được yêu cầu. Vui lòng thử lại sau.");
+const FEEDBACK_ERROR = msg("Không gửi được ý kiến. Vui lòng thử lại sau.");
+const INVALID_INQUIRY = msg(
+  "Thông tin yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại và để lại ít nhất email hoặc số điện thoại.",
+);
+const INVALID_FEEDBACK = msg("Vui lòng chọn mức đánh giá từ 1 đến 5.");
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+const SECTOR_BY_INDUSTRY: Readonly<Record<string, string>> = INDUSTRY_SOURCES;
+
+function isHeadcountTier(value: string): boolean {
+  return Object.hasOwn(HEADCOUNT_TIERS, value);
 }
 
-function readFields(source: unknown): Record<string, string> {
-  const fields: Record<string, string> = {};
-  if (!isRecord(source)) {
-    return fields;
+function toFailure(error: unknown, fallback: string, invalid: string): SubmitContactError {
+  if (error instanceof ApiError) {
+    const message =
+      error.code === "invalid_inquiry" || error.code === "invalid_feedback"
+        ? invalid
+        : error.code === "rate_limited" || error.code === "network_error"
+          ? error.message
+          : fallback;
+    return new SubmitContactError(message, error.fields);
   }
-  for (const [key, message] of Object.entries(source)) {
-    if (typeof message === "string") {
-      fields[key] = message;
-    }
-  }
-  return fields;
+  return new SubmitContactError(fallback);
 }
 
-async function post(body: Record<string, unknown>): Promise<void> {
-  let response: Response;
-  try {
-    response = await fetch("/api/contact", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new SubmitContactError(GENERIC_ERROR);
-  }
-  if (response.ok) {
-    return;
-  }
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-  const error = isRecord(payload) ? payload["error"] : null;
-  throw new SubmitContactError(
-    isRecord(error) && typeof error["message"] === "string"
-      ? error["message"]
-      : GENERIC_ERROR,
-    isRecord(error) ? readFields(error["fields"]) : {},
-  );
-}
-
-export function submitInquiry(
+export async function submitInquiry(
   kind: InquiryKind,
   values: InquiryFormValues,
+  contactConsent: boolean,
 ): Promise<void> {
-  return post({ type: "inquiry", kind, ...values });
+  const sector = SECTOR_BY_INDUSTRY[values.industry];
+  const reportCode = getReportCode();
+  try {
+    await apiSend("/inquiries", "POST", {
+      kind,
+      companyName: values.name,
+      contactEmail: values.email,
+      contactPhone: values.phone,
+      message: values.description,
+      contactConsent,
+      ...(isHeadcountTier(values.headcount) ? { headcountTier: values.headcount } : {}),
+      ...(sector === undefined ? {} : { sector }),
+      ...(reportCode === null ? {} : { reportCode }),
+    });
+  } catch (error) {
+    throw toFailure(error, INQUIRY_ERROR, INVALID_INQUIRY);
+  }
 }
 
-export function submitFeedback(values: {
+export async function submitFeedback(values: {
+  rating: number;
   comment: string;
   email: string;
 }): Promise<void> {
-  return post({ type: "feedback", ...values });
+  try {
+    await apiSend("/feedback", "POST", values);
+  } catch (error) {
+    throw toFailure(error, FEEDBACK_ERROR, INVALID_FEEDBACK);
+  }
+}
+
+export async function submitInviteFeedback(
+  token: string,
+  values: { rating: number; comment: string },
+): Promise<void> {
+  try {
+    await apiSend(`/feedback/invite/${encodeURIComponent(token)}`, "POST", values);
+  } catch (error) {
+    throw toFailure(error, FEEDBACK_ERROR, INVALID_FEEDBACK);
+  }
+}
+
+export async function inspectFeedbackInvite(token: string): Promise<boolean> {
+  try {
+    await apiJson(`/feedback/invite/${encodeURIComponent(token)}`, { cache: "no-store" });
+    return true;
+  } catch {
+    return false;
+  }
 }

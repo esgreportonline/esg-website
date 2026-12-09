@@ -1,6 +1,8 @@
 # Bối cảnh dự án ESGstudio (file bàn giao cho phiên làm việc mới)
 
-Đọc file này trước khi làm. Tình trạng: phần 1–11 cập nhật đến ngày 05/11/2026, phần 12 (trang Về ESG Report Online, trang quản trị, Tư vấn, SEO) cập nhật đến ngày 08/11/2026. Mục nào ghi "cần kiểm tra" là điều chưa được xác nhận trong mã nguồn lúc viết.
+Đọc [quy-trinh-lam-viec.md](quy-trinh-lam-viec.md) trước (cách làm việc và cách trả kết quả), rồi đọc file này. Tình trạng: phần 1–11 cập nhật đến ngày 05/11/2026, phần 12 (trang Về ESG Report Online, trang quản trị, Tư vấn, SEO) cập nhật đến ngày 08/11/2026. Mục nào ghi "cần kiểm tra" là điều chưa được xác nhận trong mã nguồn lúc viết.
+
+> **Cập nhật 23/11/2026: hướng đi mới là bản production v2** (NestJS + PostgreSQL tự host trên một VPS, bỏ Google Sheet, Apps Script, Drive, Vercel và hướng Cloudflare). Các mục 2, 3, 4, 13 và phần Apps Script ở mục 12 mô tả **bản demo hiện tại** và sẽ lỗi thời khi chuyển. Thiết kế v2 ở mục 14 và `docs/backend-*.md`. Giai đoạn 0 (tài liệu) đến 8 đã xong (cập nhật 02/12/2026); kế tiếp là giai đoạn 9; xem mục 14.
 
 ## 1. Cách làm việc với người dùng (Bình)
 
@@ -20,13 +22,13 @@ Website khảo sát ESG miễn phí cho doanh nghiệp. Doanh nghiệp điền t
 
 - `apps/web`: Next.js (App Router, Turbopack), Tailwind v4, @react-pdf/renderer, zod 4.
 - `packages/shared` (`@esg/shared`): kiểu dữ liệu, quy tắc câu trả lời, `buildReportModel`, test bằng `tsx --test`.
-- `apps/api`: **chưa tạo**, đã thay bằng Google Sheet + Apps Script.
+- `apps/api`: bản v2 (NestJS 12 + Drizzle + PostgreSQL 18), đã xong giai đoạn 1 đến 7 (khung, database, đăng nhập OTP email, ngân hàng câu hỏi, báo cáo và tệp, quản trị và CRM, bài viết, thống kê, dịch bằng Gemini, giao diện quản trị). Website công khai vẫn dùng Google Sheet + Apps Script cho tới giai đoạn 8; riêng `/quan-tri` đã gọi API v2.
 
 Không còn mock data và không còn bộ câu hỏi do admin nhập trong web. `/admin` được ẩn nhưng giữ code.
 
 ## 3. Nguồn dữ liệu: Google Sheet
 
-- Bộ câu hỏi đọc từ Sheet qua `https://docs.google.com/spreadsheets/d/<id>/gviz/tq?tqx=out:csv&headers=0&sheet=<tên tab>`, dùng fetch của Next với `revalidate` = `SURVEY_REVALIDATE_SECONDS` (mặc định 300 giây). Sheet chia sẻ "anyone with the link".
+- Từ GĐ 8, bộ câu hỏi đọc từ API (`/api/v1/survey-bank`, fetch của Next với `revalidate` 60 giây, giữ bản cũ khi API lỗi). Sheet chỉ còn là nguồn nhập cho `tools/esg-agents` và công cụ nhập bộ câu hỏi.
 - Các tab (theo ghi nhận trong phiên, cần kiểm tra lại với Sheet): `01 Hồ sơ` (P-001…P-025), `02` câu hỏi chung, `03`–`10` câu theo ngành, `11` mức Cơ bản/Mở rộng theo quy mô nhân sự, `12` logic, `13`–`14` quy tắc câu trả lời.
 - Chỉ hiển thị câu hỏi có trạng thái **"Đã duyệt"**.
 - Chọn bộ câu: theo ngành (`MAN`, `RET`, `SER`, `ICT`, `CON`, `AGR`, `EDU`, `OTH` ứng với sản xuất, thương mại, dịch vụ, CNTT, xây dựng, nông nghiệp, giáo dục, đặc thù) và theo quy mô (dưới 50 người = Cơ bản, từ 50 = Mở rộng).
@@ -37,7 +39,7 @@ Không còn mock data và không còn bộ câu hỏi do admin nhập trong web.
 
 - Form thông tin doanh nghiệp (gồm trường của web và của Sheet "Data khách hàng") gửi đến `POST /api/company`, rồi sang Apps Script web app.
 - Apps Script: ghi/cập nhật theo cột "Mã báo cáo" (upsert, có khóa LockService), logo lưu vào thư mục con của từng báo cáo trong Drive (thư mục gốc id `1t67dZNkMMejzQzF29ZMIIjQDvT-Crsir`).
-- Biến môi trường (chỉ tên, giá trị không đưa vào tài liệu): `GOOGLE_SHEET_QUESTIONS_ID`, `GOOGLE_APPS_SCRIPT_URL`, `GOOGLE_APPS_SCRIPT_SECRET`, `SURVEY_REVALIDATE_SECONDS`. Bí mật cũng nằm trong Script Properties của Apps Script. Biến mới thêm sau này xem mục 12.
+- Biến môi trường của `apps/web` (chỉ tên): `API_INTERNAL_URL` và các biến AI tùy chọn trong `.env.example`. Các biến `GOOGLE_*`, `SURVEY_REVALIDATE_SECONDS`, `CRON_SECRET`, `USER_SESSION_SECRET` đã bỏ ở GĐ 8. Biến mới thêm sau này xem mục 12.
 - Biến tùy chọn để trống được hiểu là chưa đặt.
 - Tài liệu: `docs/apps-script/Code.gs`, `docs/huong-dan-cai-dat-apps-script.md`, `docs/huong-dan-quan-tri-bo-cau-hoi.md`. `docs/backend-spec.md` là tài liệu cũ về backend Express, **đã lỗi thời**.
 - Lưu doanh nghiệp xảy ra khi bấm "Lưu thông tin doanh nghiệp" và cả khi bấm xuất báo cáo. Nút lưu doanh nghiệp cũng ghi bản nháp trình duyệt.
@@ -116,6 +118,7 @@ Quyết định đã chốt:
 ## 9. Lệnh thường dùng
 
 - `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm typecheck`, `pnpm lint`
+- Backend v2: `pnpm db:up`, `pnpm db:migrate`, `pnpm db:generate`, `pnpm dev:api`, `pnpm --filter api test`, `pnpm --filter api test:integration` (cần `TEST_DATABASE_URL`).
 - Test shared: chạy trong `packages/shared` (`tsx --test`), file `tests/report-model.test.ts`.
 
 ## 10. Quy ước code
@@ -128,7 +131,8 @@ Quyết định đã chốt:
 
 ## 11. Cách bắt đầu phiên mới
 
-1. Gắn repo (hoặc gửi file nén repo, không kèm `node_modules`, `.next`, `.env`).
+0. Quy trình đầy đủ ở [quy-trinh-lam-viec.md](quy-trinh-lam-viec.md).
+1. Gắn repo (hoặc gửi file nén repo, không kèm `node_modules`, `.next`, `.env`, `dist`, `storage`).
 2. Gửi kèm file mẫu của sếp (hai file .md và các file Word nếu cần).
 3. Nói rõ việc cần làm; nếu là việc hoãn ở mục 8, nói "chốt" kèm quyết định.
 
@@ -153,6 +157,8 @@ Phần này do các phiên làm giao diện (frontend) bổ sung. Quy trình là
 - Loading: `loading.tsx` cho các tuyến public và quản trị; component `Skeleton`, `LoadingRegion` trong `@/components/ui`; `Modal` có prop `dismissible`.
 
 ### 12.3 Trang quản trị `/quan-tri`
+
+> Mục này mô tả bản demo. Từ giai đoạn 7 của v2 (28/11/2026), mã trong repo đã thay trang quản trị này bằng bản gọi API v2 (đăng nhập bằng tài khoản riêng, bỏ `ADMIN_PASSWORD` và các route `api/admin/*`): xem [huong-dan-trang-quan-tri.md](huong-dan-trang-quan-tri.md). Bản demo đang chạy giữ trang cũ cho tới khi cutover.
 
 - Đăng nhập bằng **một mật khẩu chung** ở biến `ADMIN_PASSWORD` (từ 8 ký tự); phiên lưu cookie `esg-admin` (httpOnly, ký HMAC bằng `ADMIN_SESSION_SECRET`, nếu thiếu thì dùng `ADMIN_PASSWORD`; 7 ngày); sai quá 5 lần trong 15 phút thì khóa tạm theo IP. Chưa đặt `ADMIN_PASSWORD` thì trang báo chưa cấu hình.
 - Chức năng: danh sách bài, đăng, lưu nháp, sửa, xóa (hộp thoại xác nhận có trạng thái chờ), sửa dải số liệu thành tựu (tối đa 8 mục) ở `/quan-tri/so-lieu`. Trang đặt `noindex`.
@@ -190,21 +196,21 @@ Phần này do các phiên làm giao diện (frontend) bổ sung. Quy trình là
 
 ## 13. Cập nhật 18/11/2026: lưu báo cáo đã xuất và xác nhận email OTP
 
-Kế hoạch chi tiết, nhật ký từng giai đoạn và bản đồ mã nguồn: [docs/ke-hoach-luu-bao-cao-va-xac-thuc-email.md](ke-hoach-luu-bao-cao-va-xac-thuc-email.md). Cài đặt Apps Script: mục 12 và 13 của [docs/huong-dan-cai-dat-apps-script.md](huong-dan-cai-dat-apps-script.md). Tình trạng (19/11/2026): GĐ1 đến GĐ4 xong (trang "Báo cáo của tôi" ở `/bao-cao-cua-toi`); còn việc Bình thử thật trên Google/Vercel và các việc tùy chọn (captcha, nhắc xem lại báo cáo...).
+Các quy tắc chi tiết đã được gộp vào [docs/backend-migration.md](backend-migration.md) và [docs/backend-api.md](backend-api.md) (file kế hoạch cũ đã xóa). Cài đặt Apps Script: mục 12 và 13 của [docs/huong-dan-cai-dat-apps-script.md](huong-dan-cai-dat-apps-script.md). Tình trạng (19/11/2026): GĐ1 đến GĐ4 xong (trang "Báo cáo của tôi" ở `/bao-cao-cua-toi`); còn việc Bình thử thật trên Google/Vercel và các việc tùy chọn (captcha, nhắc xem lại báo cáo...).
 
 - Mỗi lần bấm "Tạo báo cáo" (đã qua kiểm tra), trình duyệt dựng PDF và Word, chia mảnh 2.499.999 byte gửi qua `/api/reports/upload`, rồi `/api/reports/finish` ghép và lưu vào Drive (`Báo cáo đã xuất/<mã báo cáo>/<mã lần xuất>/`, thư mục này ngang cấp với thư mục logo `FOLDER_ID`, không nằm trong đó) và Sheet (tab `Báo cáo đã xuất`, `Nội dung khảo sát`). Chạy trong lúc loading của nút; người dùng **không** thấy thông báo "đã lưu", lưu lỗi thì im lặng. Mỗi mã báo cáo giữ 5 lần xuất mới nhất. Không lưu ảnh minh chứng.
-- Email OTP là tùy chọn, nằm trong hộp thoại tải. Gmail thường chỉ gửi khoảng 100 người nhận mỗi ngày (dùng chung với Tư vấn, Góp ý), nên trần 60 mã OTP mỗi ngày. Mã nằm ở `CacheService`, phiên ở cookie `esg-user` ký bằng `USER_SESSION_SECRET`. Email chủ sở hữu chỉ lấy từ cookie phía máy chủ, không bao giờ từ client.
+- Email OTP là tùy chọn, nằm trong hộp thoại tải. Gmail thường chỉ gửi khoảng 100 người nhận mỗi ngày (dùng chung với Tư vấn, Góp ý), nên trần 60 mã OTP mỗi ngày. Mã nằm ở `CacheService`, phiên ở cookie `esg-user` ký bằng `USER_SESSION_SECRET`. Email chủ sở hữu chỉ lấy từ cookie phía máy chủ, không bao giờ từ client. (Từ GĐ 8: OTP, phiên và liên kết báo cáo do `apps/api` xử lý; website chỉ gọi `/api/v1/auth/*`.)
 - Trang `/bao-cao-cua-toi` (`noindex`): đăng nhập OTP, danh sách theo mã báo cáo, tải lại PDF/Word (stream qua `/api/my-reports/[id]/file`), mở lại để chỉnh sửa (ghi localStorage rồi về `/`), xóa, đăng xuất. Email luôn lấy từ cookie và Apps Script kiểm chủ sở hữu lần nữa. Xóa đưa file và thư mục vào Thùng rác Drive, xóa hàng Sheet, không đụng logo hay `Data khách hàng`.
 - Quy ước đã chốt: SMS bỏ (tốn phí); email đã xác thực xem được mọi báo cáo gắn email đó từ bất kỳ thiết bị nào; báo cáo xuất trước khi xác thực chỉ gắn được cho lần xuất đang mở.
 - Bẫy đã gặp: base64 của các mảnh chỉ nối được khi kích thước mảnh chia hết cho 3; `next/headers` và `server-only` được giả trong `apps/web/tests/setup/`; thứ tự khóa i18n sắp theo `localeCompare(..., "vi")`; file `Code.gs` có thể là CRLF trên máy Windows.
 
-## 14. Cập nhật 20/11/2026: hướng chuyển toàn bộ sang Cloudflare
+## 14. Cập nhật 23/11/2026: bản production v2 (NestJS + PostgreSQL trên VPS)
 
-Kế hoạch đầy đủ: [docs/ke-hoach-chuyen-cloudflare.md](ke-hoach-chuyen-cloudflare.md). **Chưa có code**; còn các điểm cần Bình chốt (mục 2 của tài liệu đó). Phiên làm việc về Cloudflare phải đọc tài liệu đó trước và **không tự code** khi chưa được chốt.
+Thay hướng Cloudflare (đã bỏ, file kế hoạch đã xóa). Tài liệu: [backend-spec.md](backend-spec.md), [backend-database.md](backend-database.md), [backend-api.md](backend-api.md), [backend-migration.md](backend-migration.md), [backend-deployment.md](backend-deployment.md), [backend-roadmap.md](backend-roadmap.md), [backend-quyet-dinh-can-chot.md](backend-quyet-dinh-can-chot.md). **Giai đoạn 1 đến 8 (23/11 đến 02/12/2026) đã code, từ giai đoạn 9 chưa** (trạng thái chi tiết ở `backend-roadmap.md`); phiên làm việc về v2 phải đọc các tài liệu này trước và **không tự code** khi Bình chưa nói "làm giai đoạn tiếp theo". Trước mỗi giai đoạn phải nói rõ giai đoạn đó sẽ làm gì.
 
-- Hướng đã chốt: deploy trên Cloudflare (Workers + OpenNext, D1, R2, Email Service, Cron Triggers), chấp nhận build lại backend, trả gói Workers Paid 5 USD/tháng, muốn tạm ngưng khi vượt hạn mức, giữ nguyên mọi tính năng hiện có.
-- Hiện trạng cần thay: Google Sheet, Drive, Apps Script (`MailApp`, `CacheService`, `LockService`, `LanguageApp`, trigger) đằng sau lớp `server/*` của Next. Giới hạn tần suất đang nằm trong RAM tiến trình nên phải đổi khi lên Workers.
-- PDF và Word được dựng ở **trình duyệt**, máy chủ chỉ lưu file; rủi ro chạy react-pdf trên Workers vì thế thấp.
-- Spending limit của Cloudflare chỉ áp dụng cho Workers và Durable Objects, không phải trần cứng; cần giới hạn thêm trong code (mục 6 của tài liệu kế hoạch).
-- Bộ câu hỏi đề xuất giữ ở Google Sheet giai đoạn đầu (Bình không muốn sửa cấu trúc Sheet).
-- Apps Script giữ chạy song song cho tới khi cắt chuyển.
+- Đã chốt 23/11/2026: theo cột "Đề xuất" cho mọi QĐ; QĐ-01 giữ như demo; QĐ-20 Node 24 LTS. Phiên bản khóa: NestJS 12.6.0, Drizzle ORM 0.45.4, drizzle-kit 0.31.11, TypeScript 6.0.3 cho `apps/api`, PostgreSQL 18.7.
+- Công nghệ: NestJS 12, PostgreSQL 18 tự host, Drizzle ORM 0.45.x, Docker Compose, Caddy; frontend, backend, database cùng một VPS, triển khai một lần khi viết lại xong. Bỏ hẳn Google Sheet, Apps Script, Drive, Vercel; trang quản trị tự xây.
+- Chuyển toàn bộ dữ liệu Sheet/Drive, không mất gì; database có sao lưu tự động. Email OTP và thông báo qua dịch vụ ngoài: đã chọn Brevo (gói miễn phí 300 thư/ngày), Resend là dự phòng; tên miền gửi thư xác thực ở giai đoạn hạ tầng.
+- Đã chốt: tệp minh chứng và bản nháp trên server chỉ cho người đã xác thực email (chưa xác thực giữ nháp trong trình duyệt, có dialog nhắc); CRM nằm hoàn toàn trong trang quản trị, có nút xuất file; AI đánh giá minh chứng **chưa làm**, chỉ chừa chỗ mở rộng.
+- Hạ tầng (VPS, sao lưu ngoài máy, DNS, Cloudflare hay không) làm sau cùng. Tên miền mua ở PA Việt Nam.
+- Mọi thay đổi ảnh hưởng tính năng hoặc trải nghiệm so với bản demo được liệt kê ở `backend-quyet-dinh-can-chot.md` để Bình quyết định.

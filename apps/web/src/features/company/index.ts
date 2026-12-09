@@ -10,7 +10,10 @@ export type { CompanyField, CompanyFormValues } from "./constants";
 export { isCompanyField, pickCompanyValues } from "./lib/company-values";
 export {
   clearReportCode,
+  getClaimToken,
   getReportCode,
+  saveClaimToken,
   saveReportCode,
+  saveReportSession,
 } from "./lib/report-code-storage";
 export { SaveCompanyError, saveCompany } from "./services/save-company";

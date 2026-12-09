@@ -46,6 +46,7 @@ export function ContactDialog({ kind, onClose }: ContactDialogProps) {
   const t = useT();
   const copy = INQUIRY_COPY[kind];
   const [values, setValues] = useState<InquiryFormValues>(INQUIRY_INITIAL_VALUES);
+  const [contactConsent, setContactConsent] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
@@ -85,7 +86,7 @@ export function ContactDialog({ kind, onClose }: ContactDialogProps) {
 
     setIsSubmitting(true);
     try {
-      await submitInquiry(kind, values);
+      await submitInquiry(kind, values, contactConsent);
       setIsDone(true);
     } catch (error) {
       if (error instanceof SubmitContactError) {
@@ -256,6 +257,24 @@ export function ContactDialog({ kind, onClose }: ContactDialogProps) {
               />
             </Field>
           </div>
+
+          <label
+            htmlFor="inquiry-contact-consent"
+            className="flex items-start gap-2 text-sm"
+          >
+            <input
+              id="inquiry-contact-consent"
+              type="checkbox"
+              checked={contactConsent}
+              onChange={(event) => setContactConsent(event.target.checked)}
+              className="mt-0.5 size-4 accent-primary-600"
+            />
+            <span>
+          {t(
+            "Tôi đồng ý để ESG Report Online liên hệ lại theo thông tin đã cung cấp.",
+          )}
+        </span>
+          </label>
 
           {submitError ? (
             <p role="alert" className="text-sm text-danger-600">

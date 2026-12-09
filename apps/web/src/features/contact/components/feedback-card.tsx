@@ -1,7 +1,7 @@
 "use client";
 
-import { feedbackSchema, FEEDBACK_INVITE_DELAY_DAYS } from "@esg/shared";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { FEEDBACK_INVITE_DELAY_DAYS, FEEDBACK_RATINGS, feedbackSchema } from "@esg/shared";
+import { CheckCircle2, Loader2, Send, Star } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -11,12 +11,14 @@ import { useT } from "@/features/locale";
 import { SubmitContactError, submitFeedback } from "../services/submit-contact";
 
 interface FeedbackErrors {
+  rating?: string;
   comment?: string;
   email?: string;
 }
 
 export function FeedbackCard() {
   const t = useT();
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [email, setEmail] = useState("");
   const [errors, setErrors] = useState<FeedbackErrors>({});
@@ -31,12 +33,15 @@ export function FeedbackCard() {
     }
     setSubmitError(null);
 
-    const parsed = feedbackSchema.safeParse({ comment, email });
+    const parsed = feedbackSchema.safeParse({ rating, comment, email });
     if (!parsed.success) {
       const next: FeedbackErrors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
-        if ((key === "comment" || key === "email") && !(key in next)) {
+        if (
+          (key === "rating" || key === "comment" || key === "email") &&
+          !(key in next)
+        ) {
           next[key] = issue.message;
         }
       }
@@ -47,7 +52,7 @@ export function FeedbackCard() {
     setErrors({});
     setIsSubmitting(true);
     try {
-      await submitFeedback({ comment, email });
+      await submitFeedback({ rating, comment, email });
       setIsDone(true);
     } catch (error) {
       setSubmitError(
@@ -73,6 +78,38 @@ export function FeedbackCard() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="mt-3 space-y-4">
+          <Field
+            label={t("Mức độ hài lòng")}
+            htmlFor="feedback-rating-1"
+            error={errors.rating ? t(errors.rating) : undefined}
+          >
+            <div role="radiogroup" aria-label={t("Mức độ hài lòng")} className="flex gap-1">
+              {FEEDBACK_RATINGS.map((value) => (
+                <button
+                  key={value}
+                  id={`feedback-rating-${value}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={rating === value}
+                  aria-label={t("{count} sao", { count: value })}
+                  onClick={() => {
+                    setRating(value);
+                    setErrors((current) => ({ ...current, rating: undefined }));
+                  }}
+                  className="rounded p-1"
+                >
+                  <Star
+                    aria-hidden
+                    className={
+                      value <= rating
+                        ? "size-6 fill-amber-400 text-amber-500"
+                        : "size-6 text-muted"
+                    }
+                  />
+                </button>
+              ))}
+            </div>
+          </Field>
           <Field
             label={t("Ý kiến của bạn")}
             htmlFor="feedback-comment"

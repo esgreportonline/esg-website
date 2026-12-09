@@ -21,3 +21,9 @@ pnpm-debug.log*
 !.vscode/settings.json
 !.vscode/extensions.json
 .idea
+# Tệp tải lên khi chạy api
+apps/api/storage/
+
+admin.txt
+yeu-cau.csv
+khach-hang.xlsx

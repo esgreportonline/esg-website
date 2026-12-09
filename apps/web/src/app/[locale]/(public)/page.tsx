@@ -16,7 +16,6 @@ import {
   absoluteUrl,
 } from "@/lib/site";
 import { getServerEnv } from "@/server/env";
-import { translateSurvey } from "@/server/translation/translate-survey";
 import { getSurveyBank } from "@/server/survey-bank/get-survey-bank";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,7 +34,7 @@ export const dynamic = "force-dynamic";
 async function loadSurvey() {
   try {
     const locale = await getLocale();
-    const survey = await translateSurvey(await getSurveyBank(), locale);
+    const survey = await getSurveyBank(locale);
     return { survey, error: null };
   } catch (error) {
     console.error(error);
@@ -46,6 +45,14 @@ async function loadSurvey() {
 function isBrandThemeEnabled(): boolean {
   try {
     return getServerEnv().ENABLE_BRAND_THEME;
+  } catch {
+    return false;
+  }
+}
+
+function isSampleFillEnabled(): boolean {
+  try {
+    return getServerEnv().ENABLE_SAMPLE_FILL;
   } catch {
     return false;
   }
@@ -82,6 +89,7 @@ export default async function HomePage() {
             <SurveyWorkspace
               survey={survey}
               brandThemeEnabled={isBrandThemeEnabled()}
+              sampleFillEnabled={isSampleFillEnabled()}
               intro={
                 <>
                   <h1 className="text-2xl font-bold">

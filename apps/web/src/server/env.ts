@@ -6,29 +6,9 @@ const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
 const envSchema = z.object({
-  GOOGLE_SHEET_QUESTIONS_ID: z
-    .string()
-    .trim()
-    .min(1, "Thiếu GOOGLE_SHEET_QUESTIONS_ID"),
-  GOOGLE_APPS_SCRIPT_URL: z.preprocess(
+  API_INTERNAL_URL: z.preprocess(
     emptyToUndefined,
-    z.string().url().optional(),
-  ),
-  GOOGLE_APPS_SCRIPT_SECRET: z.preprocess(
-    emptyToUndefined,
-    z.string().min(1).optional(),
-  ),
-  ADMIN_PASSWORD: z.preprocess(
-    emptyToUndefined,
-    z.string().min(8, "ADMIN_PASSWORD phải có ít nhất 8 ký tự").optional(),
-  ),
-  ADMIN_SESSION_SECRET: z.preprocess(
-    emptyToUndefined,
-    z.string().min(16).optional(),
-  ),
-  USER_SESSION_SECRET: z.preprocess(
-    emptyToUndefined,
-    z.string().min(32, "USER_SESSION_SECRET phải có ít nhất 32 ký tự").optional(),
+    z.string().url().default("http://localhost:3001"),
   ),
   ENABLE_AI_TOOLS: z
     .preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false"))
@@ -41,6 +21,9 @@ const envSchema = z.object({
   ENABLE_BRAND_THEME: z
     .preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false"))
     .transform((value) => value === "true"),
+  ENABLE_SAMPLE_FILL: z
+    .preprocess(emptyToUndefined, z.enum(["true", "false"]).default("false"))
+    .transform((value) => value === "true"),
   GEMINI_BRAND_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   GEMINI_API_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   BRAND_AI_DAILY_LIMIT: z.preprocess(
@@ -50,11 +33,6 @@ const envSchema = z.object({
   BRAND_AI_IP_LIMIT: z.preprocess(
     emptyToUndefined,
     z.coerce.number().int().min(0).default(5),
-  ),
-  CRON_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
-  SURVEY_REVALIDATE_SECONDS: z.preprocess(
-    emptyToUndefined,
-    z.coerce.number().int().min(0).default(300),
   ),
 });
 

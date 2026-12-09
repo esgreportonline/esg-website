@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.env
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/storage
+deploy
+docs

@@ -1,11 +1,13 @@
 "use client";
 
+import { RETENTION } from "@esg/shared";
 import { Crop, ImagePlus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui";
+import { errorMessage } from "@/features/backoffice/lib/api";
 
-import { AdminApiError, uploadImage } from "../lib/admin-api";
+import { uploadImage } from "../lib/upload-image";
 import { CoverEditor } from "./cover-editor";
 
 interface ImageFieldProps {
@@ -24,9 +26,7 @@ export function ImageField({ value, onChange }: ImageFieldProps) {
       onChange(await uploadImage(blob));
     } catch (caught) {
       throw new Error(
-        caught instanceof AdminApiError
-          ? caught.message
-          : "Không tải được ảnh. Vui lòng thử lại.",
+        errorMessage(caught, "Không tải được ảnh. Vui lòng thử lại."),
       );
     }
     setLastFile(pendingFile);
@@ -88,6 +88,10 @@ export function ImageField({ value, onChange }: ImageFieldProps) {
           </Button>
         ) : null}
       </div>
+      <p className="text-xs text-muted">
+        Ảnh tải lên (ảnh bìa và ảnh trong bài) chỉ được giữ khi bạn lưu bài. Ảnh
+        chưa lưu tự xóa sau {RETENTION.unusedFileHours} giờ.
+      </p>
       <input
         ref={inputRef}
         type="file"

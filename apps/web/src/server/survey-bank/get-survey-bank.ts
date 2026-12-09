@@ -1,41 +1,40 @@
 import "server-only";
 
+import { surveySchema } from "@esg/shared";
 import type { Survey } from "@esg/shared";
 
-import { getServerEnv } from "../env";
-import { fetchSheetTab } from "../google-sheets/fetch-sheet-tab";
-import { buildSurveyBank } from "./build-survey-bank";
-import {
-  CONTENT_FIRST_HEADER,
-  LOGIC_FIRST_HEADER,
-  LOGIC_TAB_NAME,
-  QUESTION_TABS,
-} from "./constants";
+import type { Locale } from "@/features/locale";
 
-export async function getSurveyBank(): Promise<Survey> {
-  const env = getServerEnv();
-  const spreadsheetId = env.GOOGLE_SHEET_QUESTIONS_ID;
-  const revalidateSeconds = env.SURVEY_REVALIDATE_SECONDS;
+import { serverApiJson } from "../api-server";
 
-  const [contents, logicTable] = await Promise.all([
-    Promise.all(
-      QUESTION_TABS.map(async (tab) => ({
-        tab,
-        table: await fetchSheetTab({
-          spreadsheetId,
-          tabName: tab.tabName,
-          firstHeader: CONTENT_FIRST_HEADER,
-          revalidateSeconds,
-        }),
-      })),
-    ),
-    fetchSheetTab({
-      spreadsheetId,
-      tabName: LOGIC_TAB_NAME,
-      firstHeader: LOGIC_FIRST_HEADER,
-      revalidateSeconds,
-    }),
-  ]);
+const REVALIDATE_SECONDS = 60;
 
-  return buildSurveyBank(contents, logicTable);
+const lastGood = new Map<Locale, Survey>();
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function fetchSurvey(locale: Locale): Promise<Survey> {
+  const payload = await serverApiJson(`/survey-bank?locale=${locale}`, REVALIDATE_SECONDS);
+  const parsed = surveySchema.safeParse(isRecord(payload) ? payload["survey"] : null);
+  if (!parsed.success) {
+    throw new Error("Bộ câu hỏi không đúng định dạng");
+  }
+  return parsed.data;
+}
+
+export async function getSurveyBank(locale: Locale = "vi"): Promise<Survey> {
+  try {
+    const survey = await fetchSurvey(locale);
+    lastGood.set(locale, survey);
+    return survey;
+  } catch (error) {
+    const stale = lastGood.get(locale);
+    if (stale !== undefined) {
+      console.error(error);
+      return stale;
+    }
+    throw error;
+  }
 }
