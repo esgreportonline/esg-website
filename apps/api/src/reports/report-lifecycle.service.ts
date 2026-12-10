@@ -115,9 +115,11 @@ export class ReportLifecycleService {
       .select({ id: reportExports.id })
       .from(reportExports)
       .innerJoin(reports, eq(reports.id, reportExports.reportId))
+      .innerJoin(companies, eq(companies.id, reports.companyId))
       .where(
         and(
           isNull(reports.ownerUserId),
+          isNull(companies.retentionHeldAt),
           lt(
             reportExports.createdAt,
             sql`now() - make_interval(hours => ${UNATTACHED_EXPORT_MAX_AGE_HOURS})`,
@@ -135,9 +137,11 @@ export class ReportLifecycleService {
     const abandoned = await this.db
       .select({ id: reports.id })
       .from(reports)
+      .innerJoin(companies, eq(companies.id, reports.companyId))
       .where(
         and(
           isNull(reports.ownerUserId),
+          isNull(companies.retentionHeldAt),
           lt(reports.createdAt, sql`now() - make_interval(days => ${ABANDONED_REPORT_MAX_AGE_DAYS})`),
           sql`not exists (select 1 from report_exports e where e.report_id = ${reports.id})`,
         ),

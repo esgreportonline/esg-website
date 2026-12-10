@@ -37,6 +37,7 @@ import { DeleteCustomer } from "./delete-customer";
 import { DetailList, EmailLink, PhoneLink } from "./detail-list";
 import { CareKeptNotice, RemovalWarning } from "./removal-warning";
 import { ReportExports } from "./report-exports";
+import { RetentionHold } from "./retention-hold";
 
 const BACK = {
   href: "/quan-tri/doanh-nghiep",
@@ -213,6 +214,13 @@ export function CustomerDetailPage({ id }: { id: string }) {
           </Badge>
         }
       />
+      {customer.retentionHeldAt === null ? null : (
+        <Notice>
+          Hồ sơ này đang được <b>giữ lại</b> từ{" "}
+          {formatDateTime(customer.retentionHeldAt)}, không tự xóa cho đến khi
+          bỏ giữ.
+        </Notice>
+      )}
       {customer.autoRemoveAt === null ? null : (
         <RemovalWarning
           removeAt={customer.autoRemoveAt}
@@ -264,6 +272,13 @@ export function CustomerDetailPage({ id }: { id: string }) {
                   value: customer.verified
                     ? "Đã xác minh, hồ sơ không tự xóa"
                     : "Chưa xác minh",
+                },
+                {
+                  label: "Giữ lại, không tự xóa",
+                  value:
+                    customer.retentionHeldAt === null
+                      ? "Không"
+                      : `Có, từ ${formatDateTime(customer.retentionHeldAt)}`,
                 },
               ]}
             />
@@ -330,6 +345,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
           </section>
         </div>
         <div className="space-y-4">
+          <RetentionHold customer={customer} onChanged={resource.replace} />
           <CareForm customer={customer} onSaved={resource.replace} />
           {role === "admin" ? <DeleteCustomer customer={customer} /> : null}
         </div>

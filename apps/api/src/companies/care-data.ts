@@ -9,4 +9,6 @@ export const hasCareData = sql`(
   or companies.assigned_admin_id is not null
 )`;
 
-export const isAutoRemovable = sql`(not ${isVerified} and not ${hasCareData})`;
+export const isRetentionHeld = sql<boolean>`(companies.retention_held_at is not null)`;
+
+export const isAutoRemovable = sql`(not ${isVerified} and not ${hasCareData} and not ${isRetentionHeld})`;

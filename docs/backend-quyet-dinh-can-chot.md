@@ -80,6 +80,14 @@ Mức ảnh hưởng: **Cao** (người dùng/quản trị thấy khác ngay), *
 | Cột chăm sóc khách hàng và tiến độ trong Sheet | Không chuyển (đang trống, chưa có chỗ trong schema) |
 | Vị trí công cụ | `apps/api/src/sheet-migration` (không phải `tools/migrate-from-sheet`) |
 
+## Quyết định đã chốt ngày 10/12/2026 (nút Giữ lại)
+
+| Việc | Chốt |
+| --- | --- |
+| Thời hạn giữ | Đến khi quản trị tắt thủ công, không có hạn |
+| Phạm vi | Mọi thứ liên quan: doanh nghiệp được đối xử như đã xác minh email, nên hồ sơ, báo cáo và bản xuất đều không bị dọn |
+| Ai bấm được | Quản trị viên và vận hành |
+
 ## Cách trả lời
 
 Bạn có thể trả lời ngắn, ví dụ: "QĐ-01 theo đề xuất, QĐ-07 đổi thành ... ". Mục nào bạn chưa trả lời, tôi sẽ giữ theo cột "Đề xuất" khi đến giai đoạn liên quan và nhắc lại trước khi làm.

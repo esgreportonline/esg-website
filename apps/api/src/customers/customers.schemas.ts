@@ -8,6 +8,7 @@ export const listCustomersQuerySchema = pageQuerySchema.extend({
   assignedAdminId: z.uuid().optional(),
   q: z.string().trim().min(1).max(100).optional(),
   autoRemove: z.enum(["pending"]).optional(),
+  retentionHold: z.enum(["held"]).optional(),
 });
 
 export const updateCustomerSchema = z
@@ -16,6 +17,7 @@ export const updateCustomerSchema = z
     nextContactAt: z.iso.datetime({ offset: true }).nullable(),
     careNote: z.string().trim().max(2000).nullable(),
     assignedAdminId: z.uuid().nullable(),
+    retentionHold: z.boolean(),
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: "Không có thay đổi nào." });

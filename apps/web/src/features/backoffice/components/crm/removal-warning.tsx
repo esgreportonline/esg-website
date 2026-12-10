@@ -41,15 +41,20 @@ export function RemovalWarning({
         <p>Muốn giữ:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <b>Giữ hồ sơ:</b> ở khung Chăm sóc khách hàng, đổi trạng thái khác
+            <b>Giữ tất cả:</b> bấm <b>Giữ lại, không tự xóa</b> ở cột bên phải.
+            Hồ sơ được đối xử như đã xác minh email: hồ sơ, báo cáo và bản xuất
+            đều không bị dọn cho đến khi bạn bỏ giữ.
+          </li>
+          <li>
+            <b>Chỉ giữ hồ sơ:</b> ở khung Chăm sóc khách hàng, đổi trạng thái khác
             Mới, ghi chú, chọn người phụ trách hoặc hẹn ngày liên hệ, rồi bấm{" "}
             <b>Lưu thay đổi</b>.
           </li>
           {hasReports ? (
             <li>
               <b>Giữ cả báo cáo:</b> nhờ doanh nghiệp xác minh email trong{" "}
-              {RETENTION.verifyAfterExportDays} ngày sau khi xuất. Hồ sơ đã xác
-              minh không bao giờ tự xóa. Quản trị không làm thay được.
+              {RETENTION.verifyAfterExportDays} ngày sau khi xuất, hoặc dùng nút
+              Giữ lại ở trên.
             </li>
           ) : null}
           {hasExports ? (
@@ -79,7 +84,7 @@ export function CareKeptNotice({
           <>
             <p>
               Chưa có báo cáo nào được xác minh email nên <b>báo cáo vẫn tự xóa</b>{" "}
-              khi quá hạn.
+              khi quá hạn. Muốn giữ cả báo cáo, bấm <b>Giữ lại, không tự xóa</b>.
               {hasExports
                 ? " Cần giữ tệp thì tải ở bảng Báo cáo đã xuất bên dưới trước hạn ghi ở nhãn Xóa sau."
                 : ""}

@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "retention_held_at" timestamp with time zone;

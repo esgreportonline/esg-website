@@ -192,6 +192,8 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 - `autoRemoveAt` khác `null` khi hồ sơ chưa xác minh email, không có dữ liệu chăm sóc và không báo cáo nào gắn email đã xác minh: là hạn muộn nhất trong các báo cáo (bản xuất mới nhất cộng 7 ngày; báo cáo chưa xuất thì ngày tạo cộng 7 ngày). Hồ sơ không còn báo cáo thì là `updated_at` cộng 7 ngày.
 - `keptForCare` là `true` khi hồ sơ chưa xác minh email, có dữ liệu chăm sóc và không báo cáo nào gắn email đã xác minh.
 - `GET /admin/customers?autoRemove=pending` chỉ trả các hồ sơ có `autoRemoveAt`, hạn gần nhất đứng đầu. Giá trị khác trả `400`. `GET /admin/customers/export` nhận cùng bộ lọc và có thêm cột cuối `Tự xóa sau`.
+- **Nút Giữ lại (10/12/2026):** `PATCH /admin/customers/:id` nhận thêm `retentionHold` (boolean). `true` đặt `retentionHeldAt` bằng giờ hiện tại (bấm lại khi đang giữ không đổi mốc), `false` xóa mốc. Cả quản trị viên và vận hành đều gọi được; vai trò khác nhận `403`. Mỗi doanh nghiệp trả thêm `retentionHeldAt` (chuỗi ISO hoặc `null`); khi đang giữ thì `autoRemoveAt` là `null` và `keptForCare` là `false`. Ghi nhật ký `customer.retention_hold` (`meta.held`) chỉ khi trạng thái đổi; các thay đổi chăm sóc đi kèm vẫn ghi `customer.update`.
+- `GET /admin/customers?retentionHold=held` chỉ trả các hồ sơ đang giữ (giá trị khác trả `400`). File xuất có thêm cột cuối `Đang giữ lại` (`có` hoặc trống).
 - `q` tìm theo tên pháp lý, tên thương mại, email, mã số thuế và điện thoại. Điện thoại so theo chữ số, bỏ qua dấu cách, chấm, gạch, ngoặc; chỉ áp dụng khi `q` gồm toàn ký tự của số điện thoại. Từ GĐ 7.6, `q` của `GET /admin/inquiries` (và file xuất) tìm số điện thoại theo cùng cách.
 
 ### 6.6 Xóa hồ sơ doanh nghiệp (GĐ 7.6)

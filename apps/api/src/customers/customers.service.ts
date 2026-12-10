@@ -6,7 +6,7 @@ import type { AdminIdentity } from "../admin/admin.types.js";
 import { AppError } from "../common/app-error.js";
 import { EXPORT_ROW_LIMIT, escapeLike } from "../common/pagination.js";
 import { phoneMatch } from "../common/phone-search.js";
-import { hasCareData, isAutoRemovable, isVerified } from "../companies/care-data.js";
+import { hasCareData, isAutoRemovable, isRetentionHeld, isVerified } from "../companies/care-data.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import { adminUsers, companies, consents, reportExports, reports } from "../database/schema/index.js";
@@ -27,7 +27,7 @@ const noOwnedReport = sql`not exists (
   select 1 from reports r where r.company_id = companies.id and r.owner_user_id is not null
 )`;
 const pendingRemoval = sql`(${isAutoRemovable} and ${noOwnedReport})`;
-const keptForCare = sql<boolean>`(not ${isVerified} and ${hasCareData} and ${noOwnedReport})`;
+const keptForCare = sql<boolean>`(not ${isVerified} and ${hasCareData} and not ${isRetentionHeld} and ${noOwnedReport})`;
 const autoRemoveAt = sql<Date | null>`(
   case when ${pendingRemoval} then coalesce(
     (
@@ -64,14 +64,15 @@ const listColumns = {
   autoRemoveAt,
   keptForCare,
   verified: isVerified,
+  retentionHeldAt: companies.retentionHeldAt,
 };
 
 function iso(value: Date | null): string | null {
   return value === null ? null : value.toISOString();
 }
 
-function expiry(createdAt: Date, ownerUserId: string | null): string | null {
-  return ownerUserId === null
+function expiry(createdAt: Date, ownerUserId: string | null, held: boolean): string | null {
+  return ownerUserId === null && !held
     ? new Date(createdAt.getTime() + UNATTACHED_EXPORT_MAX_AGE_HOURS * 3_600_000).toISOString()
     : null;
 }
@@ -97,9 +98,11 @@ function view(row: {
   autoRemoveAt: Date | null;
   keptForCare: boolean;
   verified: boolean;
+  retentionHeldAt: Date | null;
 }) {
   return {
     ...row,
+    retentionHeldAt: iso(row.retentionHeldAt),
     nextContactAt: iso(row.nextContactAt),
     firstContactedAt: iso(row.firstContactedAt),
     createdAt: row.createdAt.toISOString(),
@@ -180,6 +183,7 @@ export class CustomersService {
             .where(eq(adminUsers.id, row.assignedAdminId))
             .limit(1),
     ]);
+    const held = row.retentionHeldAt !== null;
     return {
       ...view(row),
       assignee: assignee[0] ?? null,
@@ -197,7 +201,7 @@ export class CustomersService {
         status: row.status,
         pdf: row.pdfFileId !== null,
         docx: row.docxFileId !== null,
-        expiresAt: expiry(row.createdAt, row.ownerUserId),
+        expiresAt: expiry(row.createdAt, row.ownerUserId, held),
       })),
       consents: consentRows.map((consent) => ({
         ...consent,
@@ -265,6 +269,7 @@ export class CustomersService {
         .select({
           careStatus: companies.careStatus,
           firstContactedAt: companies.firstContactedAt,
+          retentionHeldAt: companies.retentionHeldAt,
         })
         .from(companies)
         .where(eq(companies.id, id))
@@ -272,6 +277,7 @@ export class CustomersService {
       if (current === undefined) {
         throw new AppError(404, "not_found", "Không tìm thấy khách hàng.");
       }
+      const holdChange = input.retentionHold;
       const startsContact =
         input.careStatus !== undefined &&
         input.careStatus !== "new" &&
@@ -286,26 +292,44 @@ export class CustomersService {
           ...(input.careNote === undefined ? {} : { careNote: input.careNote }),
           ...(input.assignedAdminId === undefined ? {} : { assignedAdminId: input.assignedAdminId }),
           ...(startsContact ? { firstContactedAt: new Date() } : {}),
+          ...(holdChange === undefined ? {} : { retentionHeldAt: holdChange ? (current.retentionHeldAt ?? new Date()) : null }),
           updatedAt: new Date(),
         })
         .where(eq(companies.id, id));
-      await this.audit.record(
-        {
-          actorType: "admin",
-          actorId: actor.adminId,
-          action: "customer.update",
-          entity: "company",
-          entityId: id,
-          meta: {
-            changed: Object.keys(input),
-            ...(input.careStatus === undefined
-              ? {}
-              : { from: current.careStatus, to: input.careStatus }),
+      const careKeys = Object.keys(input).filter((key) => key !== "retentionHold");
+      if (careKeys.length > 0) {
+        await this.audit.record(
+          {
+            actorType: "admin",
+            actorId: actor.adminId,
+            action: "customer.update",
+            entity: "company",
+            entityId: id,
+            meta: {
+              changed: careKeys,
+              ...(input.careStatus === undefined
+                ? {}
+                : { from: current.careStatus, to: input.careStatus }),
+            },
+            ip,
           },
-          ip,
-        },
-        tx,
-      );
+          tx,
+        );
+      }
+      if (holdChange !== undefined && holdChange !== (current.retentionHeldAt !== null)) {
+        await this.audit.record(
+          {
+            actorType: "admin",
+            actorId: actor.adminId,
+            action: "customer.retention_hold",
+            entity: "company",
+            entityId: id,
+            meta: { held: holdChange },
+            ip,
+          },
+          tx,
+        );
+      }
     });
     return this.detail(id);
   }
@@ -374,6 +398,7 @@ export class CustomersService {
         { header: "Ghi chú", value: (row) => row.careNote },
         { header: "Ngày tạo", value: (row) => row.createdAt },
         { header: "Tự xóa sau", value: (row) => row.autoRemoveAt },
+        { header: "Đang giữ lại", value: (row) => (row.retentionHeldAt === null ? "" : "có") },
       ],
     });
   }
@@ -387,6 +412,9 @@ export class CustomersService {
     const conditions: SQL[] = [];
     if (query.autoRemove !== undefined) {
       conditions.push(pendingRemoval);
+    }
+    if (query.retentionHold !== undefined) {
+      conditions.push(isRetentionHeld);
     }
     if (query.careStatus !== undefined) {
       conditions.push(eq(companies.careStatus, query.careStatus));

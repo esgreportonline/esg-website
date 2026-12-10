@@ -1202,7 +1202,7 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       .expect(200);
     const lines = csv.text.trim().split("\r\n");
     expect(lines).toHaveLength(3);
-    expect(lines[0]?.endsWith("Ngày tạo,Tự xóa sau")).toBe(true);
+    expect(lines[0]?.endsWith("Ngày tạo,Tự xóa sau,Đang giữ lại")).toBe(true);
 
     await database.pool.query("update reports set created_at = now() - interval '8 days' where code = $1", [soon.reportCode]);
     await cleanup().abandonedReports();
@@ -1346,6 +1346,108 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     expect(await count("companies")).toBe(0);
     const [logo] = await rows<{ deleted_at: Date | null }>("select deleted_at from files where kind = 'logo'");
     expect(logo?.deleted_at).not.toBeNull();
+  });
+
+  it("nút giữ lại: hồ sơ đang giữ không bị dọn báo cáo, bản xuất, hồ sơ; bỏ giữ thì quay lại quy tắc cũ", async () => {
+    const ops = await session("ops");
+    const held = await newReport();
+    const heldExport = await exportOnce(held.reportCode);
+    const heldUnexported = await newReport();
+    const plain = await newReport();
+    await exportOnce(plain.reportCode);
+    const heldId = await companyId(held.reportCode);
+    const heldUnexportedId = await companyId(heldUnexported.reportCode);
+
+    const turnedOn = await api()
+      .patch(`/api/v1/admin/customers/${heldId}`)
+      .set("Cookie", ops)
+      .send({ retentionHold: true })
+      .expect(200);
+    expect(turnedOn.body).toEqual(
+      expect.objectContaining({ retentionHeldAt: expect.any(String), autoRemoveAt: null, keptForCare: false }),
+    );
+    expect(turnedOn.body.exports).toEqual([
+      expect.objectContaining({ exportId: heldExport.exportId, expiresAt: null }),
+    ]);
+    await api()
+      .patch(`/api/v1/admin/customers/${heldUnexportedId}`)
+      .set("Cookie", ops)
+      .send({ retentionHold: true })
+      .expect(200);
+
+    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
+    expect((pending.body.items as { id: string }[]).map((item) => item.id)).toEqual([await companyId(plain.reportCode)]);
+    const heldList = await api().get("/api/v1/admin/customers?retentionHold=held").set("Cookie", ops).expect(200);
+    expect((heldList.body.items as { id: string }[]).map((item) => item.id).sort()).toEqual(
+      [heldId, heldUnexportedId].sort(),
+    );
+    await api().get("/api/v1/admin/customers?retentionHold=all").set("Cookie", ops).expect(400);
+
+    await database.pool.query("update report_exports set created_at = now() - interval '30 days'");
+    await database.pool.query("update reports set created_at = now() - interval '30 days'");
+    await cleanup().unattachedExports();
+    await cleanup().abandonedReports();
+    expect(await cleanup().emptyCompanies()).toBe(0);
+
+    const left = await rows<{ code: string }>("select code from reports order by code");
+    expect(left.map((row) => row.code).sort()).toEqual([held.reportCode, heldUnexported.reportCode].sort());
+    expect(await count("report_exports")).toBe(1);
+    expect(await count("companies")).toBe(2);
+
+    const turnedOff = await api()
+      .patch(`/api/v1/admin/customers/${heldId}`)
+      .set("Cookie", ops)
+      .send({ retentionHold: false })
+      .expect(200);
+    expect(turnedOff.body.retentionHeldAt).toBeNull();
+    expect(turnedOff.body.autoRemoveAt).not.toBeNull();
+    await cleanup().unattachedExports();
+    await cleanup().abandonedReports();
+    expect(await count("report_exports")).toBe(0);
+    expect(await count("companies")).toBe(1);
+    expect(await rows("select 1 from companies where id = $1", [heldUnexportedId])).toHaveLength(1);
+
+    const audit = await rows<{ action: string; meta: Record<string, unknown> }>(
+      "select action, meta from audit_logs where action in ('customer.update', 'customer.retention_hold') order by created_at, id",
+    );
+    expect(audit.map((row) => [row.action, row.meta["held"]])).toEqual([
+      ["customer.retention_hold", true],
+      ["customer.retention_hold", true],
+      ["customer.retention_hold", false],
+    ]);
+  });
+
+  it("hồ sơ không còn báo cáo mà đang giữ thì không bị xóa sau 7 ngày, bỏ giữ thì xóa", async () => {
+    const ops = await session("ops");
+    const { reportCode } = await newReport();
+    const id = await companyId(reportCode);
+    const url = `/api/v1/admin/customers/${id}`;
+    await api().patch(url).set("Cookie", ops).send({ retentionHold: true }).expect(200);
+    await database.pool.query("update reports set owner_user_id = null, created_at = now() - interval '8 days'");
+    await database.pool.query("delete from reports");
+    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    expect(await cleanup().emptyCompanies()).toBe(0);
+    expect(await count("companies")).toBe(1);
+
+    await api().patch(url).set("Cookie", ops).send({ retentionHold: false }).expect(200);
+    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    expect(await cleanup().emptyCompanies()).toBe(1);
+    expect(await count("companies")).toBe(0);
+  });
+
+  it("bấm giữ lại hai lần không đổi mốc thời gian, chỉ vận hành và quản trị mới bấm được", async () => {
+    const ops = await session("ops");
+    const content = await session("content");
+    const { reportCode } = await newReport();
+    const url = `/api/v1/admin/customers/${await companyId(reportCode)}`;
+    const first = await api().patch(url).set("Cookie", ops).send({ retentionHold: true }).expect(200);
+    const again = await api().patch(url).set("Cookie", ops).send({ retentionHold: true }).expect(200);
+    expect(again.body.retentionHeldAt).toBe(first.body.retentionHeldAt);
+    const audit = await rows("select 1 from audit_logs where action = 'customer.retention_hold'");
+    expect(audit).toHaveLength(1);
+    await api().patch(url).set("Cookie", content).send({ retentionHold: false }).expect(403);
+    await api().patch(url).send({ retentionHold: false }).expect(401);
+    await api().patch(url).set("Cookie", ops).send({ retentionHold: "yes" }).expect(400);
   });
 
   it("tìm doanh nghiệp theo số điện thoại, không phân biệt dấu cách và dấu chấm", async () => {

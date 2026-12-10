@@ -229,6 +229,15 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 - Từ giờ: mỗi lần `main` nhận mã, CI chạy, CI xanh thì Deploy tự cập nhật máy chủ.
 - Còn lại, do bạn thực hiện: bật sao lưu Cloudflare R2 (hiện chỉ sao lưu cục bộ trên cùng máy chủ), diễn tập khôi phục, kiểm tra thư OTP về hộp thư chính và đăng nhập quản trị trên tên miền thật, xóa `ADMIN_BOOTSTRAP_PASSWORD` khỏi `api.env` sau khi đăng nhập được, giữ Sheet/Drive chỉ đọc 90 ngày, xóa tên miền khỏi dự án Vercel sau vài ngày ổn định.
 
+### 1.18 Nút Giữ lại, không tự xóa (10/12/2026, sau GĐ 10)
+
+- Yêu cầu: doanh nghiệp chưa xác minh email trong 7 ngày bị xóa dữ liệu; cần nút ở trang quản trị để dừng việc tự xóa một doanh nghiệp cụ thể.
+- Đã chốt (10/12/2026): giữ đến khi tắt thủ công; phạm vi là mọi thứ liên quan (hồ sơ, báo cáo, bản xuất), doanh nghiệp được đối xử như đã xác minh email; quản trị viên và vận hành đều bấm được.
+- Cột mới `companies.retention_held_at` (migration `0006`, chạy tự động khi `api` khởi động). Các việc dọn `removeUnattachedExports`, `removeAbandonedReports`, `removeEmptyCompanies` và dọn công ty rỗng bỏ qua doanh nghiệp đang giữ.
+- `PATCH /admin/customers/:id` nhận `retentionHold`; bộ lọc `retentionHold=held`; cột xuất `Đang giữ lại`; nhật ký `customer.retention_hold`.
+- Giao diện: khung "Giữ lại, không tự xóa" ở cột phải trang hồ sơ (bỏ giữ có hộp xác nhận), nhãn "Đang giữ lại" và ô lọc "Giữ lại" ở danh sách, cập nhật trang Dữ liệu tự xóa.
+- Kiểm thử đã chạy: typecheck, lint, test web (35), test api đơn vị (150), tích hợp (238 đạt; riêng bài "chạy trên PostgreSQL 18" không chạy được vì sandbox dùng PostgreSQL 16), thêm 3 kịch bản tích hợp mới. `next build` không chạy được trong sandbox (chặn Google Fonts), CI sẽ dựng.
+
 ## 2. Nguyên tắc kiểm thử
 
 - Kiểm thử đơn vị cho quy tắc nghiệp vụ (OTP, route, thời hạn lưu bản xuất, hợp nhất bản dịch).

@@ -54,6 +54,17 @@ Dùng cho **Quản trị viên** và **Vận hành**.
 - Quản trị không sửa, tải lên hay xóa riêng từng báo cáo.
 - Từ giai đoạn 8, báo cáo tạo trên website công khai lưu ở hệ thống này và hiện ở đây. Báo cáo cũ trên Google Drive chỉ vào đây sau khi chuyển dữ liệu (GĐ 9).
 
+### 2.1b Giữ lại doanh nghiệp, không tự xóa
+
+Dùng khi bạn muốn giữ một doanh nghiệp chưa xác minh email (không để hệ thống xóa sau 7 ngày). Cả **Quản trị viên** và **Vận hành** thấy nút này.
+
+1. Mở **Doanh nghiệp**, bấm tên doanh nghiệp.
+2. Ở cột bên phải, khung **Giữ lại, không tự xóa**, bấm **Giữ lại, không tự xóa**.
+3. Hồ sơ hiện thông báo "Đang giữ lại" và nhãn **Đang giữ lại** ở danh sách. Hồ sơ, báo cáo và bản xuất không bị tự xóa nữa, giống hồ sơ đã xác minh email. Không có hạn, giữ đến khi bạn bỏ.
+4. Muốn bỏ: bấm **Bỏ giữ lại** rồi xác nhận. Hồ sơ quay lại quy tắc thường; báo cáo và bản xuất đã quá hạn của hồ sơ chưa xác minh sẽ bị xóa ở lần dọn kế tiếp (mỗi giờ).
+
+Ở danh sách, ô lọc **Giữ lại** chọn **Đang giữ lại** để xem riêng các hồ sơ này. Nút này không thay thế nút **Xóa hồ sơ**.
+
 ### 2.2 Xóa hồ sơ doanh nghiệp
 
 Chỉ **Quản trị viên** thấy mục này. Dùng khi doanh nghiệp yêu cầu xóa dữ liệu hoặc hồ sơ là dữ liệu rác.
@@ -256,13 +267,15 @@ Dữ liệu quá hạn được hệ thống tự dọn, đó không phải lỗ
 
 **Hồ sơ đã xác minh email** là hồ sơ từng có báo cáo được xác minh. Đây là khách hàng thật: hệ thống **không bao giờ tự xóa**, kể cả khi người dùng đã xóa hết báo cáo.
 
+**Hồ sơ đang giữ lại** là hồ sơ được bấm **Giữ lại, không tự xóa** (mục 2.1b): hồ sơ, báo cáo và bản xuất đều không bị tự xóa cho đến khi bỏ giữ.
+
 Hồ sơ chưa xác minh nhưng có dữ liệu chăm sóc thì việc dọn tự động **chỉ xóa báo cáo quá hạn, giữ lại hồ sơ**. Trang hồ sơ ghi rõ **Hồ sơ này được giữ lại vì đã có dữ liệu chăm sóc**.
 
 | Dữ liệu | Khi nào bị xóa | Mất những gì | Muốn giữ thì làm gì |
 | --- | --- | --- | --- |
-| **Hồ sơ doanh nghiệp** | Chỉ khi chưa xác minh email, chưa có dữ liệu chăm sóc và không còn báo cáo nào (hai dòng dưới) | Hồ sơ biến khỏi danh sách, cùng thông tin liên hệ, logo và lịch sử đồng ý. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ | Trước hạn, doanh nghiệp xác minh email, hoặc lưu dữ liệu chăm sóc cho hồ sơ |
-| Bản xuất báo cáo chưa xác minh email | 7 ngày sau khi xuất | Tệp PDF, Word và câu trả lời của lần xuất đó | Xác minh email, hoặc tải tệp về trước hạn |
-| Báo cáo chưa xuất lần nào, chưa xác minh | 7 ngày sau khi khai thông tin doanh nghiệp | Mã báo cáo đã cấp và dữ liệu đi kèm | Xuất báo cáo rồi xác minh email |
+| **Hồ sơ doanh nghiệp** | Chỉ khi chưa xác minh email, chưa có dữ liệu chăm sóc và không còn báo cáo nào (hai dòng dưới) | Hồ sơ biến khỏi danh sách, cùng thông tin liên hệ, logo và lịch sử đồng ý. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ | Trước hạn, doanh nghiệp xác minh email, hoặc lưu dữ liệu chăm sóc cho hồ sơ, hoặc bấm Giữ lại, không tự xóa |
+| Bản xuất báo cáo chưa xác minh email | 7 ngày sau khi xuất | Tệp PDF, Word và câu trả lời của lần xuất đó | Xác minh email, hoặc bấm Giữ lại, không tự xóa, hoặc tải tệp về trước hạn |
+| Báo cáo chưa xuất lần nào, chưa xác minh | 7 ngày sau khi khai thông tin doanh nghiệp | Mã báo cáo đã cấp và dữ liệu đi kèm | Xuất báo cáo rồi xác minh email, hoặc bấm Giữ lại, không tự xóa |
 | Bản nháp khảo sát lưu trên hệ thống | 12 tháng không cập nhật | Câu trả lời đang làm dở | Người dùng mở và lưu lại |
 
 Ví dụ: doanh nghiệp xuất báo cáo ngày 1/12 và không xác minh email. Danh sách hiện nhãn **Tự xóa sau 8/12**. Nếu ngày 5/12 họ xuất thêm một lần, hạn của hồ sơ lùi thành 12/12 (bản ngày 1/12 vẫn bị xóa ngày 8/12). Nếu ngày 6/12 bạn ghi chú vào hồ sơ, nhãn biến mất: ngày 8/12 và 12/12 hai bản xuất vẫn bị xóa, còn hồ sơ được giữ.

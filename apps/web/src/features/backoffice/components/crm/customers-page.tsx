@@ -31,6 +31,7 @@ export function CustomersPage() {
     careStatus: query.get("careStatus"),
     assignedAdminId: query.get("assignee"),
     autoRemove: query.get("autoRemove"),
+    retentionHold: query.get("retentionHold"),
   };
   const list = useResource<Paged<Customer>>(
     withQuery("/admin/customers", {
@@ -56,6 +57,11 @@ export function CustomersPage() {
               .filter(Boolean)
               .join(" · ")}
           </div>
+          {row.retentionHeldAt === null ? null : (
+            <div className="mt-1">
+              <Badge tone="blue">Đang giữ lại</Badge>
+            </div>
+          )}
           {row.autoRemoveAt === null ? null : (
             <div className="mt-1">
               <Badge tone="amber">
@@ -137,8 +143,8 @@ export function CustomersPage() {
       />
       <Notice>
         Hồ sơ chưa xác minh email và chưa có dữ liệu chăm sóc sẽ <b>tự xóa</b>{" "}
-        sau thời hạn ghi dưới tên doanh nghiệp. Hồ sơ đã xác minh email không tự
-        xóa.{" "}
+        sau thời hạn ghi dưới tên doanh nghiệp. Hồ sơ đã xác minh email hoặc đang
+        được bấm <b>Giữ lại</b> không tự xóa.{" "}
         <Link href={RETENTION_PATH} className="text-primary-700 underline">
           Xem những dữ liệu nào bị tự xóa
         </Link>
@@ -166,6 +172,12 @@ export function CustomersPage() {
           value={filters.autoRemove}
           options={[{ value: "pending", label: "Chờ tự xóa" }]}
           onChange={(autoRemove) => query.set({ autoRemove })}
+        />
+        <FilterSelect
+          label="Giữ lại"
+          value={filters.retentionHold}
+          options={[{ value: "held", label: "Đang giữ lại" }]}
+          onChange={(retentionHold) => query.set({ retentionHold })}
         />
       </FilterBar>
       {list.error ? (

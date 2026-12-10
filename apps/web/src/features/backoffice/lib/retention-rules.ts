@@ -23,20 +23,20 @@ export const RETENTION_GROUPS: readonly RetentionGroup[] = [
         title: "Hồ sơ doanh nghiệp",
         when: `Chỉ khi hồ sơ chưa xác minh email, chưa có dữ liệu chăm sóc và báo cáo cuối cùng bị dọn do một trong hai trường hợp ngay bên dưới. Hồ sơ được giữ nhờ dữ liệu chăm sóc mà sau đó bị bỏ hết dữ liệu này thì xóa sau ${RETENTION.emptyCompanyDays} ngày.`,
         lost: "Hồ sơ biến khỏi danh sách Doanh nghiệp, cùng thông tin liên hệ, logo và lịch sử đồng ý. Yêu cầu tư vấn và phản hồi vẫn còn nhưng không còn gắn với hồ sơ.",
-        keep: "Doanh nghiệp xác minh email: hồ sơ không bao giờ tự xóa nữa. Hoặc lưu dữ liệu chăm sóc cho hồ sơ: việc dọn tự động sẽ giữ hồ sơ và chỉ xóa báo cáo quá hạn.",
+        keep: "Doanh nghiệp xác minh email: hồ sơ không bao giờ tự xóa nữa. Hoặc lưu dữ liệu chăm sóc cho hồ sơ: việc dọn tự động sẽ giữ hồ sơ và chỉ xóa báo cáo quá hạn. Hoặc bấm Giữ lại, không tự xóa trong trang hồ sơ: hồ sơ, báo cáo và bản xuất đều được giữ.",
         important: true,
       },
       {
         title: "Bản xuất báo cáo chưa xác minh email",
         when: `${RETENTION.unverifiedExportDays} ngày sau khi xuất.`,
         lost: "Tệp PDF, tệp Word và câu trả lời lưu kèm lần xuất đó.",
-        keep: "Người làm khảo sát xác minh email. Hoặc mở hồ sơ doanh nghiệp, tải PDF và Word về trước hạn ghi ở nhãn Xóa sau.",
+        keep: "Người làm khảo sát xác minh email. Hoặc bấm Giữ lại, không tự xóa trong hồ sơ doanh nghiệp. Hoặc tải PDF và Word về trước hạn ghi ở nhãn Xóa sau.",
       },
       {
         title: "Báo cáo bỏ dở, chưa xuất lần nào",
         when: `${RETENTION.unverifiedReportDays} ngày sau khi doanh nghiệp khai thông tin, nếu chưa xuất và chưa xác minh email.`,
         lost: "Mã báo cáo đã cấp và dữ liệu đi kèm.",
-        keep: "Người làm khảo sát xuất báo cáo rồi xác minh email.",
+        keep: "Người làm khảo sát xuất báo cáo rồi xác minh email. Hoặc bấm Giữ lại, không tự xóa trong hồ sơ doanh nghiệp.",
       },
       {
         title: "Bản nháp khảo sát lưu trên hệ thống",
@@ -94,6 +94,7 @@ export const TECHNICAL_RULES: readonly { title: string; when: string }[] = [
 export const KEPT_ITEMS: readonly string[] = [
   "Báo cáo đã xác minh email (chỉ mất khi người dùng tự xóa hoặc quản trị viên xóa hồ sơ).",
   "Hồ sơ doanh nghiệp đã xác minh email, kể cả khi người dùng đã xóa hết báo cáo (chỉ quản trị viên xóa được).",
+  "Doanh nghiệp đang được bấm Giữ lại, không tự xóa: hồ sơ, báo cáo và bản xuất đều không bị dọn cho đến khi bỏ giữ.",
   "Hồ sơ doanh nghiệp đã có dữ liệu chăm sóc (việc dọn tự động không xóa hồ sơ, chỉ xóa báo cáo quá hạn).",
   "Yêu cầu tư vấn và ghi chú của yêu cầu.",
   "Phản hồi, đánh giá.",

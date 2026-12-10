@@ -94,6 +94,7 @@ export interface Customer {
   autoRemoveAt: string | null;
   keptForCare: boolean;
   verified: boolean;
+  retentionHeldAt: string | null;
 }
 
 export interface CustomerReportExport {

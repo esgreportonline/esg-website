@@ -53,6 +53,7 @@ export const companies = pgTable(
     firstContactedAt: timestamptz(),
     careNote: text(),
     assignedAdminId: uuid().references(() => adminUsers.id, { onDelete: "set null" }),
+    retentionHeldAt: timestamptz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
