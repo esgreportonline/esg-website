@@ -1,0 +1,137 @@
+# Học và Chứng nhận ESG cho cá nhân: thiết kế (GĐ L0)
+
+Ngày 13/12/2026. Trạng thái: **đã chốt thiết kế, chưa code**. Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
+
+Nguồn nội dung: file `ESG_Report_Online_-_Ngân_hàng_câu_hỏi_cá_nhân_5_Level.xlsx` (200 câu, 40 câu mỗi cấp). Mẫu chứng nhận: `ESG_Report_Online_Digital_Certificate.pdf` (2 trang). Giao diện tham khảo bố cục: trang danh sách khóa học của OpenLearn (chỉ lấy bố cục lưới thẻ, bộ lọc bên trái, huy hiệu cấp; màu sắc và kiểu chữ theo website hiện tại).
+
+## 1. Quyết định đã chốt (13/12/2026)
+
+| Mã | Nội dung |
+| --- | --- |
+| L-01 | Không dùng Google Sheet. Quản trị viên nhập nội dung bằng **file xlsx đúng mẫu hiện có** qua trang quản trị (chạy thử, bản nháp, xuất bản phiên bản cố định), giống cách nhập bộ câu hỏi ESG |
+| L-02 | Ảnh và video tự lưu trên máy chủ (bảng `files`, thư mục tệp của `api`), tải lên ở trang quản trị theo mã học liệu. Video MP4 (H.264/AAC), phát bằng thẻ `video` HTML5 qua đường dẫn yêu cầu đăng nhập, hỗ trợ `Range`. Không dùng dịch vụ video ngoài. Bộ đếm xem do component riêng của website đảm nhiệm |
+| L-03 | Làm **Level 1 trước** (tự cấp khi đạt). Level 2 đến 5 hiện "Chờ đánh giá thực hành", chưa cấp chứng nhận |
+| L-04 | Câu "Chờ duyệt" chỉ dùng được khi bật `LEARNING_ALLOW_PENDING_CONTENT=true` ở môi trường **không phải production**. `api` từ chối khởi động nếu biến này bật khi `NODE_ENV=production` |
+| L-05 | Phí: miễn phí; ẩn mọi mục phí. `fee_levels` (phí Level 3) để mở, không tự đặt giá |
+| L-06 | Giao diện 4 ngôn ngữ (vi, en, fr, zh) theo `da-ngon-ngu.md`. Nội dung học và câu hỏi gốc tiếng Việt, bản dịch lưu ở bảng `translations`, quản trị chỉnh tay được. **PDF chứng nhận tiếng Anh** như mẫu (bản theo ngôn ngữ người học làm sau nếu cần) |
+| L-07 | Họ tên trên chứng nhận: người học nhập khi ghi danh và **xác nhận lại trước khi cấp**; nhận mọi chữ cái Unicode (có dấu tiếng Việt, tiếng Pháp, chữ Hán), 2 đến 80 ký tự; in đúng như đã nhập, không ép bỏ dấu. PDF dùng Noto Serif/Noto Sans và Noto Sans SC làm phông dự phòng. Xác thực email không phải xác minh giấy tờ tùy thân |
+
+## 2. Phát hiện khi đọc file xlsx (cần xử lý trước khi chạy thật)
+
+1. **Thiếu cột nhóm năng lực.** Trang 2 chứng nhận cần 5 nhóm (Environment, Social, Governance, Data & Evidence, Reporting & Action) nhưng file không có cột này. Không suy từ từ khóa. Thêm cột **Nhóm năng lực** vào 5 tab `LEVEL_x` (giá trị `ENVIRONMENT`, `SOCIAL`, `GOVERNANCE`, `DATA_EVIDENCE`, `REPORTING_ACTION`); chuyên gia duyệt. GĐ L1 sẽ kèm một bản **đề xuất gán nhóm** cho 200 câu để chuyên gia rà. Cần chốt: 40 câu "Nền tảng" (cách dùng ESG Report Online) thuộc nhóm nào (đề xuất: Data & Evidence hoặc Reporting & Action theo chủ đề từng câu).
+2. **Mẫu PDF ghi "Domain scores are equally weighted".** Điều này chỉ đúng khi mỗi nhóm có cùng điểm tối đa trong đề; ma trận 80/20 không bảo đảm. PDF thật phải tính từ dữ liệu: câu chú thích thay đổi theo thực tế, nhóm không có câu hiển thị N/A, không gán 0.
+3. **Tất cả 200 câu "Chờ duyệt"**; mọi `Người duyệt` trống. Production chỉ nhận câu "Đã duyệt".
+4. **Học liệu chỉ có đường dẫn Drive** (11 ảnh, 5 video). Cần các tệp gốc để tải lên (L-02). Video là "video chữ" 60 giây, 4 video bắt buộc (`VID-START`, `VID-BRAND`, `VID-ACTION`, `VID-CYCLE`), `VID-CASE` là tình huống kiến thức.
+5. **Mỗi cấp có 40 câu: 32 ESG và 8 nền tảng**, đủ cho ma trận (Level 1: 16+4; L2: 20+5; L3: 20+5; L4: 12+3; L5: 16+4). Level 4: 16 câu ESG chung + 4 câu mỗi ngành (Sản xuất, Giáo dục, Thực phẩm, Lưu trú); đề lấy 8 câu chung + đủ 4 câu ngành, nên đề của một ngành luôn dùng cả 4 câu ngành đó. Cần ít nhất 1 câu ngoài đề để "đề khác" khi thi lại: mỗi ngành hiện có đúng 4 nên **không có câu dự phòng** (xem mục 11, câu hỏi 2).
+6. Có 1 câu "Nhiều đáp án" mỗi cấp (đáp án dạng `B|C|D`); câu "Hình ảnh" và "Video" gắn với mã học liệu.
+7. Ngưỡng 80/80, thời lượng 30–45 phút, `retry_cooldown_hours` = 12 là **đề xuất pilot**, lưu thành cấu hình (không hard-code) và quản trị sửa được.
+
+## 3. Màn hình (web)
+
+| Đường dẫn | Màn hình | Ghi chú |
+| --- | --- | --- |
+| `/learning` | Danh mục 5 cấp | Lưới thẻ, bộ lọc cấp/ngành, huy hiệu cấp; công khai. Mục menu "Chứng chỉ ESG cho cá nhân" trỏ về đây (thay trang "đang cập nhật") |
+| `/learning/levels/{level}` | Chi tiết cấp | Mục tiêu, đầu vào, học liệu, cách đánh giá, điều kiện cấp; nút ghi danh |
+| `/learning/my-courses` | Khóa học của tôi | Tiến độ, nội dung bắt buộc còn thiếu, lịch sử lượt thi; cần đăng nhập |
+| `/learning/courses/{level}/lessons/{assetCode}` | Bài học | Chữ, ảnh, video, câu kiểm tra hiểu; lưu tiến độ nhiều phiên |
+| `/learning/attempts/{id}` | Bài thi | Tự lưu, đồng hồ theo máy chủ, một hoặc nhiều đáp án, ảnh/video trong câu |
+| `/learning/attempts/{id}/result` | Kết quả (riêng tư) | Điểm tổng, nền tảng, 5 nhóm, trạng thái đạt/chưa đạt/chờ thực hành |
+| `/learning/certificates` | Chứng nhận của tôi | Xem, tải PDF, sao chép mã/liên kết, nút Add to LinkedIn |
+| `/verify/{credentialId}` | Xác thực công khai | Không tiền tố ngôn ngữ (QR in trên PDF phải đúng URL này); còn hiệu lực / đã thu hồi |
+| `/quan-tri/hoc-tap/...` | Quản trị | Nhập xlsx, học liệu, phiên bản, lượt thi, thực hành, chứng nhận |
+
+Đăng nhập dùng tài khoản email OTP có sẵn (`users`). Giao diện làm theo token màu trong `globals.css` và component `@/components/ui`; mọi chữ nhìn thấy qua `t()`/`msg()`.
+
+## 4. Mô hình dữ liệu (bảng mới, migration `0007` trở đi)
+
+| Bảng | Nội dung chính |
+| --- | --- |
+| `learning_releases` | Phiên bản nội dung: `version`, `status` (draft/published/archived), `published_at`, `config` (jsonb: ngưỡng, ma trận, cooldown, `gate_version`). Mỗi lần một bản đang xuất bản |
+| `learning_questions` | Theo release: `code`, `level`, `industry`, `cluster` (ESG/PLATFORM), `domain`, `kind` (single/multi/image/video), nội dung, 4 lựa chọn, `answer_key`, `explanation`, `points`, `asset_code`, `approval_status`, `source` |
+| `learning_assets` | Theo release: `code`, `kind` (image/video), tên, `duration_seconds`, `mandatory`, `file_id`, `asset_version` |
+| `learning_practice_tasks`, `learning_rubric_criteria` | Bài thực hành và tiêu chí theo cấp/ngành (dùng ở GĐ L5) |
+| `learning_enrollments` | `user_id`, `level`, `industry`, `release_id`, `display_name` (đã xác nhận), `name_confirmed_at` |
+| `learning_asset_progress` | `user_id`, `asset_code`, `asset_version`: các đoạn thời gian hợp lệ đã gộp (`intervals` jsonb), `coverage_seconds`, `completed_at`, `quiz_passed_at` |
+| `exam_attempts` | `user_id`, `enrollment_id`, `level`, `industry`, `release_id`, `started_at`, `deadline_at`, `submitted_at`, `status`, `snapshot` (jsonb: câu, thứ tự, ánh xạ đảo đáp án, điểm tối đa), `score_*`, `domain_scores` |
+| `exam_answers` | `attempt_id`, `question_code`, `selected` (mảng), `saved_at` |
+| `practice_submissions`, `practice_reviews` | Bài nộp, điểm từng tiêu chí 0–4, người chấm, quyết định |
+| `certificates` | `credential_id` (duy nhất), `user_id`, `level`, `industry`, `recipient_name` (chụp lúc cấp), `scores` (jsonb), `release_id`, `template_version`, `issued_at`, `status` (issued/revoked), `revoked_at/by/reason`, `pdf_file_id`; ràng buộc duy nhất cho (`user_id`, `level`, `industry`, `program_version`) |
+| `certificate_counters` | Bộ đếm `(level, year)` cho `ERO-L{n}-{năm}-{6 số}` cấp trong giao dịch |
+| `learning_jobs` | Việc tạo PDF/gửi email có thử lại; kết quả đã chấm không bị ảnh hưởng khi việc này lỗi |
+
+Thêm các giá trị `learning_media`, `certificate_pdf` vào `FILE_KINDS`. Nhật ký thao tác quan trọng ghi vào `audit_logs` (nhập, xuất bản, cấp, thu hồi, chấm thực hành).
+
+## 5. Nhập và xuất bản nội dung
+
+1. Quản trị tải file xlsx; bước **Kiểm tra** trả lỗi theo tab và số dòng: mã câu trùng/thiếu, đáp án không thuộc A–D, nhóm năng lực thiếu hoặc sai, mã học liệu không tồn tại, không đủ câu đã duyệt cho ma trận, Level 4 thiếu câu ngành.
+2. **Nhập thành bản nháp**; tải tệp ảnh/video lên theo mã học liệu (trang tải có thanh tiến trình; MP4/WEBM giới hạn kích thước ở cấu hình).
+3. **Xuất bản** khi hết lỗi: bản cố định, bản trước chuyển lưu trữ. Lượt thi và chứng nhận giữ `release_id` và snapshot, sửa nội dung sau đó không đổi kết quả đã chấm hay chứng nhận đã cấp.
+4. Đọc theo tên cột, không theo vị trí hàng. Công thức trong ô (`=COUNTA...`) bỏ qua.
+5. Chỉ câu `Đã duyệt` và học liệu đã có tệp mới vào bản xuất bản (trừ L-04 ở môi trường thử).
+
+## 6. Học liệu và điều kiện được thi
+
+Quy tắc lấy từ tab `CAU_HINH`, lưu trong `learning_releases.config`:
+
+- 4 video bắt buộc, mỗi video 60 giây, xem đủ 100% nội dung duy nhất, tốc độ tối đa 1x, không tính tua, phát lặp, tạm dừng, tab ẩn.
+- Ảnh/bài đọc bắt buộc: tối thiểu 45 giây hoạt động và đúng câu kiểm tra hiểu.
+- Trình phát gửi các đoạn `[bắt đầu, kết thúc]` hợp lệ (play, pause, timeupdate, seeking, ratechange). Backend gộp khoảng, loại trùng, và đối chiếu với thời gian thực của phiên (một đoạn dài hơn thời gian thực trôi qua bị bác); không dùng một đồng hồ đếm trang mở.
+- Hoàn thành lưu theo `user_id` + `asset_code` + `asset_version`: lên cấp khác cùng phiên bản onboarding **không** bắt xem lại.
+- Nội dung thay thế (bản chép lời kèm câu kiểm tra) cho người cần hỗ trợ; quản trị bật theo từng người học.
+- Văn bản trên giao diện không quảng bá cơ chế này là chống gian lận tuyệt đối.
+
+## 7. Tạo đề, chấm điểm, xét đạt
+
+- Tạo đề ở máy chủ theo ma trận cấp (số câu ESG/nền tảng, Level 4: 8 chung + 4 ngành + 3 nền tảng); chặn tạo nếu thiếu câu đã duyệt. Đảo thứ tự câu và đáp án, lưu ánh xạ trong `snapshot`. Trình duyệt **không bao giờ** nhận đáp án đúng hay giải thích trước khi nộp.
+- Tự lưu từng câu (`PUT answers`); mất mạng hoặc tải lại vẫn tiếp tục được trong hạn. Hạn giờ theo đồng hồ máy chủ; quá hạn thì việc nền tự nộp bài với các câu đã lưu.
+- Chấm ở máy chủ. Một đáp án: khớp khóa. Nhiều đáp án: khớp toàn bộ tập khóa, không điểm âm. Nộp lại cùng `attempt_id` trả đúng kết quả đã chấm, không chấm lại.
+- `S_ESG`, `S_PLATFORM`, `S_TOTAL = 0,8·S_ESG + 0,2·S_PLATFORM`. Đạt lý thuyết khi `S_TOTAL ≥ 80` **và** `S_PLATFORM ≥ 80`; quyết định dùng điểm chưa làm tròn. Xếp loại: dưới 60 Not yet passed, 60 đến dưới 80 Developing, 80 đến dưới 90 Proficient, 90 đến 100 Distinction.
+- Chưa đạt: nêu nội dung cần học lại; thi lại sau `retry_cooldown_hours` bằng đề khác khi có đủ câu (xem mục 11).
+- Đạt lý thuyết nhưng còn thực hành: "Chờ đánh giá thực hành", chưa cấp.
+- Điểm nhóm năng lực: `100 × điểm đạt / điểm tối đa của nhóm`; nhóm không có câu: `N/A`. Biểu đồ tròn: điểm đạt của nhóm chia tổng điểm đạt của các nhóm (làm tròn sao cho tổng nhãn 100%, điểm gốc không đổi); tổng bằng 0 thì hiển thị "chưa có điểm đóng góp".
+
+## 8. Cấp, tải, xác thực, thu hồi chứng nhận
+
+- Cấp tự động khi: Level 1 đạt lý thuyết và đủ điều kiện học; Level 2 trở lên thêm duyệt thực hành/đề án (GĐ L5). Thao tác cấp **chạy lại an toàn** (ràng buộc duy nhất + khóa dòng), bấm hai lần hay duyệt hai lần không sinh mã thứ hai. Thi lại để nâng điểm: cấp lại có lịch sử, không ghi đè chứng nhận cũ.
+- Mã: `ERO-L{cấp}-{năm}-{số thứ tự 6 chữ số}`. Là mã tra cứu công khai, không phải mật khẩu.
+- PDF 2 trang dựng động bằng `@react-pdf/renderer` (ở máy chủ `api` hoặc dùng chung mã với báo cáo), trang 1 theo mẫu (tên, cấp, mã, ngày, kết quả, huy hiệu vàng, QR "SCAN TO VERIFY CREDENTIAL"), trang 2 "Competency Transcript" (vòng điểm, biểu đồ tròn, đường năng lực, thang xếp loại, lộ trình 5 cấp). QR trỏ đúng `https://<tên miền>/verify/{credentialId}`, cùng URL in trên giấy. Tạo PDF lỗi thì thử lại, không bắt thi lại.
+- Trang `/verify/{id}`: chỉ tên, cấp, ngành, ngày cấp, mã, đơn vị cấp, trạng thái (và điểm nếu chủ chứng nhận cho phép); không lộ email, bài làm, đáp án. Thu hồi: lưu lý do và người thao tác, QR cũ vẫn mở trang cho thấy "Đã thu hồi". Không đặt ngày hết hạn.
+- LinkedIn: nút mở form Add to Profile kèm các nút sao chép tên chứng nhận, tổ chức cấp, ngày cấp, mã, URL; người học tự lưu, không hứa tự đăng.
+- Chứng nhận "hoàn thành" khác "đạt đánh giá năng lực": văn bản trên mẫu hiện là "Certificate of Completion"; cần chủ nền tảng xác nhận giữ hay đổi (mục 11, câu hỏi 3). Không gắn công nhận của GRI/IFRS.
+
+## 9. API (đường dẫn `/api/v1`)
+
+Công khai: `GET /learning/catalog`, `GET /public/credentials/{credentialId}`.
+Người học (đăng nhập, kiểm quyền sở hữu): `POST /learning/enrollments`, `GET /learning/my-courses`, `GET /learning/assets/{code}` (siêu dữ liệu), `GET /learning/assets/{code}/file` (luồng, Range), `POST /learning/progress`, `POST /learning/exams/attempts`, `PUT /learning/exams/attempts/{id}/answers`, `POST /learning/exams/attempts/{id}/submit`, `GET /learning/exams/attempts/{id}/result`, `POST /learning/practice/submissions`, `GET /me/certificates`, `GET /me/certificates/{id}/pdf`.
+Quản trị (vai trò `admin`/`content`; chấm thực hành thêm vai trò duyệt): `POST /admin/learning/import/validate`, `POST /admin/learning/import`, `POST /admin/learning/assets/{code}/file`, `POST /admin/learning/releases/{id}/publish`, danh sách lượt thi, hàng đợi thực hành và duyệt, `POST /admin/learning/certificates/{id}/revoke`, `POST /admin/learning/certificates/{id}/regenerate`.
+Giới hạn tần suất (lưu PostgreSQL như các API khác) cho tiến độ, nộp bài, tra cứu công khai.
+
+## 10. Dọn dữ liệu (theo quy tắc chung của dự án)
+
+- Tệp media/PDF dùng cơ chế `files.referenced_at` và việc `cleanup-orphan-files` có sẵn; media của bản nháp bị xóa thì đánh dấu xóa.
+- Lượt thi đang làm quá hạn: việc nền tự nộp; lượt chưa trả lời câu nào quá 30 ngày xóa. Kết quả đã chấm và chứng nhận **không tự xóa**.
+- Chỉ lưu đoạn thời gian đã gộp, không lưu từng sự kiện thô.
+- Khi người dùng bị xóa: chứng nhận giữ tên đã chụp lúc cấp (cần ghi vào chính sách quyền riêng tư).
+- Thêm mục vào `retention.ts` và trang **Dữ liệu tự xóa** khi có việc dọn mới.
+
+## 11. Cần chủ nền tảng chốt (không chặn GĐ L1)
+
+1. Nhóm năng lực cho 200 câu: ai là người duyệt bản đề xuất; 40 câu "nền tảng" thuộc nhóm nào.
+2. Level 4 chỉ có đúng 4 câu mỗi ngành nên thi lại ra đề giống hệt phần ngành; cần bổ sung câu ngành, hoặc chấp nhận trùng ở phần này.
+3. Tiêu đề chứng nhận "Certificate of Completion" hay tên khác cho cấp có đánh giá năng lực.
+4. Tệp gốc 11 ảnh và 5 video (không dùng link Drive).
+5. Chữ ký, người ký hoặc con dấu có cần trên chứng nhận không (mẫu không có).
+
+## 12. Giai đoạn
+
+| GĐ | Nội dung | Đầu ra |
+| --- | --- | --- |
+| L0 | Tài liệu này | `docs/hoc-va-chung-nhan.md` |
+| L1 | Cơ sở dữ liệu, nhập xlsx, tải học liệu, xuất bản phiên bản, trang quản trị nhập | migration, `apps/api/src/learning`, trang `/quan-tri/hoc-tap`, bản đề xuất nhóm năng lực |
+| L2 | Danh mục, ghi danh, khóa học của tôi, bài học, ghi tiến độ xem/đọc | `/learning`, trình phát có đo coverage |
+| L3 | Tạo đề, bài thi tự lưu, chấm, kết quả | `/learning/attempts/...` |
+| L4 | Cấp Level 1, PDF 2 trang, QR, `/verify`, thu hồi | `certificates`, PDF |
+| L5 | Thực hành, rubric, chấm và duyệt Level 2 đến 5, ngành Level 4 | quản trị chấm |
+| L6 | LinkedIn, email giao dịch, thống kê; nối menu Chứng nhận | hoàn thiện |
+
+Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem học liệu thì chưa thi; tua/phát lặp không tính; không lộ đáp án qua frontend; đủ điểm nhưng nền tảng dưới 80 chưa đạt; thiếu thực hành chưa cấp; nộp hai lần không trùng mã; mất mạng không mất bài; PDF khớp dữ liệu và QR đúng; thu hồi vẫn mở được; trang công khai không lộ email; sửa nội dung sau thi không đổi lịch sử).
