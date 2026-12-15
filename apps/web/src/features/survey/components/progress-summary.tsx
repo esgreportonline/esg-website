@@ -1,3 +1,4 @@
+import { HowItWorksButton } from "@/features/how-it-works";
 import { useLocale, useT } from "@/features/locale";
 import type { Locale, TFunction } from "@/features/locale";
 
@@ -68,18 +69,21 @@ export function ProgressSummary(props: ProgressSummaryProps) {
           style={{ width: `${percent}%` }}
         />
       </div>
-      <Button
-        type="button"
-        variant="primary"
-        onClick={() => {
-          const link = document.createElement("a");
-          link.href = SAMPLE_REPORT_URL;
-          link.download = SAMPLE_REPORT_FILENAME;
-          link.click();
-        }}
-      >
-        {t("Mẫu báo cáo")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="primary"
+          onClick={() => {
+            const link = document.createElement("a");
+            link.href = SAMPLE_REPORT_URL;
+            link.download = SAMPLE_REPORT_FILENAME;
+            link.click();
+          }}
+        >
+          {t("Mẫu báo cáo")}
+        </Button>
+        <HowItWorksButton />
+      </div>
     </div>
   );
 }

@@ -9,7 +9,6 @@ import {
   useT,
 } from "@/features/locale";
 import { GuardedLink } from "@/features/leave-guard";
-import { HowItWorksLink } from "@/features/how-it-works";
 import { ABOUT_PATH } from "@/features/about/constants";
 import { MY_REPORTS_PATH } from "@/features/my-reports/constants";
 import { ContactDialog, INQUIRY_COPY } from "@/features/contact";
@@ -23,7 +22,29 @@ import {
   X,
   Headset,
   ShieldCheck,
+  Award,
+  GraduationCap,
 } from "lucide-react";
+
+const CERTIFICATION_ITEMS: readonly {
+  href: string;
+  title: string;
+  description: string;
+  Icon: typeof Award;
+}[] = [
+  {
+    href: "/chung-chi-esg-ca-nhan",
+    title: msg("Chứng chỉ ESG cho cá nhân"),
+    description: msg("Nâng cao năng lực ESG nghề nghiệp"),
+    Icon: Award,
+  },
+  {
+    href: "/dao-tao-esg-doanh-nghiep",
+    title: msg("Đào tạo ESG cho doanh nghiệp"),
+    description: msg("Chương trình đào tạo theo nhu cầu"),
+    Icon: GraduationCap,
+  },
+];
 
 const CONSULT_ITEMS: readonly {
   kind: InquiryKind;
@@ -51,6 +72,7 @@ export function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
   const [isSubMenuOpen, setIsSubMenuOpen] = useState(false);
   const [isConsultOpen, setIsConsultOpen] = useState(false);
+  const [isCertOpen, setIsCertOpen] = useState(false);
   const [contactKind, setContactKind] = useState<InquiryKind | null>(null);
 
   useEffect(() => {
@@ -112,11 +134,42 @@ export function SiteHeader() {
             />
           </GuardedLink>
 
-          <div className="group relative pb-2">
-            <div className="text-sm font-medium text-[#374151] hover:text-[#006644] transition-colors">
-              <HowItWorksLink />
-            </div>
+          <div className="relative group pb-2">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              className="flex items-center gap-1.5 text-sm font-medium text-[#374151] hover:text-[#006644] transition-colors"
+            >
+              <span>{t("Chứng nhận")}</span>
+              <ChevronDown className="w-4 h-4 transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180" />
+            </button>
             <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-[#006644] transition-all duration-300 ease-out group-hover:w-full" />
+
+            <div
+              role="menu"
+              className="absolute left-0 top-full pt-2 hidden w-80 rounded-xl border border-[#e5e7eb] bg-white p-2 shadow-xl group-hover:block group-focus-within:block z-50"
+            >
+              {CERTIFICATION_ITEMS.map(({ href, title, description, Icon }) => (
+                <GuardedLink
+                  key={href}
+                  href={href}
+                  role="menuitem"
+                  className="flex items-center gap-3 rounded-lg p-2.5 hover:bg-[#f3f4f6] transition-colors text-[#111827]"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#006644]/10 text-[#006644]">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-[#111827]">
+                      {t(title)}
+                    </div>
+                    <div className="text-xs text-[#6b7280]">
+                      {t(description)}
+                    </div>
+                  </div>
+                </GuardedLink>
+              ))}
+            </div>
           </div>
 
           <div className="relative group pb-2">
@@ -273,8 +326,51 @@ export function SiteHeader() {
                 {t("Báo cáo của tôi")}
               </GuardedLink>
 
-              <div className="rounded-lg p-3 text-sm font-medium text-[#374151] hover:bg-[#f3f4f6] transition-colors">
-                <HowItWorksLink />
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setIsCertOpen(!isCertOpen)}
+                  aria-expanded={isCertOpen}
+                  className="flex w-full items-center justify-between p-3 text-sm font-medium text-[#374151] hover:bg-[#f3f4f6] rounded-lg transition-colors"
+                >
+                  <span>{t("Chứng nhận")}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-200 ${
+                      isCertOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <div
+                  className={`grid transition-all duration-200 ease-in-out overflow-hidden ${
+                    isCertOpen ? "grid-rows-[1fr] pt-2" : "grid-rows-[0fr]"
+                  }`}
+                >
+                  <div className="overflow-hidden flex flex-col gap-1 pl-3">
+                    {CERTIFICATION_ITEMS.map(
+                      ({ href, title, description, Icon }) => (
+                        <GuardedLink
+                          key={href}
+                          href={href}
+                          onClick={() => setIsOpen(false)}
+                          className="flex items-center gap-3 rounded-lg p-2.5 hover:bg-[#f3f4f6] transition-colors"
+                        >
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#006644]/10 text-[#006644]">
+                            <Icon className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-[#111827]">
+                              {t(title)}
+                            </div>
+                            <div className="text-[11px] text-[#6b7280]">
+                              {t(description)}
+                            </div>
+                          </div>
+                        </GuardedLink>
+                      ),
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div>

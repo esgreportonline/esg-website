@@ -1,1 +1,1 @@
-export { HowItWorksLink } from "./components/how-it-works-link";
+export { HowItWorksButton } from "./components/how-it-works-button";

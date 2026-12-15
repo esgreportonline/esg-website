@@ -7,20 +7,20 @@ import { useT } from "@/features/locale";
 
 import { HOW_IT_WORKS_STEPS } from "../constants";
 
-export function HowItWorksLink() {
+export function HowItWorksButton() {
   const t = useT();
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="secondary"
         onClick={() => setIsOpen(true)}
         aria-haspopup="dialog"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-[#006644] transition-colors"
       >
-        <span>{t("Hướng dẫn")}</span>
-      </button>
+        {t("Hướng dẫn")}
+      </Button>
 
       {isOpen ? (
         <Modal title={t("Hướng dẫn")} onClose={() => setIsOpen(false)}>
