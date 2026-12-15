@@ -94,14 +94,15 @@ Quy tắc lấy từ tab `CAU_HINH`, lưu trong `learning_releases.config`:
 
 - Cấp tự động khi: Level 1 đạt lý thuyết và đủ điều kiện học; Level 2 trở lên thêm duyệt thực hành/đề án (GĐ L5). Thao tác cấp **chạy lại an toàn** (ràng buộc duy nhất + khóa dòng), bấm hai lần hay duyệt hai lần không sinh mã thứ hai. Thi lại để nâng điểm: cấp lại có lịch sử, không ghi đè chứng nhận cũ.
 - Mã: `ERO-L{cấp}-{năm}-{số thứ tự 6 chữ số}`. Là mã tra cứu công khai, không phải mật khẩu.
-- PDF 2 trang dựng động bằng `@react-pdf/renderer` (ở máy chủ `api` hoặc dùng chung mã với báo cáo), trang 1 theo mẫu (tên, cấp, mã, ngày, kết quả, huy hiệu vàng, QR "SCAN TO VERIFY CREDENTIAL"), trang 2 "Competency Transcript" (vòng điểm, biểu đồ tròn, đường năng lực, thang xếp loại, lộ trình 5 cấp). QR trỏ đúng `https://<tên miền>/verify/{credentialId}`, cùng URL in trên giấy. Tạo PDF lỗi thì thử lại, không bắt thi lại.
+- PDF 2 trang dựng **ngay trong trình duyệt** bằng `@react-pdf/renderer` (cùng cách với báo cáo; máy chủ không lưu tệp PDF, chỉ lưu dữ liệu chứng nhận; mã ở `apps/web/src/features/learning/certificate`). Tên có chữ Hán dùng thêm font NotoSansSC. Mã QR do bộ mã hóa tự viết (`features/learning/lib/qr.ts`, không thêm thư viện). Trang 1 theo mẫu (tên, cấp, mã, ngày, kết quả, huy hiệu vàng, QR "SCAN TO VERIFY CREDENTIAL"), trang 2 "Competency Transcript" (vòng điểm, biểu đồ tròn, đường năng lực, thang xếp loại, lộ trình 5 cấp). QR trỏ đúng `${NEXT_PUBLIC_SITE_URL hoặc origin hiện tại}/verify/{credentialId}` (đặt `NEXT_PUBLIC_SITE_URL` ở production), cùng URL in trên giấy. Tạo PDF lỗi thì tải lại, không bắt thi lại.
+- Mỗi (người dùng, cấp, ngành) chỉ có một chứng nhận đang hiệu lực; còn chứng nhận hiệu lực thì không mở đề mới (`already_certified`). Sau khi thu hồi, người học thi lại được; thời gian chờ chỉ áp dụng khi lần nộp gần nhất không đạt. Số thứ tự lấy từ bảng đếm theo (cấp, năm).
 - Trang `/verify/{id}`: chỉ tên, cấp, ngành, ngày cấp, mã, đơn vị cấp, trạng thái (và điểm nếu chủ chứng nhận cho phép); không lộ email, bài làm, đáp án. Thu hồi: lưu lý do và người thao tác, QR cũ vẫn mở trang cho thấy "Đã thu hồi". Không đặt ngày hết hạn.
 - LinkedIn: nút mở form Add to Profile kèm các nút sao chép tên chứng nhận, tổ chức cấp, ngày cấp, mã, URL; người học tự lưu, không hứa tự đăng.
 - Chứng nhận "hoàn thành" khác "đạt đánh giá năng lực": văn bản trên mẫu hiện là "Certificate of Completion"; cần chủ nền tảng xác nhận giữ hay đổi (mục 11, câu hỏi 3). Không gắn công nhận của GRI/IFRS.
 
 ## 9. API (đường dẫn `/api/v1`)
 
-Công khai: `GET /learning/catalog`, `GET /public/credentials/{credentialId}`.
+Công khai: `GET /learning/catalog`, `GET /public/credentials/{credentialId}` (đã làm GĐ B).
 Người học (đăng nhập, kiểm quyền sở hữu): `POST /learning/enrollments`, `GET /learning/my-courses`, `GET /learning/assets/{code}` (siêu dữ liệu), `GET /learning/assets/{code}/file` (luồng, Range), `POST /learning/progress`, `POST /learning/exams/attempts`, `PUT /learning/exams/attempts/{id}/answers`, `POST /learning/exams/attempts/{id}/submit`, `GET /learning/exams/attempts/{id}/result`, `POST /learning/practice/submissions`, `GET /me/certificates`, `GET /me/certificates/{id}/pdf`.
 Quản trị (vai trò `admin`/`content`; chấm thực hành thêm vai trò duyệt): `POST /admin/learning/import/validate`, `POST /admin/learning/import`, `POST /admin/learning/assets/{code}/file`, `POST /admin/learning/releases/{id}/publish`, danh sách lượt thi, hàng đợi thực hành và duyệt, `POST /admin/learning/certificates/{id}/revoke`, `POST /admin/learning/certificates/{id}/regenerate`.
 Giới hạn tần suất (lưu PostgreSQL như các API khác) cho tiến độ, nộp bài, tra cứu công khai.
@@ -130,7 +131,17 @@ Giới hạn tần suất (lưu PostgreSQL như các API khác) cho tiến độ
 | --- | --- | --- |
 | L0 | Tài liệu này | Xong |
 | A (= L1 + L2) | Migration `0007`, nhập xlsx qua trang quản trị, tải học liệu, xuất bản phiên bản, danh mục, ghi danh, khóa học của tôi, bài học, đo tiến độ xem/đọc | Xong |
-| B (= L3 + L4) | Tạo đề, bài thi tự lưu, chấm, kết quả; cấp Level 1; PDF 2 trang, QR, `/verify`, thu hồi | Chưa làm |
+| B (= L3 + L4) | Tạo đề, bài thi tự lưu, chấm, kết quả; cấp Level 1; PDF 2 trang, QR, `/verify`, thu hồi (migration `0008`) | Xong (14/12/2026) |
 | C (= L5 + L6) | Thực hành, rubric, chấm và duyệt Level 2 đến 5; LinkedIn, email, thống kê | Chưa làm |
 
 Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem học liệu thì chưa thi; tua/phát lặp không tính; không lộ đáp án qua frontend; đủ điểm nhưng nền tảng dưới 80 chưa đạt; thiếu thực hành chưa cấp; nộp hai lần không trùng mã; mất mạng không mất bài; PDF khớp dữ liệu và QR đúng; thu hồi vẫn mở được; trang công khai không lộ email; sửa nội dung sau thi không đổi lịch sử).
+
+## 13. Đã làm ở GĐ B (14/12/2026)
+
+- Trang: `/chung-chi-esg-ca-nhan/thi/{id}` (bài thi), `/chung-chi-esg-ca-nhan/chung-nhan` (chứng nhận của tôi, tải PDF), `/verify/{id}` (công khai, `noindex`). Quản trị: `/quan-tri/hoc-tap/chung-nhan`.
+- API người học: `GET /learning/exams/overview`, `POST /learning/exams/attempts`, `GET /learning/exams/attempts/{id}`, `PUT .../answers`, `POST .../submit`, `GET /learning/certificates`, `GET /learning/certificates/{credentialId}`. Công khai: `GET /public/credentials/{credentialId}`. Quản trị: `GET /admin/learning/credentials`, `POST /admin/learning/credentials/{id}/revoke` (chỉ `admin`, có lý do, ghi nhật ký).
+- Điều kiện mở đề: đã học đủ học liệu bắt buộc, chưa có chứng nhận hiệu lực, hết thời gian chờ. Tên in trên chứng nhận được xác nhận trong hộp thoại bắt đầu thi. Đáp án chọn được đảo, máy chủ lưu chỉ số gốc. Thi lại ưu tiên câu chưa từng gặp.
+- Sau khi nộp chỉ hiển thị điểm, điểm nhóm năng lực và nội dung cần học lại, không hiển thị câu hỏi hay đáp án.
+- Việc nền: `submit-expired-attempts` (2 phút/lần), `cleanup-empty-attempts` (hằng ngày, lượt chưa trả lời câu nào quá 30 ngày).
+- Trang xác thực hiện tên người nhận công khai, không hiện điểm.
+- Môi trường thật: câu hỏi phải "Đã duyệt" và có nhóm năng lực, nếu không biểu đồ nhóm hiển thị N/A.

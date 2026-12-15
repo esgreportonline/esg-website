@@ -26,6 +26,8 @@ export const FILE_KINDS = [
 ] as const;
 export const LEARNING_RELEASE_STATUSES = ["draft", "published", "archived"] as const;
 export const LEARNING_ASSET_KINDS = ["image", "video"] as const;
+export const LEARNING_ATTEMPT_STATUSES = ["in_progress", "submitted"] as const;
+export const LEARNING_CREDENTIAL_STATUSES = ["issued", "revoked"] as const;
 export const LEARNING_FORMATS = ["text", "image", "video"] as const;
 export const LEARNING_CLUSTERS = ["esg", "platform"] as const;
 export const LEARNING_INDUSTRIES = ["general", "manufacturing", "education", "food", "hospitality"] as const;
@@ -78,6 +80,8 @@ export type ExportStatus = (typeof EXPORT_STATUSES)[number];
 export type ReportBrand = (typeof REPORT_BRANDS)[number];
 export type LearningReleaseStatus = (typeof LEARNING_RELEASE_STATUSES)[number];
 export type LearningAssetKind = (typeof LEARNING_ASSET_KINDS)[number];
+export type LearningAttemptStatus = (typeof LEARNING_ATTEMPT_STATUSES)[number];
+export type LearningCredentialStatus = (typeof LEARNING_CREDENTIAL_STATUSES)[number];
 export type LearningFormat = (typeof LEARNING_FORMATS)[number];
 export type LearningCluster = (typeof LEARNING_CLUSTERS)[number];
 export type LearningIndustry = (typeof LEARNING_INDUSTRIES)[number];

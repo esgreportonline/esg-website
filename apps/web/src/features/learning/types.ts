@@ -57,3 +57,86 @@ export interface ProgressPayload {
   segments?: PlayedSegment[];
   activeSeconds?: number;
 }
+
+export interface QuestionView {
+  code: string;
+  prompt: string;
+  format: "text" | "image" | "video";
+  multi: boolean;
+  options: string[];
+  asset: { code: string; kind: "image" | "video"; fileUrl: string } | null;
+}
+
+export interface DomainScore {
+  domain: "environment" | "social" | "governance" | "data_evidence" | "reporting_action";
+  score: number | null;
+  earned: number;
+  max: number;
+}
+
+export interface ResultView {
+  scoreTotal: number;
+  scoreEsg: number;
+  scorePlatform: number;
+  passedTheory: boolean;
+  grade: string;
+  correct: number;
+  total: number;
+  domains: DomainScore[];
+  reviewTopics: string[];
+  credentialId: string | null;
+  pendingPractice: boolean;
+  submittedAt: string;
+}
+
+export interface AttemptView {
+  id: string;
+  level: number;
+  industry: LearningIndustry;
+  status: "in_progress" | "submitted";
+  startedAt: string;
+  deadlineAt: string;
+  serverNow: string;
+  questions: QuestionView[];
+  answers: Record<string, number[]>;
+  result: ResultView | null;
+}
+
+export type ExamState = "not_open" | "certified" | "in_progress" | "cooldown" | "pending_practice" | "ready";
+
+export interface ExamOverview {
+  enrollmentId: string;
+  state: ExamState;
+  attemptId: string | null;
+  retryAt: string | null;
+  credentialId: string | null;
+  last: { attemptId: string; submittedAt: string; scoreTotal: number; passedTheory: boolean } | null;
+}
+
+export interface CredentialView {
+  credentialId: string;
+  level: number;
+  levelName: string;
+  industry: LearningIndustry;
+  recipientName: string;
+  grade: string;
+  scoreTotal: number;
+  scoreEsg: number;
+  scorePlatform: number;
+  domains: DomainScore[];
+  issuedAt: string;
+  status: "issued" | "revoked";
+  revokedAt: string | null;
+}
+
+export interface PublicCredentialView {
+  credentialId: string;
+  recipientName: string;
+  level: number;
+  levelName: string;
+  industry: LearningIndustry;
+  issuedAt: string;
+  status: "issued" | "revoked";
+  revokedAt: string | null;
+  issuer: string;
+}

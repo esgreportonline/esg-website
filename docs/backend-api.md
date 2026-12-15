@@ -245,6 +245,19 @@ Quản trị (`admin` hoặc `content`):
 | `POST /admin/learning/releases/{id}/assets/{code}/file` | Tải ảnh/video (tối đa 50 MB) lên bản nháp |
 | `POST /admin/learning/releases/{id}/publish`, `DELETE /admin/learning/releases/{id}` | Xuất bản; xóa bản nháp |
 
+Thi và chứng nhận (GĐ B), người học, `Cache-Control: private, no-store`:
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /learning/exams/overview` | Trạng thái thi từng cấp: chưa mở, đang làm, chờ thi lại, đã có chứng nhận, chờ thực hành, sẵn sàng |
+| `POST /learning/exams/attempts` | `{ level, industry?, displayName }`: tạo đề hoặc tiếp tục lượt đang làm. Lỗi 409: chưa học đủ, đã có chứng nhận, đang chờ thi lại; 422 thiếu câu |
+| `GET /learning/exams/attempts/{id}` | Đề (không có đáp án đúng), câu đã lưu, giờ máy chủ; sau nộp: kết quả |
+| `PUT /learning/exams/attempts/{id}/answers` | Lưu đáp án (chỉ số hiển thị); từ chối sau khi nộp |
+| `POST /learning/exams/attempts/{id}/submit` | Chấm ở máy chủ, nộp lại trả đúng kết quả cũ; đạt Level 1 thì cấp chứng nhận |
+| `GET /learning/certificates`, `GET /learning/certificates/{credentialId}` | Chứng nhận của tôi |
+
+Công khai: `GET /public/credentials/{credentialId}` (giới hạn theo IP; 400 mã sai dạng, 404 không có). Quản trị: `GET /admin/learning/credentials?q=&status=` (`admin`/`content`), `POST /admin/learning/credentials/{id}/revoke` `{ reason }` (chỉ `admin`).
+
 Biến môi trường `LEARNING_ALLOW_PENDING_CONTENT=true` (chỉ ngoài production, API từ chối khởi động nếu bật ở production) cho phép dùng câu "Chờ duyệt" và câu chưa có nhóm năng lực.
 
 ## 8. Quy tắc chung

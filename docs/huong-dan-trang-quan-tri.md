@@ -239,6 +239,10 @@ Quyền: `admin`, `content`. Nội dung học lấy từ file Excel ngân hàng 
 4. Khung **Lưu ý/Lỗi** cho biết còn thiếu gì. Nút **Xuất bản** chỉ bật khi hết lỗi. Production chỉ nhận câu “Đã duyệt”.
 5. Xuất bản bản mới giữ tiến độ học viên nếu tệp học liệu không đổi; đổi tệp thì học viên phải xem lại học liệu đó.
 
+### 4.1b Chứng nhận đã cấp (`/quan-tri/hoc-tap/chung-nhan`)
+
+Tra theo mã hoặc tên, lọc theo trạng thái. Chỉ quản trị viên bấm **Thu hồi** (bắt buộc nhập lý do, có nhật ký). Chứng nhận bị thu hồi vẫn mở được trang xác minh nhưng hiện "đã thu hồi"; người học được thi lại. Việc nền mới: tự nộp bài quá hạn (2 phút/lần) và xóa lượt thi trống quá 30 ngày (xem **Dữ liệu tự xóa**).
+
 ## 5. Hệ thống (chỉ quản trị viên)
 
 ### 5.1 Tài khoản

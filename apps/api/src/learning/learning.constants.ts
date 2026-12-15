@@ -53,3 +53,16 @@ export const PROGRESS_TOLERANCE_SECONDS = 2;
 export const PROGRESS_MAX_CREDIT_SECONDS = 60;
 export const VIDEO_END_TOLERANCE_SECONDS = 1.5;
 export const KEPT_ARCHIVED_RELEASES = 2;
+export const EXAM_START_RATE_LIMIT = { limit: 10, windowSeconds: 3600 } as const;
+export const EXAM_SAVE_RATE_LIMIT = { limit: 240, windowSeconds: 60 } as const;
+export const EXAM_SUBMIT_RATE_LIMIT = { limit: 20, windowSeconds: 60 } as const;
+export const VERIFY_RATE_LIMIT = { limit: 60, windowSeconds: 60 } as const;
+export const ATTEMPT_DEADLINE_GRACE_SECONDS = 10;
+export const EMPTY_ATTEMPT_RETENTION_DAYS = 30;
+export const LEVEL_NAMES: Readonly<Record<number, string>> = {
+  1: "Foundation",
+  2: "Practitioner",
+  3: "ESG Lead",
+  4: "Industry Specialist",
+  5: "Expert & Educator",
+};

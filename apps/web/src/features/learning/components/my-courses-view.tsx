@@ -7,26 +7,30 @@ import { Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
 import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useT } from "@/features/locale";
 
-import { CATALOG_PATH, INDUSTRY_LABELS, LEVEL_INFO, assetPath } from "../constants";
-import { fetchMyCourses } from "../services/learning.service";
-import type { CourseView } from "../types";
+import { CATALOG_PATH, CERTIFICATES_PATH, INDUSTRY_LABELS, LEVEL_INFO, assetPath, examPath } from "../constants";
+import { fetchExamOverview, fetchMyCourses } from "../services/learning.service";
+import type { CourseView, ExamOverview } from "../types";
+import { ExamStartDialog } from "./exam-start-dialog";
 
 type State =
   | { kind: "loading" }
   | { kind: "signed-out" }
   | { kind: "failed" }
-  | { kind: "ready"; released: boolean; courses: CourseView[] };
+  | { kind: "ready"; released: boolean; courses: CourseView[]; exams: ExamOverview[] };
 
 export function MyCoursesView() {
   const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [starting, setStarting] = useState<CourseView | null>(null);
 
   const fetchState = useCallback(async (): Promise<State> => {
     try {
       const result = await fetchMyCourses();
-      return result === null
-        ? { kind: "signed-out" }
-        : { kind: "ready", released: result.released, courses: result.courses };
+      if (result === null) {
+        return { kind: "signed-out" };
+      }
+      const exams = result.courses.length === 0 ? [] : await fetchExamOverview();
+      return { kind: "ready", released: result.released, courses: result.courses, exams };
     } catch {
       return { kind: "failed" };
     }
@@ -52,7 +56,12 @@ export function MyCoursesView() {
   return (
     <main>
       <Container className="max-w-4xl space-y-6 py-8">
-        <h1 className="text-3xl font-bold text-primary-800">{t("Khóa học của tôi")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold text-primary-800">{t("Khóa học của tôi")}</h1>
+          <LocaleLink href={CERTIFICATES_PATH} className="text-sm font-medium text-primary-700 underline">
+            {t("Chứng nhận của tôi")}
+          </LocaleLink>
+        </div>
         {state.kind === "loading" ? (
           <LoadingRegion label={t("Đang tải...")}>
             <Skeleton className="h-40 w-full" />
@@ -111,17 +120,80 @@ export function MyCoursesView() {
                     </li>
                   ))}
                 </ul>
-                <p className="text-sm text-muted">
-                  {!course.open
-                    ? t("Cấp này đang chờ đánh giá thực hành. Bạn vẫn có thể học trước.")
-                    : course.studyDone
-                      ? t("Bạn đã hoàn thành phần học bắt buộc. Bài thi sẽ mở ở bản cập nhật tới.")
-                      : t("Hoàn thành các học liệu bắt buộc để mở bài thi.")}
-                </p>
+                <ExamAction
+                  course={course}
+                  overview={state.exams.find((item) => item.enrollmentId === course.enrollmentId)}
+                  onStart={() => setStarting(course)}
+                />
               </Card>
             ))
           : null}
       </Container>
+      {starting !== null ? <ExamStartDialog course={starting} onClose={() => setStarting(null)} /> : null}
     </main>
+  );
+}
+
+function ExamAction({
+  course,
+  overview,
+  onStart,
+}: {
+  course: CourseView;
+  overview: ExamOverview | undefined;
+  onStart: () => void;
+}) {
+  const t = useT();
+  const state = overview?.state ?? "not_open";
+  const linkClass =
+    "inline-flex min-h-10 items-center rounded-control bg-primary-800 px-4 text-sm font-medium text-white hover:bg-primary-900";
+  if (!course.open || state === "not_open") {
+    return <p className="text-sm text-muted">{t("Cấp này đang chờ đánh giá thực hành. Bạn vẫn có thể học trước.")}</p>;
+  }
+  if (state === "certified") {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium text-primary-800">{t("Bạn đã được cấp chứng nhận cho cấp này.")}</p>
+        <LocaleLink href={CERTIFICATES_PATH} className={linkClass}>
+          {t("Xem và tải chứng nhận")}
+        </LocaleLink>
+      </div>
+    );
+  }
+  if (state === "in_progress" && overview?.attemptId) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted">{t("Bạn đang có một bài thi chưa nộp.")}</p>
+        <LocaleLink href={examPath(overview.attemptId)} className={linkClass}>
+          {t("Tiếp tục làm bài")}
+        </LocaleLink>
+      </div>
+    );
+  }
+  if (!course.studyDone) {
+    return <p className="text-sm text-muted">{t("Hoàn thành các học liệu bắt buộc để mở bài thi.")}</p>;
+  }
+  return (
+    <div className="space-y-2">
+      {overview?.last ? (
+        <p className="text-sm text-muted">
+          {t("Lần thi gần nhất: {score} điểm.", { score: overview.last.scoreTotal })}{" "}
+          <LocaleLink href={examPath(overview.last.attemptId)} className="font-medium text-primary-700 underline">
+            {t("Xem kết quả")}
+          </LocaleLink>
+        </p>
+      ) : null}
+      {state === "cooldown" && overview?.retryAt ? (
+        <p className="text-sm text-muted">
+          {t("Bạn có thể thi lại sau {time}.", { time: new Date(overview.retryAt).toLocaleString() })}
+        </p>
+      ) : state === "pending_practice" ? (
+        <p className="text-sm text-muted">{t("Đã đạt lý thuyết. Đang chờ đánh giá thực hành.")}</p>
+      ) : (
+        <button type="button" onClick={onStart} className={linkClass}>
+          {overview?.last ? t("Thi lại") : t("Bắt đầu thi")}
+        </button>
+      )}
+    </div>
   );
 }

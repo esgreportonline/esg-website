@@ -43,6 +43,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       { href: "/quan-tri/bo-cau-hoi", label: "Bộ câu hỏi" },
       { href: "/quan-tri/hoc-tap", label: "Học và chứng nhận" },
+      { href: "/quan-tri/hoc-tap/chung-nhan", label: "Chứng nhận đã cấp" },
     ],
   },
   {

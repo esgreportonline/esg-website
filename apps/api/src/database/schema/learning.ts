@@ -16,15 +16,19 @@ import { users } from "./auth.js";
 import { createdAt, oneOf, timestamptz, updatedAt, uuidPk } from "./columns.js";
 import {
   LEARNING_APPROVALS,
+  LEARNING_ATTEMPT_STATUSES,
   LEARNING_ASSET_KINDS,
   LEARNING_CLUSTERS,
+  LEARNING_CREDENTIAL_STATUSES,
   LEARNING_DOMAINS,
   LEARNING_FORMATS,
   LEARNING_INDUSTRIES,
   LEARNING_RELEASE_STATUSES,
   type LearningApproval,
   type LearningAssetKind,
+  type LearningAttemptStatus,
   type LearningCluster,
+  type LearningCredentialStatus,
   type LearningDomain,
   type LearningFormat,
   type LearningIndustry,
@@ -188,4 +192,113 @@ export const learningAssetProgress = pgTable(
   (t) => [
     uniqueIndex("learning_asset_progress_user_asset_key").on(t.userId, t.assetCode, t.assetVersion),
   ],
+);
+
+export interface ExamItem {
+  code: string;
+  order: number[];
+}
+
+export interface DomainTally {
+  earned: number;
+  max: number;
+}
+
+export interface AttemptItemResult {
+  code: string;
+  earned: number;
+  max: number;
+}
+
+export interface AttemptResult {
+  scoreEsg: number;
+  scorePlatform: number;
+  scoreTotal: number;
+  passedTheory: boolean;
+  grade: string;
+  domains: Partial<Record<LearningDomain, DomainTally>>;
+  items: AttemptItemResult[];
+}
+
+export const learningAttempts = pgTable(
+  "learning_attempts",
+  {
+    id: uuidPk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    enrollmentId: uuid()
+      .notNull()
+      .references(() => learningEnrollments.id, { onDelete: "cascade" }),
+    releaseId: uuid()
+      .notNull()
+      .references(() => learningReleases.id, { onDelete: "restrict" }),
+    level: integer().notNull(),
+    industry: text().$type<LearningIndustry>().notNull().default("general"),
+    status: text().$type<LearningAttemptStatus>().notNull().default("in_progress"),
+    startedAt: timestamptz().notNull().defaultNow(),
+    deadlineAt: timestamptz().notNull(),
+    submittedAt: timestamptz(),
+    exam: jsonb().$type<ExamItem[]>().notNull(),
+    answers: jsonb().$type<Record<string, number[]>>().notNull().default({}),
+    result: jsonb().$type<AttemptResult>(),
+    scoreTotal: doublePrecision(),
+    passedTheory: boolean(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("learning_attempts_status_check", oneOf(t.status, LEARNING_ATTEMPT_STATUSES)),
+    check("learning_attempts_level_check", sql`${t.level} between 1 and 5`),
+    uniqueIndex("learning_attempts_single_open_idx")
+      .on(t.userId, t.level, t.industry)
+      .where(sql`${t.status} = 'in_progress'`),
+    index("learning_attempts_user_idx").on(t.userId, t.level, t.industry, t.startedAt),
+    index("learning_attempts_enrollment_idx").on(t.enrollmentId),
+    index("learning_attempts_release_idx").on(t.releaseId),
+  ],
+);
+
+export const learningCredentials = pgTable(
+  "learning_credentials",
+  {
+    id: uuidPk(),
+    credentialId: text().notNull().unique("learning_credentials_credential_id_key"),
+    userId: uuid().references(() => users.id, { onDelete: "set null" }),
+    attemptId: uuid().references(() => learningAttempts.id, { onDelete: "set null" }),
+    level: integer().notNull(),
+    industry: text().$type<LearningIndustry>().notNull().default("general"),
+    recipientName: text().notNull(),
+    grade: text().notNull(),
+    scoreTotal: doublePrecision().notNull(),
+    scoreEsg: doublePrecision().notNull(),
+    scorePlatform: doublePrecision().notNull(),
+    domains: jsonb().$type<Partial<Record<LearningDomain, DomainTally>>>().notNull().default({}),
+    releaseVersion: text().notNull(),
+    issuedAt: timestamptz().notNull().defaultNow(),
+    status: text().$type<LearningCredentialStatus>().notNull().default("issued"),
+    revokedAt: timestamptz(),
+    revokedBy: text(),
+    revokedReason: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("learning_credentials_status_check", oneOf(t.status, LEARNING_CREDENTIAL_STATUSES)),
+    check("learning_credentials_level_check", sql`${t.level} between 1 and 5`),
+    uniqueIndex("learning_credentials_attempt_key").on(t.attemptId),
+    uniqueIndex("learning_credentials_single_issued_idx")
+      .on(t.userId, t.level, t.industry)
+      .where(sql`${t.status} = 'issued'`),
+    index("learning_credentials_user_idx").on(t.userId),
+  ],
+);
+
+export const learningCredentialCounters = pgTable(
+  "learning_credential_counters",
+  {
+    level: integer().notNull(),
+    year: integer().notNull(),
+    lastNumber: integer().notNull().default(0),
+  },
+  (t) => [uniqueIndex("learning_credential_counters_key").on(t.level, t.year)],
 );

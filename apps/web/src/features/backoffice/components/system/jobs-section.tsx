@@ -28,6 +28,8 @@ const JOB_LABELS: Readonly<Record<string, string>> = {
   "cleanup-orphan-files": "Dọn tệp không còn dùng",
   "cleanup-stale-drafts": "Dọn bản nháp khảo sát cũ",
   "cleanup-post-images": "Dọn ảnh bài viết không dùng",
+  "submit-expired-attempts": "Tự nộp bài thi quá giờ",
+  "cleanup-empty-attempts": "Dọn lượt thi trống",
   "translate-content": "Dịch nội dung mới",
   "prune-translations": "Dọn bản dịch không dùng",
 };

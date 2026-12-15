@@ -60,3 +60,21 @@ export const RELEASE_STATUS_TONES = {
   published: "green",
   archived: "gray",
 } as const;
+
+export interface AdminCredential {
+  id: string;
+  credentialId: string;
+  level: number;
+  levelName: string;
+  industry: string;
+  recipientName: string;
+  email: string | null;
+  grade: string;
+  scoreTotal: number;
+  issuedAt: string;
+  status: "issued" | "revoked";
+  revokedAt: string | null;
+  revokedReason: string | null;
+  revokedBy: string | null;
+  releaseVersion: string;
+}

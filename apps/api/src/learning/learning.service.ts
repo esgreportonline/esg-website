@@ -167,6 +167,22 @@ export class LearningService {
     return { released: true, courses: await this.buildCourses(user.userId, published, rows) };
   }
 
+  async courseOf(userId: string, enrollmentId: string): Promise<CourseView | null> {
+    const published = await this.published();
+    if (published === null) {
+      return null;
+    }
+    const [row] = await this.db
+      .select()
+      .from(learningEnrollments)
+      .where(and(eq(learningEnrollments.id, enrollmentId), eq(learningEnrollments.userId, userId)))
+      .limit(1);
+    if (row === undefined) {
+      return null;
+    }
+    return (await this.buildCourses(userId, published, [row]))[0] ?? null;
+  }
+
   async openAsset(user: AuthUser, code: string): Promise<AssetMeta> {
     const published = await this.requirePublished();
     const asset = await this.requireAsset(published.release.id, code);

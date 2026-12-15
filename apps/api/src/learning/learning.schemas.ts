@@ -43,3 +43,35 @@ export const progressSchema = z
     activeSeconds: z.number().min(0).max(120).optional(),
   })
   .refine((value) => value.segments !== undefined || value.activeSeconds !== undefined);
+
+export const startAttemptSchema = z.object({
+  enrollmentId: z.string().uuid(),
+  displayName: displayNameSchema,
+});
+
+export const saveAnswersSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        code: z.string().regex(/^[A-Za-z0-9._-]{1,40}$/),
+        selected: z.array(z.number().int().min(0).max(9)).max(10),
+      }),
+    )
+    .min(1)
+    .max(60),
+});
+
+export const submitSchema = z.object({
+  answers: saveAnswersSchema.shape.answers.optional(),
+});
+
+export const credentialIdSchema = z.string().regex(/^ERO-L[1-5]-\d{4}-\d{6}$/);
+
+export const revokeSchema = z.object({
+  reason: z.string().trim().min(5).max(500),
+});
+
+export const credentialListSchema = z.object({
+  q: z.string().trim().max(80).optional(),
+  status: z.enum(["issued", "revoked"]).optional(),
+});

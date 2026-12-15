@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 
 import { FeedbackInviteService } from "../feedback/feedback-invite.service.js";
+import { ExamService } from "../learning/exam.service.js";
+import { LearningModule } from "../learning/learning.module.js";
 import { FeedbackModule } from "../feedback/feedback.module.js";
 import { ReportsModule } from "../reports/reports.module.js";
 import { MailModule } from "../mail/mail.module.js";
@@ -26,6 +28,7 @@ export function buildJobDefinitions(
   invites: FeedbackInviteService,
   images: PostImagesService,
   translation: TranslationService,
+  exams: ExamService,
 ): JobDefinition[] {
   return [
     {
@@ -106,6 +109,20 @@ export function buildJobDefinitions(
       run: async () => ({ released: await images.releaseUnused() }),
     },
     {
+      name: "submit-expired-attempts",
+      intervalMs: 2 * MINUTE,
+      initialDelayMs: 90 * SECOND,
+      track: false,
+      run: async () => ({ submitted: await exams.submitExpired() }),
+    },
+    {
+      name: "cleanup-empty-attempts",
+      intervalMs: DAY,
+      initialDelayMs: 10 * MINUTE,
+      track: true,
+      run: async () => ({ deleted: await exams.removeEmptyAttempts() }),
+    },
+    {
       name: "translate-content",
       intervalMs: 15 * MINUTE,
       initialDelayMs: 8 * MINUTE,
@@ -129,7 +146,7 @@ export function buildJobDefinitions(
 }
 
 @Module({
-  imports: [MailModule, ReportsModule, FeedbackModule, PostsModule],
+  imports: [MailModule, ReportsModule, FeedbackModule, PostsModule, LearningModule],
   providers: [
     CleanupService,
     {
@@ -140,6 +157,7 @@ export function buildJobDefinitions(
         FeedbackInviteService,
         PostImagesService,
         TranslationService,
+        ExamService,
       ],
       useFactory: buildJobDefinitions,
     },

@@ -57,6 +57,13 @@
       "when": 1797096660639,
       "tag": "0007_learning_content",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797231364991,
+      "tag": "0008_learning_exams",
+      "breakpoints": true
     }
   ]
 }
