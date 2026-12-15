@@ -1,6 +1,6 @@
 # Học và Chứng nhận ESG cho cá nhân: thiết kế (GĐ L0)
 
-Ngày 13/12/2026. Trạng thái: **đã chốt thiết kế, chưa code**. Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
+Ngày 13/12/2026, cập nhật 14/12/2026. Trạng thái: **giai đoạn A (CSDL, nhập xlsx, học liệu, danh mục, học, đo tiến độ) đã làm**; B và C chưa làm. Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
 
 Nguồn nội dung: file `ESG_Report_Online_-_Ngân_hàng_câu_hỏi_cá_nhân_5_Level.xlsx` (200 câu, 40 câu mỗi cấp). Mẫu chứng nhận: `ESG_Report_Online_Digital_Certificate.pdf` (2 trang). Giao diện tham khảo bố cục: trang danh sách khóa học của OpenLearn (chỉ lấy bố cục lưới thẻ, bộ lọc bên trái, huy hiệu cấp; màu sắc và kiểu chữ theo website hiện tại).
 
@@ -28,19 +28,19 @@ Nguồn nội dung: file `ESG_Report_Online_-_Ngân_hàng_câu_hỏi_cá_nhân_5
 
 ## 3. Màn hình (web)
 
-| Đường dẫn | Màn hình | Ghi chú |
-| --- | --- | --- |
-| `/learning` | Danh mục 5 cấp | Lưới thẻ, bộ lọc cấp/ngành, huy hiệu cấp; công khai. Mục menu "Chứng chỉ ESG cho cá nhân" trỏ về đây (thay trang "đang cập nhật") |
-| `/learning/levels/{level}` | Chi tiết cấp | Mục tiêu, đầu vào, học liệu, cách đánh giá, điều kiện cấp; nút ghi danh |
-| `/learning/my-courses` | Khóa học của tôi | Tiến độ, nội dung bắt buộc còn thiếu, lịch sử lượt thi; cần đăng nhập |
-| `/learning/courses/{level}/lessons/{assetCode}` | Bài học | Chữ, ảnh, video, câu kiểm tra hiểu; lưu tiến độ nhiều phiên |
-| `/learning/attempts/{id}` | Bài thi | Tự lưu, đồng hồ theo máy chủ, một hoặc nhiều đáp án, ảnh/video trong câu |
-| `/learning/attempts/{id}/result` | Kết quả (riêng tư) | Điểm tổng, nền tảng, 5 nhóm, trạng thái đạt/chưa đạt/chờ thực hành |
-| `/learning/certificates` | Chứng nhận của tôi | Xem, tải PDF, sao chép mã/liên kết, nút Add to LinkedIn |
-| `/verify/{credentialId}` | Xác thực công khai | Không tiền tố ngôn ngữ (QR in trên PDF phải đúng URL này); còn hiệu lực / đã thu hồi |
-| `/quan-tri/hoc-tap/...` | Quản trị | Nhập xlsx, học liệu, phiên bản, lượt thi, thực hành, chứng nhận |
+Đường dẫn dùng tiền tố ngôn ngữ như các trang khác (`/vi/...`), slug tiếng Việt theo menu hiện có.
 
-Đăng nhập dùng tài khoản email OTP có sẵn (`users`). Giao diện làm theo token màu trong `globals.css` và component `@/components/ui`; mọi chữ nhìn thấy qua `t()`/`msg()`.
+| Đường dẫn | Màn hình | Trạng thái |
+| --- | --- | --- |
+| `/chung-chi-esg-ca-nhan` | Danh mục 5 cấp: lưới thẻ, bộ lọc trạng thái, ghi danh (xác nhận email, nhập họ tên, chọn ngành Level 4). Mục menu “Chứng chỉ ESG cho cá nhân” trỏ về đây | Đã làm (A) |
+| `/chung-chi-esg-ca-nhan/khoa-hoc-cua-toi` | Khóa học của tôi: tiến độ từng học liệu bắt buộc | Đã làm (A) |
+| `/chung-chi-esg-ca-nhan/hoc/{mã học liệu}` | Học liệu: trình phát video đo độ phủ duy nhất, ảnh đọc đếm giây hoạt động | Đã làm (A) |
+| `/chung-chi-esg-ca-nhan/thi/{id}` và `/ket-qua` | Bài thi tự lưu, kết quả riêng tư | Giai đoạn B |
+| `/chung-chi-esg-ca-nhan/chung-nhan` | Chứng nhận của tôi: xem, tải PDF, LinkedIn | Giai đoạn B và C |
+| `/verify/{credentialId}` | Xác thực công khai, không tiền tố ngôn ngữ (QR in trên PDF) | Giai đoạn B |
+| `/quan-tri/hoc-tap`, `/quan-tri/hoc-tap/{id}` | Quản trị: nhập xlsx, tải học liệu, xuất bản | Đã làm (A); chấm thực hành ở C |
+
+Điều kiện được thi ở giai đoạn A: học liệu bắt buộc của cấp = bốn video bắt buộc (cấu hình `mandatory_videos`) cộng học liệu của các câu có “Bắt buộc học = Có” (ảnh đọc ít nhất 45 giây hoạt động). Câu kiểm tra hiểu của ảnh đọc chính là câu nền tảng gắn ảnh đó trong bài thi.
 
 ## 4. Mô hình dữ liệu (bảng mới, migration `0007` trở đi)
 
@@ -124,14 +124,13 @@ Giới hạn tần suất (lưu PostgreSQL như các API khác) cho tiến độ
 
 ## 12. Giai đoạn
 
-| GĐ | Nội dung | Đầu ra |
+Đã gộp các giai đoạn nhỏ (14/12/2026):
+
+| GĐ | Nội dung | Trạng thái |
 | --- | --- | --- |
-| L0 | Tài liệu này | `docs/hoc-va-chung-nhan.md` |
-| L1 | Cơ sở dữ liệu, nhập xlsx, tải học liệu, xuất bản phiên bản, trang quản trị nhập | migration, `apps/api/src/learning`, trang `/quan-tri/hoc-tap`, bản đề xuất nhóm năng lực |
-| L2 | Danh mục, ghi danh, khóa học của tôi, bài học, ghi tiến độ xem/đọc | `/learning`, trình phát có đo coverage |
-| L3 | Tạo đề, bài thi tự lưu, chấm, kết quả | `/learning/attempts/...` |
-| L4 | Cấp Level 1, PDF 2 trang, QR, `/verify`, thu hồi | `certificates`, PDF |
-| L5 | Thực hành, rubric, chấm và duyệt Level 2 đến 5, ngành Level 4 | quản trị chấm |
-| L6 | LinkedIn, email giao dịch, thống kê; nối menu Chứng nhận | hoàn thiện |
+| L0 | Tài liệu này | Xong |
+| A (= L1 + L2) | Migration `0007`, nhập xlsx qua trang quản trị, tải học liệu, xuất bản phiên bản, danh mục, ghi danh, khóa học của tôi, bài học, đo tiến độ xem/đọc | Xong |
+| B (= L3 + L4) | Tạo đề, bài thi tự lưu, chấm, kết quả; cấp Level 1; PDF 2 trang, QR, `/verify`, thu hồi | Chưa làm |
+| C (= L5 + L6) | Thực hành, rubric, chấm và duyệt Level 2 đến 5; LinkedIn, email, thống kê | Chưa làm |
 
 Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem học liệu thì chưa thi; tua/phát lặp không tính; không lộ đáp án qua frontend; đủ điểm nhưng nền tảng dưới 80 chưa đạt; thiếu thực hành chưa cấp; nộp hai lần không trùng mã; mất mạng không mất bài; PDF khớp dữ liệu và QR đúng; thu hồi vẫn mở được; trang công khai không lộ email; sửa nội dung sau thi không đổi lịch sử).

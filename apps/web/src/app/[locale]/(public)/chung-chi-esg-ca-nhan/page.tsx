@@ -1,23 +1,14 @@
 import type { Metadata } from "next";
 
+import { getT } from "@/features/locale/server";
+import { CatalogView } from "@/features/learning";
 import { NO_INDEX } from "@/lib/seo";
 
-import { Container } from "@/components/ui";
-import { ComingSoonDialog } from "@/features/carbon";
-import { CertificationPreview } from "@/features/certification";
-
-export const metadata: Metadata = {
-  title: "Chứng chỉ ESG cho cá nhân",
-  robots: NO_INDEX,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Chứng chỉ ESG cho cá nhân"), robots: NO_INDEX };
+}
 
 export default function PersonalCertificatePage() {
-  return (
-    <main>
-      <Container className="py-8">
-        <CertificationPreview title="Chứng chỉ ESG cho cá nhân" />
-      </Container>
-      <ComingSoonDialog />
-    </main>
-  );
+  return <CatalogView />;
 }

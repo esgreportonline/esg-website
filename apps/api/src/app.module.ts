@@ -14,6 +14,7 @@ import { EvidenceModule } from "./evidence/evidence.module.js";
 import { FilesModule } from "./files/files.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { JobsModule } from "./jobs/jobs.module.js";
+import { LearningModule } from "./learning/learning.module.js";
 import { MailModule } from "./mail/mail.module.js";
 import { QuestionBankModule } from "./question-bank/question-bank.module.js";
 import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
@@ -43,6 +44,7 @@ import { TranslationModule } from "./translation/translation.module.js";
     StatsModule,
     JobsModule,
     QuestionBankModule,
+    LearningModule,
     SystemModule,
     CompaniesModule,
     ReportsModule,

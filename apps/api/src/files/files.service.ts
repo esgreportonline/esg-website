@@ -62,6 +62,10 @@ const FILE_MESSAGES: Readonly<Record<UploadKind, { type: string; size: string }>
     type: "Ảnh phải là JPG, PNG hoặc WEBP.",
     size: "Ảnh không được lớn hơn 3 MB.",
   },
+  learning_media: {
+    type: "Học liệu phải là ảnh PNG, JPG, WEBP hoặc video MP4, WEBM.",
+    size: "Học liệu không được lớn hơn 50 MB.",
+  },
 };
 
 @Injectable()
@@ -134,6 +138,34 @@ export class FilesService {
     }
     return {
       stream: this.storage.open(row.storageKey),
+      mime: row.mime,
+      size: row.size,
+      originalName: row.originalName,
+    };
+  }
+
+  async openRange(fileId: string, start: number, end: number): Promise<OpenedFile | null> {
+    const [row] = await this.db
+      .select({
+        storageKey: files.storageKey,
+        mime: files.mime,
+        size: files.size,
+        originalName: files.originalName,
+        deletedAt: files.deletedAt,
+      })
+      .from(files)
+      .where(eq(files.id, fileId))
+      .limit(1);
+    if (row === undefined || row.deletedAt !== null) {
+      return null;
+    }
+    try {
+      await access(this.pathFor(row.storageKey));
+    } catch {
+      return null;
+    }
+    return {
+      stream: this.storage.open(row.storageKey, { start, end }),
       mime: row.mime,
       size: row.size,
       originalName: row.originalName,

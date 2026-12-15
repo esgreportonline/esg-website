@@ -22,6 +22,20 @@ export const FILE_KINDS = [
   "export_docx",
   "post_image",
   "post_cover",
+  "learning_media",
+] as const;
+export const LEARNING_RELEASE_STATUSES = ["draft", "published", "archived"] as const;
+export const LEARNING_ASSET_KINDS = ["image", "video"] as const;
+export const LEARNING_FORMATS = ["text", "image", "video"] as const;
+export const LEARNING_CLUSTERS = ["esg", "platform"] as const;
+export const LEARNING_INDUSTRIES = ["general", "manufacturing", "education", "food", "hospitality"] as const;
+export const LEARNING_APPROVALS = ["pending", "changes", "approved", "rejected"] as const;
+export const LEARNING_DOMAINS = [
+  "environment",
+  "social",
+  "governance",
+  "data_evidence",
+  "reporting_action",
 ] as const;
 export const INQUIRY_KINDS = ["consulting", "verification"] as const;
 export const INQUIRY_STATUSES = [
@@ -62,6 +76,13 @@ export type TranslationLocale = (typeof TRANSLATION_LOCALES)[number];
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 export type ExportStatus = (typeof EXPORT_STATUSES)[number];
 export type ReportBrand = (typeof REPORT_BRANDS)[number];
+export type LearningReleaseStatus = (typeof LEARNING_RELEASE_STATUSES)[number];
+export type LearningAssetKind = (typeof LEARNING_ASSET_KINDS)[number];
+export type LearningFormat = (typeof LEARNING_FORMATS)[number];
+export type LearningCluster = (typeof LEARNING_CLUSTERS)[number];
+export type LearningIndustry = (typeof LEARNING_INDUSTRIES)[number];
+export type LearningApproval = (typeof LEARNING_APPROVALS)[number];
+export type LearningDomain = (typeof LEARNING_DOMAINS)[number];
 export type FileKind = (typeof FILE_KINDS)[number];
 export type InquiryKind = (typeof INQUIRY_KINDS)[number];
 export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];

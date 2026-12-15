@@ -56,6 +56,7 @@ const baseEnvSchema = z.object({
     .regex(/^[a-z0-9][a-z0-9.-]*$/, { message: "tên model không hợp lệ" })
     .default("gemini-3.5-flash-lite"),
   GEMINI_API_BASE_URL: z.url({ message: "phải là một địa chỉ http(s)://" }).optional(),
+  LEARNING_ALLOW_PENDING_CONTENT: booleanFromString.default(false),
   TRANSLATION_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
 });
 
@@ -73,6 +74,13 @@ export const envSchema = baseEnvSchema
         code: "custom",
         path: ["ADMIN_BOOTSTRAP_PASSWORD"],
         message: "ADMIN_BOOTSTRAP_EMAIL và ADMIN_BOOTSTRAP_PASSWORD phải được đặt cùng nhau",
+      });
+    }
+    if (env.LEARNING_ALLOW_PENDING_CONTENT && env.NODE_ENV === "production") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["LEARNING_ALLOW_PENDING_CONTENT"],
+        message: "không được bật ở môi trường production",
       });
     }
     if (env.MAIL_PROVIDER === "console" && env.NODE_ENV === "production") {

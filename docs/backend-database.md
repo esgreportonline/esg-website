@@ -82,6 +82,18 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 - `otp_challenges(email, created_at desc)`, `rate_limits(window_start)` cho dọn dẹp và kiểm tra tần suất.
 - `questions(bank_id, group_id, position)`.
 
+## 7.1 Học và chứng nhận (migration `0007_learning_content`, 14/12/2026)
+
+| Bảng | Nội dung |
+| --- | --- |
+| `learning_releases` | Phiên bản nội dung học: `version` duy nhất, `status` (draft/published/archived, chỉ một bản published), `config` jsonb (ngưỡng, ma trận đề, giây đọc, video bắt buộc, cấp đang mở), `content_version` |
+| `learning_assets` | Học liệu theo release: `code` (IMG-/VID-), `kind`, `duration_seconds`, `file_id` → `files` (kind `learning_media`), `asset_version` (tăng khi tệp đổi, tính lúc xuất bản) |
+| `learning_questions` | Câu hỏi theo release: cấp, ngành, cụm (esg/platform), `domain` (5 nhóm năng lực, có thể rỗng ở môi trường thử), `options`, `answer_key` (chỉ số 0 đến 3), `approval`, mã học liệu và điều kiện học |
+| `learning_enrollments` | Ghi danh: `user_id`, `level`, `industry`, `display_name` đã xác nhận; duy nhất theo (user, level, industry) |
+| `learning_asset_progress` | Tiến độ: `user_id`, `asset_code`, `asset_version`, đoạn đã xem gộp `intervals`, `coverage_seconds`, `active_seconds`, mốc phiên, `completed_at`; duy nhất theo (user, code, version) |
+
+Bảng thi, chứng nhận, thực hành thêm ở giai đoạn B và C. Xóa người dùng thì xóa ghi danh và tiến độ (cascade).
+
 ## 8. Dọn dữ liệu mồ côi (job nền)
 
 | Dữ liệu | Điều kiện dọn | Tần suất |
@@ -97,6 +109,8 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `post_likes` | Bài bị xóa → xóa theo | Cascade (đã làm GĐ 6) |
 | `translations` | Không có `manual_text`, câu nguồn không còn trong bộ câu hỏi đang xuất bản, bài viết (kể cả nháp) hay số liệu. Việc nền chỉ xóa dòng không đổi trong 24 giờ, nút dọn trong quản trị xóa ngay. Chưa có bộ câu hỏi xuất bản thì không xóa gì. Bản chỉnh tay luôn được giữ | Hằng ngày, hoặc bấm dọn trong quản trị (đã làm GĐ 6, `prune-translations`) |
 | `evidence_files` | Báo cáo bị xóa → xóa theo, `files` tương ứng thành mồ côi | Cascade, rồi job tệp |
+| `learning_releases` bản nháp | Nhập file mới thay bản nháp cũ; xóa bản nháp xóa luôn câu hỏi, học liệu (cascade) và đánh dấu xóa tệp không còn bản nào dùng | Ngay khi thao tác (GĐ A) |
+| `learning_assets.file_id` của release lưu trữ | Chỉ giữ 2 bản lưu trữ gần nhất; các bản cũ hơn bỏ liên kết tệp và đánh dấu xóa tệp không còn dùng | Khi xuất bản (GĐ A) |
 | `email_outbox` | `sent` quá 30 ngày (thư `failed` được giữ để quản trị xem) | Hằng tuần (đã làm GĐ 2) |
 | Bản nháp | Người dùng xóa báo cáo → xóa nháp; nháp quá 12 tháng không cập nhật (QĐ-13) | Hằng ngày (đã làm GĐ 4, `cleanup-stale-drafts`) |
 

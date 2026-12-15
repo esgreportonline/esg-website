@@ -13,7 +13,7 @@ export interface SheetTable {
 
 const HEADER_SEARCH_LIMIT = 20;
 
-function cellText(value: ExcelJS.CellValue): string {
+export function cellText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) {
     return "";
   }

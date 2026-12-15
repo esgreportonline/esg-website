@@ -28,8 +28,8 @@ export class StorageService {
     return key;
   }
 
-  open(key: string): ReadStream {
-    return createReadStream(this.pathOf(key));
+  open(key: string, range?: { start: number; end: number }): ReadStream {
+    return createReadStream(this.pathOf(key), range);
   }
 
   async remove(key: string): Promise<void> {

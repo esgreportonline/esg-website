@@ -1,0 +1,493 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+
+import { AuditService } from "../audit/audit.service.js";
+import { AppError } from "../common/app-error.js";
+import { APP_ENV } from "../config/config.constants.js";
+import type { AppEnv } from "../config/env.schema.js";
+import type { Database } from "../database/client.js";
+import { DATABASE } from "../database/database.constants.js";
+import {
+  files,
+  learningAssets,
+  learningQuestions,
+  learningReleases,
+} from "../database/schema/index.js";
+import type { AdminIdentity } from "../admin/admin.types.js";
+import type { UploadedFile } from "../common/uploads.js";
+import { FilesService } from "../files/files.service.js";
+import { checkPublishable } from "./check-publish.js";
+import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
+import type { LearningIssue } from "./learning.types.js";
+import { parseLearningWorkbook } from "./parse-learning-workbook.js";
+
+const INSERT_BATCH = 100;
+
+export interface ReleaseSummary {
+  id: string;
+  version: string;
+  status: string;
+  contentVersion: string | null;
+  note: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  questionCount: number;
+  assetCount: number;
+}
+
+export interface ImportOutcome {
+  ok: boolean;
+  releaseId: string | null;
+  issues: LearningIssue[];
+  counts: { questions: number; assets: number };
+}
+
+export interface ReleaseDetail {
+  release: ReleaseSummary;
+  allowPending: boolean;
+  levels: {
+    level: number;
+    total: number;
+    approved: number;
+    esg: number;
+    platform: number;
+    withoutDomain: number;
+  }[];
+  assets: {
+    code: string;
+    kind: string;
+    title: string;
+    durationSeconds: number;
+    approval: string;
+    mandatory: boolean;
+    hasFile: boolean;
+    mime: string | null;
+    size: number | null;
+  }[];
+  issues: LearningIssue[];
+}
+
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+@Injectable()
+export class LearningAdminService {
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(FilesService) private readonly filesService: FilesService,
+    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(APP_ENV) private readonly env: AppEnv,
+  ) {}
+
+  async list(): Promise<{ releases: ReleaseSummary[] }> {
+    const rows = await this.db
+      .select({
+        id: learningReleases.id,
+        version: learningReleases.version,
+        status: learningReleases.status,
+        contentVersion: learningReleases.contentVersion,
+        note: learningReleases.note,
+        publishedAt: learningReleases.publishedAt,
+        createdAt: learningReleases.createdAt,
+        questionCount: sql<number>`(select count(*)::int from learning_questions q where q.release_id = ${learningReleases.id})`,
+        assetCount: sql<number>`(select count(*)::int from learning_assets a where a.release_id = ${learningReleases.id})`,
+      })
+      .from(learningReleases)
+      .orderBy(desc(learningReleases.createdAt));
+    return {
+      releases: rows.map((row) => ({
+        ...row,
+        publishedAt: row.publishedAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async importFile(
+    buffer: Buffer,
+    input: { version?: string | undefined; note?: string | undefined },
+    admin: AdminIdentity,
+    ip: string | null,
+  ): Promise<ImportOutcome> {
+    const parsed = await parseLearningWorkbook(buffer);
+    const counts = { questions: parsed.questions.length, assets: parsed.assets.length };
+    if (parsed.issues.some((issue) => issue.severity === "error")) {
+      return { ok: false, releaseId: null, issues: parsed.issues, counts };
+    }
+    const version = input.version ?? (await this.nextVersion());
+    const [taken] = await this.db
+      .select({ id: learningReleases.id })
+      .from(learningReleases)
+      .where(eq(learningReleases.version, version))
+      .limit(1);
+    if (taken !== undefined) {
+      throw new AppError(409, "version_taken", `Phiên bản ${version} đã tồn tại. Hãy chọn tên khác.`);
+    }
+
+    const releaseId = await this.db.transaction(async (tx) => {
+      const carried = await this.carriedFiles(tx);
+      const drafts = await tx
+        .select({ id: learningReleases.id })
+        .from(learningReleases)
+        .where(eq(learningReleases.status, "draft"));
+      const oldFileIds = await this.fileIdsOf(
+        tx,
+        drafts.map((draft) => draft.id),
+      );
+      if (drafts.length > 0) {
+        await tx.delete(learningReleases).where(
+          inArray(
+            learningReleases.id,
+            drafts.map((draft) => draft.id),
+          ),
+        );
+      }
+      const [release] = await tx
+        .insert(learningReleases)
+        .values({
+          version,
+          status: "draft",
+          config: parsed.config,
+          contentVersion: parsed.contentVersion,
+          note: input.note ?? null,
+        })
+        .returning({ id: learningReleases.id });
+      if (release === undefined) {
+        throw new Error("Không tạo được bản nháp");
+      }
+      const assetRows = parsed.assets.map((asset) => ({
+        releaseId: release.id,
+        ...asset,
+        fileId: carried.get(asset.code) ?? null,
+      }));
+      for (let index = 0; index < assetRows.length; index += INSERT_BATCH) {
+        await tx.insert(learningAssets).values(assetRows.slice(index, index + INSERT_BATCH));
+      }
+      for (let index = 0; index < parsed.questions.length; index += INSERT_BATCH) {
+        await tx.insert(learningQuestions).values(
+          parsed.questions.slice(index, index + INSERT_BATCH).map((question) => ({
+            releaseId: release.id,
+            ...question,
+          })),
+        );
+      }
+      await this.freeUnusedFiles(tx, oldFileIds);
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: admin.adminId,
+          action: "learning.import",
+          entity: "learning_release",
+          entityId: release.id,
+          meta: { version, ...counts },
+          ip,
+        },
+        tx,
+      );
+      return release.id;
+    });
+    return { ok: true, releaseId, issues: parsed.issues, counts };
+  }
+
+  async detail(id: string): Promise<ReleaseDetail> {
+    const release = await this.requireRelease(id);
+    const questions = await this.db
+      .select()
+      .from(learningQuestions)
+      .where(eq(learningQuestions.releaseId, id))
+      .orderBy(asc(learningQuestions.level), asc(learningQuestions.position));
+    const assets = await this.assetsWithFiles(id);
+    const summary = (await this.list()).releases.find((item) => item.id === id);
+    if (summary === undefined) {
+      throw new AppError(404, "not_found", "Không tìm thấy phiên bản.");
+    }
+    const levels = [1, 2, 3, 4, 5].map((level) => {
+      const own = questions.filter((question) => question.level === level);
+      return {
+        level,
+        total: own.length,
+        approved: own.filter((question) => question.approval === "approved").length,
+        esg: own.filter((question) => question.cluster === "esg").length,
+        platform: own.filter((question) => question.cluster === "platform").length,
+        withoutDomain: own.filter((question) => question.domain === null).length,
+      };
+    });
+    const allowPending = this.env.LEARNING_ALLOW_PENDING_CONTENT;
+    return {
+      release: summary,
+      allowPending,
+      levels,
+      assets,
+      issues: checkPublishable({
+        questions,
+        assets: assets.map((asset) => ({
+          code: asset.code,
+          kind: asset.kind as "image" | "video",
+          approval: asset.approval,
+          hasFile: asset.hasFile,
+        })),
+        config: release.config,
+        allowPending,
+      }),
+    };
+  }
+
+  async uploadAsset(
+    releaseId: string,
+    code: string,
+    file: UploadedFile,
+    admin: AdminIdentity,
+    ip: string | null,
+  ): Promise<{ hasFile: true; mime: string; size: number }> {
+    const release = await this.requireRelease(releaseId);
+    if (release.status !== "draft") {
+      throw new AppError(409, "not_draft", "Chỉ tải học liệu lên bản nháp.");
+    }
+    const [asset] = await this.db
+      .select()
+      .from(learningAssets)
+      .where(and(eq(learningAssets.releaseId, releaseId), eq(learningAssets.code, code)))
+      .limit(1);
+    if (asset === undefined) {
+      throw new AppError(404, "not_found", "Không có mã học liệu này trong bản nháp.");
+    }
+    const stored = await this.filesService.upload({
+      buffer: file.buffer,
+      kind: "learning_media",
+      ownerUserId: null,
+      originalName: file.originalname,
+    });
+    const isVideo = stored.mime.startsWith("video/");
+    if ((asset.kind === "video") !== isVideo) {
+      await this.db.transaction((tx) => this.filesService.markDeleted(tx, [stored.id]));
+      throw new AppError(
+        400,
+        "invalid_file",
+        asset.kind === "video" ? "Mã này cần tệp video MP4 hoặc WEBM." : "Mã này cần tệp ảnh PNG, JPG hoặc WEBP.",
+      );
+    }
+    await this.db.transaction(async (tx) => {
+      await tx.update(learningAssets).set({ fileId: stored.id }).where(eq(learningAssets.id, asset.id));
+      await this.filesService.markReferenced(tx, [stored.id]);
+      if (asset.fileId !== null) {
+        await this.freeUnusedFiles(tx, [asset.fileId]);
+      }
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: admin.adminId,
+          action: "learning.asset_upload",
+          entity: "learning_release",
+          entityId: releaseId,
+          meta: { code, size: stored.size, mime: stored.mime },
+          ip,
+        },
+        tx,
+      );
+    });
+    return { hasFile: true, mime: stored.mime, size: stored.size };
+  }
+
+  async publish(id: string, admin: AdminIdentity, ip: string | null): Promise<{ version: string }> {
+    const detail = await this.detail(id);
+    if (detail.release.status !== "draft") {
+      throw new AppError(409, "not_draft", "Chỉ xuất bản được bản nháp.");
+    }
+    const errors = detail.issues.filter((issue) => issue.severity === "error");
+    if (errors.length > 0) {
+      throw new AppError(
+        409,
+        "not_publishable",
+        `Chưa xuất bản được: còn ${errors.length} lỗi. ${errors[0]?.message ?? ""}`.trim(),
+      );
+    }
+    await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ id: learningReleases.id })
+        .from(learningReleases)
+        .where(eq(learningReleases.status, "published"))
+        .for("update")
+        .limit(1);
+      const previousShas = new Map<string, { sha: string | null; version: number }>();
+      if (current !== undefined) {
+        const rows = await tx
+          .select({ code: learningAssets.code, version: learningAssets.assetVersion, sha: files.sha256 })
+          .from(learningAssets)
+          .leftJoin(files, eq(files.id, learningAssets.fileId))
+          .where(eq(learningAssets.releaseId, current.id));
+        for (const row of rows) {
+          previousShas.set(row.code, { sha: row.sha, version: row.version });
+        }
+        await tx
+          .update(learningReleases)
+          .set({ status: "archived" })
+          .where(eq(learningReleases.id, current.id));
+      }
+      const mine = await tx
+        .select({ id: learningAssets.id, code: learningAssets.code, sha: files.sha256 })
+        .from(learningAssets)
+        .leftJoin(files, eq(files.id, learningAssets.fileId))
+        .where(eq(learningAssets.releaseId, id));
+      for (const asset of mine) {
+        const previous = previousShas.get(asset.code);
+        const version =
+          previous === undefined ? 1 : previous.sha === asset.sha ? previous.version : previous.version + 1;
+        await tx.update(learningAssets).set({ assetVersion: version }).where(eq(learningAssets.id, asset.id));
+      }
+      await tx
+        .update(learningReleases)
+        .set({ status: "published", publishedAt: sql`now()` })
+        .where(eq(learningReleases.id, id));
+      await this.compactArchives(tx);
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: admin.adminId,
+          action: "learning.publish",
+          entity: "learning_release",
+          entityId: id,
+          meta: { version: detail.release.version },
+          ip,
+        },
+        tx,
+      );
+    });
+    return { version: detail.release.version };
+  }
+
+  async removeDraft(id: string, admin: AdminIdentity, ip: string | null): Promise<void> {
+    const release = await this.requireRelease(id);
+    if (release.status !== "draft") {
+      throw new AppError(409, "not_draft", "Chỉ xóa được bản nháp.");
+    }
+    await this.db.transaction(async (tx) => {
+      const fileIds = await this.fileIdsOf(tx, [id]);
+      await tx.delete(learningReleases).where(eq(learningReleases.id, id));
+      await this.freeUnusedFiles(tx, fileIds);
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: admin.adminId,
+          action: "learning.delete_draft",
+          entity: "learning_release",
+          entityId: id,
+          meta: { version: release.version },
+          ip,
+        },
+        tx,
+      );
+    });
+  }
+
+  private async requireRelease(id: string) {
+    const [release] = await this.db.select().from(learningReleases).where(eq(learningReleases.id, id)).limit(1);
+    if (release === undefined) {
+      throw new AppError(404, "not_found", "Không tìm thấy phiên bản.");
+    }
+    return release;
+  }
+
+  private async assetsWithFiles(releaseId: string): Promise<ReleaseDetail["assets"]> {
+    const config = (await this.requireRelease(releaseId)).config;
+    const rows = await this.db
+      .select({
+        code: learningAssets.code,
+        kind: learningAssets.kind,
+        title: learningAssets.title,
+        durationSeconds: learningAssets.durationSeconds,
+        approval: learningAssets.approval,
+        mandatoryPlatform: learningAssets.mandatoryPlatform,
+        fileId: learningAssets.fileId,
+        mime: files.mime,
+        size: files.size,
+      })
+      .from(learningAssets)
+      .leftJoin(files, eq(files.id, learningAssets.fileId))
+      .where(eq(learningAssets.releaseId, releaseId))
+      .orderBy(asc(learningAssets.code));
+    return rows.map((row) => ({
+      code: row.code,
+      kind: row.kind,
+      title: row.title,
+      durationSeconds: row.durationSeconds,
+      approval: row.approval,
+      mandatory: config.mandatoryVideos.includes(row.code),
+      hasFile: row.fileId !== null,
+      mime: row.mime,
+      size: row.size,
+    }));
+  }
+
+  private async carriedFiles(tx: Tx): Promise<Map<string, string>> {
+    const [source] = await tx
+      .select({ id: learningReleases.id })
+      .from(learningReleases)
+      .where(ne(learningReleases.status, "archived"))
+      .orderBy(sql`case when ${learningReleases.status} = 'draft' then 0 else 1 end`, desc(learningReleases.createdAt))
+      .limit(1);
+    const map = new Map<string, string>();
+    if (source === undefined) {
+      return map;
+    }
+    const rows = await tx
+      .select({ code: learningAssets.code, fileId: learningAssets.fileId })
+      .from(learningAssets)
+      .where(eq(learningAssets.releaseId, source.id));
+    for (const row of rows) {
+      if (row.fileId !== null) {
+        map.set(row.code, row.fileId);
+      }
+    }
+    return map;
+  }
+
+  private async fileIdsOf(tx: Tx, releaseIds: readonly string[]): Promise<string[]> {
+    if (releaseIds.length === 0) {
+      return [];
+    }
+    const rows = await tx
+      .select({ fileId: learningAssets.fileId })
+      .from(learningAssets)
+      .where(inArray(learningAssets.releaseId, [...releaseIds]));
+    return rows.flatMap((row) => (row.fileId === null ? [] : [row.fileId]));
+  }
+
+  private async freeUnusedFiles(tx: Tx, fileIds: readonly string[]): Promise<void> {
+    if (fileIds.length === 0) {
+      return;
+    }
+    const used = await tx
+      .select({ fileId: learningAssets.fileId })
+      .from(learningAssets)
+      .where(inArray(learningAssets.fileId, [...fileIds]));
+    const usedSet = new Set(used.map((row) => row.fileId));
+    await this.filesService.markDeleted(
+      tx,
+      fileIds.filter((fileId) => !usedSet.has(fileId)),
+    );
+  }
+
+  private async compactArchives(tx: Tx): Promise<void> {
+    const archived = await tx
+      .select({ id: learningReleases.id })
+      .from(learningReleases)
+      .where(eq(learningReleases.status, "archived"))
+      .orderBy(desc(learningReleases.createdAt));
+    const old = archived.slice(KEPT_ARCHIVED_RELEASES).map((row) => row.id);
+    if (old.length === 0) {
+      return;
+    }
+    const fileIds = await this.fileIdsOf(tx, old);
+    await tx.update(learningAssets).set({ fileId: null }).where(inArray(learningAssets.releaseId, old));
+    await this.freeUnusedFiles(tx, fileIds);
+  }
+
+  private async nextVersion(): Promise<string> {
+    const day = new Date().toISOString().slice(0, 10);
+    const rows = await this.db
+      .select({ version: learningReleases.version })
+      .from(learningReleases)
+      .where(sql`${learningReleases.version} like ${`${day}-%`}`);
+    return `${day}-${rows.length + 1}`;
+  }
+}
+

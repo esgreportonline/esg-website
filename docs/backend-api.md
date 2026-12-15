@@ -220,6 +220,33 @@ Quy tắc: mọi thao tác sửa câu trên bản không phải nháp trả 409 
 - Câu hỏi: `GET /survey-bank` trả thêm `route { sectorAny, capabilityAny }` cho từng câu; web chọn câu bằng `selectSurvey` (ROUTE-01).
 - Lỗi trả dạng `{ error: { code, message } }`; web đổi mã lỗi thành thông báo tiếng Việt ở `lib/api-client.ts`.
 
+## 7.2 Học và chứng nhận (GĐ A, 14/12/2026)
+
+Công khai: `GET /learning/catalog` (cấp, số câu, học liệu bắt buộc; không có nội dung câu hỏi hay đáp án).
+
+Người học (cookie `esg-user`, giới hạn 240 lần đọc/phút và 120 lần ghi tiến độ/phút mỗi người):
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `POST /learning/enrollments` | `{ level, industry, displayName }`: ghi danh, tên NFC, 2 đến 80 ký tự chữ Unicode; Level 4 bắt buộc chọn ngành |
+| `GET /learning/my-courses` | Khóa đã ghi danh kèm tiến độ từng học liệu bắt buộc |
+| `GET /learning/assets/{code}` | Thông tin học liệu và tiến độ; mở một phiên đo mới |
+| `GET /learning/assets/{code}/file` | Luồng tệp, hỗ trợ `Range` (206), `Cache-Control: private, no-store` |
+| `POST /learning/progress` | `{ assetCode, segments:[{start,end,rate}] }` cho video hoặc `{ assetCode, activeSeconds }` cho ảnh |
+
+Quy tắc đo: mỗi lần gửi chỉ cộng tối đa bằng thời gian thực đã trôi từ lần gửi trước cộng 2 giây (trần 60 giây); đoạn có tốc độ trên mức tối đa hoặc vượt thời lượng bị bỏ; đoạn xem lại không tăng độ phủ; video hoàn thành khi độ phủ duy nhất đạt thời lượng trừ 1,5 giây; ảnh hoàn thành khi đủ giây hoạt động cấu hình. Câu kiểm tra hiểu của học liệu đọc là câu nền tảng gắn học liệu đó trong bài thi (giai đoạn B).
+
+Quản trị (`admin` hoặc `content`):
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `GET /admin/learning/releases`, `GET /admin/learning/releases/{id}` | Danh sách và chi tiết kèm kiểm tra điều kiện xuất bản |
+| `POST /admin/learning/releases/import` | Nhập xlsx (multipart `file`, tùy chọn `version`, `note`); chỉ nhập khi không còn lỗi, thay bản nháp hiện có |
+| `POST /admin/learning/releases/{id}/assets/{code}/file` | Tải ảnh/video (tối đa 50 MB) lên bản nháp |
+| `POST /admin/learning/releases/{id}/publish`, `DELETE /admin/learning/releases/{id}` | Xuất bản; xóa bản nháp |
+
+Biến môi trường `LEARNING_ALLOW_PENDING_CONTENT=true` (chỉ ngoài production, API từ chối khởi động nếu bật ở production) cho phép dùng câu "Chờ duyệt" và câu chưa có nhóm năng lực.
+
 ## 8. Quy tắc chung
 
 - Idempotency: `POST /companies` theo mã báo cáo; hoàn tất tải lên theo `upload_id`.

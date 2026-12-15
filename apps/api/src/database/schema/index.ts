@@ -6,6 +6,7 @@ export * from "./crm.js";
 export * from "./enums.js";
 export * from "./evidence.js";
 export * from "./files.js";
+export * from "./learning.js";
 export * from "./question-bank.js";
 export * from "./reports.js";
 export * from "./system.js";

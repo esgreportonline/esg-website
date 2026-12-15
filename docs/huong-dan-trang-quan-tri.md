@@ -17,7 +17,7 @@
 | Vai trò | Thấy các mục |
 | --- | --- |
 | Quản trị viên (`admin`) | Tất cả |
-| Biên tập nội dung (`content`) | Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Dữ liệu tự xóa, Giải pháp carbon |
+| Biên tập nội dung (`content`) | Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Học và chứng nhận, Dữ liệu tự xóa, Giải pháp carbon |
 | Vận hành (`ops`) | Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Dữ liệu tự xóa, Giải pháp carbon |
 
 Danh sách nào có bộ lọc thì bộ lọc nằm trên địa chỉ trang, có thể gửi đường dẫn cho đồng nghiệp.
@@ -228,6 +228,16 @@ Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải f
 | Lịch sử sửa từng ô, hoàn tác như Sheet | Không có. Có phiên bản: xóa bản nháp để bỏ mọi sửa đổi, hoặc xuất bản lại bản cũ |
 | Nhiều người sửa cùng lúc | Được, nhưng hai người cùng sửa một ô thì người lưu sau thắng |
 | Thêm lĩnh vực (ngành) mới | Cần lập trình viên, như trước |
+
+## 4.1 Học và chứng nhận (`/quan-tri/hoc-tap`)
+
+Quyền: `admin`, `content`. Nội dung học lấy từ file Excel ngân hàng câu hỏi 5 Level (tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH), không dùng Google Sheet.
+
+1. **Nhập từ Excel**: chọn file, tùy chọn đặt tên phiên bản và ghi chú. File chỉ được nhập khi không còn lỗi (mã câu trùng, đáp án ngoài A đến D, mã học liệu không có trong HOC_LIEU, thiếu ma trận đề, thiếu câu ngành Level 4...). Mỗi lần nhập thay **bản nháp** đang có; ảnh/video đã tải được giữ theo mã.
+2. Cột **Nhóm năng lực** (ENVIRONMENT, SOCIAL, GOVERNANCE, DATA_EVIDENCE, REPORTING_ACTION) thêm vào các tab LEVEL. Production chỉ xuất bản khi mọi câu dùng được đã có nhóm.
+3. Trang chi tiết bản nháp: bảng số câu theo cấp, danh sách học liệu. **Tải tệp** cho từng mã (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB). Bốn video bắt buộc ghi nhãn “Bắt buộc”.
+4. Khung **Lưu ý/Lỗi** cho biết còn thiếu gì. Nút **Xuất bản** chỉ bật khi hết lỗi. Production chỉ nhận câu “Đã duyệt”.
+5. Xuất bản bản mới giữ tiến độ học viên nếu tệp học liệu không đổi; đổi tệp thì học viên phải xem lại học liệu đó.
 
 ## 5. Hệ thống (chỉ quản trị viên)
 

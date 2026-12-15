@@ -40,7 +40,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     title: "Khảo sát",
     hint: "Biên tập",
     roles: ["admin", "content"],
-    items: [{ href: "/quan-tri/bo-cau-hoi", label: "Bộ câu hỏi" }],
+    items: [
+      { href: "/quan-tri/bo-cau-hoi", label: "Bộ câu hỏi" },
+      { href: "/quan-tri/hoc-tap", label: "Học và chứng nhận" },
+    ],
   },
   {
     title: "Hệ thống",
