@@ -74,7 +74,107 @@ const INVITE_MAILS: Record<MailLocale, { subject: string; text: string }> = {
   },
 };
 
+const practiceResultPayloadSchema = z.object({
+  decision: z.enum(["approved", "revision", "rejected"]),
+  taskTitle: z.string().min(1).max(200),
+  levelName: z.string().min(1).max(80),
+  score: z.number().min(0).max(100),
+  comment: z.string().max(2000),
+  url: z.string().min(1).max(600),
+  credentialId: z.string().max(40).nullable(),
+  locale: z.enum(MAIL_LOCALES),
+});
+
+const PRACTICE_MAILS: Record<
+  MailLocale,
+  { subject: Record<"approved" | "revision" | "rejected", string>; body: Record<"approved" | "revision" | "rejected", string>; score: string; note: string; certificate: string }
+> = {
+  vi: {
+    subject: {
+      approved: "Bài thực hành đã đạt, chứng nhận đã được cấp - ESG Report Online",
+      revision: "Bài thực hành cần chỉnh sửa - ESG Report Online",
+      rejected: "Kết quả bài thực hành - ESG Report Online",
+    },
+    body: {
+      approved: "Bài thực hành \"{task}\" ({level}) của bạn đã đạt.",
+      revision: "Bài thực hành \"{task}\" ({level}) cần chỉnh sửa trước khi được duyệt. Bạn có thể nộp lại.",
+      rejected: "Bài thực hành \"{task}\" ({level}) chưa đạt yêu cầu.",
+    },
+    score: "Điểm: {score}/100",
+    note: "Nhận xét của người chấm:",
+    certificate: "Mã chứng nhận: {id}\nXem và tải chứng nhận: {url}",
+  },
+  en: {
+    subject: {
+      approved: "Practice assessment passed, credential issued - ESG Report Online",
+      revision: "Practice assessment needs changes - ESG Report Online",
+      rejected: "Practice assessment result - ESG Report Online",
+    },
+    body: {
+      approved: "Your practice assessment \"{task}\" ({level}) has passed.",
+      revision: "Your practice assessment \"{task}\" ({level}) needs changes before approval. You can resubmit.",
+      rejected: "Your practice assessment \"{task}\" ({level}) did not meet the requirements.",
+    },
+    score: "Score: {score}/100",
+    note: "Reviewer's comment:",
+    certificate: "Credential ID: {id}\nView and download your credential: {url}",
+  },
+  fr: {
+    subject: {
+      approved: "Évaluation pratique réussie, certificat délivré - ESG Report Online",
+      revision: "Évaluation pratique à corriger - ESG Report Online",
+      rejected: "Résultat de l'évaluation pratique - ESG Report Online",
+    },
+    body: {
+      approved: "Votre évaluation pratique « {task} » ({level}) est réussie.",
+      revision: "Votre évaluation pratique « {task} » ({level}) doit être corrigée avant validation. Vous pouvez la soumettre à nouveau.",
+      rejected: "Votre évaluation pratique « {task} » ({level}) ne répond pas aux exigences.",
+    },
+    score: "Note : {score}/100",
+    note: "Commentaire de l'évaluateur :",
+    certificate: "Identifiant du certificat : {id}\nConsulter et télécharger : {url}",
+  },
+  zh: {
+    subject: {
+      approved: "实践评估已通过，证书已颁发 - ESG Report Online",
+      revision: "实践评估需要修改 - ESG Report Online",
+      rejected: "实践评估结果 - ESG Report Online",
+    },
+    body: {
+      approved: "您的实践评估“{task}”（{level}）已通过。",
+      revision: "您的实践评估“{task}”（{level}）需要修改后才能通过，您可以重新提交。",
+      rejected: "您的实践评估“{task}”（{level}）未达到要求。",
+    },
+    score: "得分：{score}/100",
+    note: "评审意见：",
+    certificate: "证书编号：{id}\n查看并下载证书：{url}",
+  },
+};
+
 export const MAIL_TEMPLATES = {
+  practice_result: {
+    maxAttempts: 5,
+    priority: "normal",
+    scrubPayloadAfterSend: true,
+    render(payload, to) {
+      const parsed = practiceResultPayloadSchema.parse(payload);
+      const mail = PRACTICE_MAILS[parsed.locale];
+      const lines = [
+        mail.body[parsed.decision].replace("{task}", parsed.taskTitle).replace("{level}", parsed.levelName),
+        mail.score.replace("{score}", String(parsed.score)),
+      ];
+      if (parsed.comment.trim() !== "") {
+        lines.push("", mail.note, parsed.comment.trim());
+      }
+      lines.push("");
+      if (parsed.decision === "approved" && parsed.credentialId !== null) {
+        lines.push(mail.certificate.replace("{id}", parsed.credentialId).replace("{url}", parsed.url));
+      } else {
+        lines.push(parsed.url);
+      }
+      return { to, subject: mail.subject[parsed.decision], text: lines.join("\n") };
+    },
+  },
   otp: {
     maxAttempts: 1,
     priority: "high",

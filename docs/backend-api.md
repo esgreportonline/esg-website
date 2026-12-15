@@ -256,6 +256,13 @@ Thi và chứng nhận (GĐ B), người học, `Cache-Control: private, no-stor
 | `POST /learning/exams/attempts/{id}/submit` | Chấm ở máy chủ, nộp lại trả đúng kết quả cũ; đạt Level 1 thì cấp chứng nhận |
 | `GET /learning/certificates`, `GET /learning/certificates/{credentialId}` | Chứng nhận của tôi |
 
+| `GET /learning/practice/enrollments/{id}` | Trạng thái thực hành (`certified`, `theory_required`, `can_submit`, `waiting`), bài, rubric, lịch sử |
+| `POST /learning/practice/files` | Tải tệp thực hành (multipart `file`, 20 lần/giờ) |
+| `POST /learning/practice/submissions` | Nộp bài (10 lần/giờ); 409 `not_eligible` khi đang chờ chấm hoặc đã đạt |
+| `GET /learning/practice/submissions/{id}/files/{fileId}` | Tải lại tệp của mình |
+
+Quản trị (`admin`/`content`): `GET /admin/learning/practice?status=&q=`, `GET /admin/learning/practice/{id}`, `POST /admin/learning/practice/{id}/review` (400 thiếu tiêu chí hoặc thiếu nhận xét; 409 `not_passing`, `already_reviewed`), `GET /admin/learning/practice/{id}/files/{fileId}`, `GET /admin/learning/stats`. `POST /learning/exams/attempts` trả 409 `pending_practice` khi chưa duyệt thực hành.
+
 Công khai: `GET /public/credentials/{credentialId}` (giới hạn theo IP; 400 mã sai dạng, 404 không có). Quản trị: `GET /admin/learning/credentials?q=&status=` (`admin`/`content`), `POST /admin/learning/credentials/{id}/revoke` `{ reason }` (chỉ `admin`).
 
 Biến môi trường `LEARNING_ALLOW_PENDING_CONTENT=true` (chỉ ngoài production, API từ chối khởi động nếu bật ở production) cho phép dùng câu "Chờ duyệt" và câu chưa có nhóm năng lực.

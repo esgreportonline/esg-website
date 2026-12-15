@@ -243,6 +243,14 @@ Quyền: `admin`, `content`. Nội dung học lấy từ file Excel ngân hàng 
 
 Tra theo mã hoặc tên, lọc theo trạng thái. Chỉ quản trị viên bấm **Thu hồi** (bắt buộc nhập lý do, có nhật ký). Chứng nhận bị thu hồi vẫn mở được trang xác minh nhưng hiện "đã thu hồi"; người học được thi lại. Việc nền mới: tự nộp bài quá hạn (2 phút/lần) và xóa lượt thi trống quá 30 ngày (xem **Dữ liệu tự xóa**).
 
+### 4.1c Chấm bài thực hành (`/quan-tri/hoc-tap/thuc-hanh`)
+
+Hàng đợi lọc theo trạng thái và tìm theo tên hoặc email. Mở bài để xem tóm tắt, liên kết, tệp; chấm từng tiêu chí 0 đến 4 (tổng điểm hiện ngay), chọn quyết định Duyệt, Yêu cầu sửa hoặc Từ chối. Duyệt chỉ được khi đủ 80 điểm và mọi tiêu chí bắt buộc từ 2; yêu cầu sửa và từ chối phải có nhận xét từ 10 ký tự. Duyệt xong hệ thống tự cấp chứng nhận và gửi thư kết quả. Quyết định không sửa được sau khi lưu.
+
+### 4.1d Thống kê học tập (`/quan-tri/hoc-tap/thong-ke`)
+
+Theo từng cấp: số ghi danh, lượt thi, tỷ lệ đạt, điểm trung bình, chứng nhận đã cấp và thu hồi; thực hành đang chờ, thời gian chấm trung bình, bài chờ lâu nhất; số chứng nhận cấp mỗi ngày trong 30 ngày.
+
 ## 5. Hệ thống (chỉ quản trị viên)
 
 ### 5.1 Tài khoản

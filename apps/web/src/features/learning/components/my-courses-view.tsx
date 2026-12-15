@@ -7,7 +7,15 @@ import { Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
 import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useT } from "@/features/locale";
 
-import { CATALOG_PATH, CERTIFICATES_PATH, INDUSTRY_LABELS, LEVEL_INFO, assetPath, examPath } from "../constants";
+import {
+  CATALOG_PATH,
+  CERTIFICATES_PATH,
+  INDUSTRY_LABELS,
+  LEVEL_INFO,
+  assetPath,
+  examPath,
+  practicePath,
+} from "../constants";
 import { fetchExamOverview, fetchMyCourses } from "../services/learning.service";
 import type { CourseView, ExamOverview } from "../types";
 import { ExamStartDialog } from "./exam-start-dialog";
@@ -188,7 +196,12 @@ function ExamAction({
           {t("Bạn có thể thi lại sau {time}.", { time: new Date(overview.retryAt).toLocaleString() })}
         </p>
       ) : state === "pending_practice" ? (
-        <p className="text-sm text-muted">{t("Đã đạt lý thuyết. Đang chờ đánh giá thực hành.")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">{t("Đã đạt lý thuyết. Bước tiếp theo là bài thực hành.")}</p>
+          <LocaleLink href={practicePath(course.enrollmentId)} className={linkClass}>
+            {t("Làm bài thực hành")}
+          </LocaleLink>
+        </div>
       ) : (
         <button type="button" onClick={onStart} className={linkClass}>
           {overview?.last ? t("Thi lại") : t("Bắt đầu thi")}

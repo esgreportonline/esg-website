@@ -15,6 +15,7 @@ import {
   learningCredentialCounters,
   learningCredentials,
   learningEnrollments,
+  learningPracticeSubmissions,
   learningQuestions,
   learningReleases,
   type AttemptResult,
@@ -219,7 +220,11 @@ export class ExamService {
         state = "in_progress";
       } else if (retryAt !== null) {
         state = "cooldown";
-      } else if (last?.passedTheory === true && requiresPractice(enrollment.level)) {
+      } else if (
+        last?.passedTheory === true &&
+        requiresPractice(enrollment.level) &&
+        !(await this.practiceApproved(last.id))
+      ) {
         state = "pending_practice";
       } else {
         state = "ready";
@@ -293,6 +298,14 @@ export class ExamService {
       if (until.getTime() > Date.now()) {
         throw new AppError(409, "cooldown", "Chưa đến thời điểm được thi lại.", { retryAt: until.toISOString() });
       }
+    }
+    if (
+      last !== undefined &&
+      last.passedTheory === true &&
+      requiresPractice(enrollment.level) &&
+      !(await this.practiceApproved(last.id))
+    ) {
+      throw new AppError(409, "pending_practice", "Bạn đã đạt lý thuyết và đang chờ đánh giá thực hành.");
     }
     const matrix = release.config.matrix[String(enrollment.level)];
     if (matrix === undefined) {
@@ -608,7 +621,15 @@ export class ExamService {
     });
   }
 
-  private async issue(tx: Executor, attempt: AttemptRow, result: AttemptResult): Promise<void> {
+  async issueAfterPractice(tx: Executor, attemptId: string): Promise<string | null> {
+    const [attempt] = await tx.select().from(learningAttempts).where(eq(learningAttempts.id, attemptId)).limit(1);
+    if (attempt === undefined || attempt.result === null || attempt.passedTheory !== true) {
+      throw new AppError(409, "not_eligible", "Lượt thi này chưa đạt lý thuyết.");
+    }
+    return this.issue(tx, attempt, attempt.result);
+  }
+
+  private async issue(tx: Executor, attempt: AttemptRow, result: AttemptResult): Promise<string | null> {
     const [existing] = await tx
       .select({ id: learningCredentials.id })
       .from(learningCredentials)
@@ -622,7 +643,7 @@ export class ExamService {
       )
       .limit(1);
     if (existing !== undefined) {
-      return;
+      return null;
     }
     const [enrollment] = await tx
       .select({ displayName: learningEnrollments.displayName })
@@ -675,6 +696,7 @@ export class ExamService {
       },
       tx,
     );
+    return credentialId;
   }
 
   private async view(attempt: AttemptRow): Promise<AttemptView> {
@@ -808,6 +830,15 @@ export class ExamService {
       throw new AppError(404, "not_found", "Không tìm thấy lượt thi.");
     }
     return row;
+  }
+
+  private async practiceApproved(attemptId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: learningPracticeSubmissions.id })
+      .from(learningPracticeSubmissions)
+      .where(and(eq(learningPracticeSubmissions.attemptId, attemptId), eq(learningPracticeSubmissions.status, "approved")))
+      .limit(1);
+    return row !== undefined;
   }
 
   private async published(): Promise<{ id: string; config: LearningConfig } | null> {

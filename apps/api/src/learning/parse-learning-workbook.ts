@@ -6,6 +6,8 @@ import type {
   LearningDomain,
   LearningIndustry,
   LearningMatrixRow,
+  PracticeCriterion,
+  PracticeTask,
 } from "../database/schema/index.js";
 import { cellText } from "../question-bank/xlsx-tables.js";
 import {
@@ -20,7 +22,11 @@ import {
   LEARNING_OPEN_LEVELS,
   LEVEL_TABS,
   OVERVIEW_TAB,
+  PRACTICE_HEADER,
+  PRACTICE_TAB,
   QUESTIONS_HEADER,
+  RUBRIC_HEADER,
+  RUBRIC_TAB,
 } from "./learning.constants.js";
 import type { LearningIssue, ParsedAsset, ParsedLearning, ParsedQuestion } from "./learning.types.js";
 
@@ -247,6 +253,95 @@ function parseAssets(grid: Grid | null, issues: LearningIssue[]): ParsedAsset[] 
     });
   }
   return assets;
+}
+
+function parsePractice(taskGrid: Grid | null, rubricGrid: Grid | null, issues: LearningIssue[]): PracticeTask[] {
+  const taskTable = taskGrid === null ? null : readTable(taskGrid, PRACTICE_HEADER);
+  const rubricTable = rubricGrid === null ? null : readTable(rubricGrid, RUBRIC_HEADER);
+  if (taskTable === null || rubricTable === null) {
+    issues.push({
+      severity: "warning",
+      tab: PRACTICE_TAB,
+      row: null,
+      message: "Không đọc được tab BAI_THUC_HANH hoặc RUBRIC; Level 2 đến 5 chưa có bài thực hành.",
+    });
+    return [];
+  }
+  const criteria = new Map<string, PracticeCriterion[]>();
+  for (const row of rubricTable.rows) {
+    const code = row.cells[RUBRIC_HEADER] ?? "";
+    const taskCode = (row.cells["Mã bài"] ?? "").trim();
+    if (!/^P[0-9][A-Z0-9-]*-C[0-9]+$/.test(code) || taskCode === "") {
+      continue;
+    }
+    const list = criteria.get(taskCode) ?? [];
+    if (list.some((item) => item.code === code)) {
+      issues.push({ severity: "error", tab: RUBRIC_TAB, row: row.rowNumber, message: `${code}: mã tiêu chí bị trùng.` });
+      continue;
+    }
+    const weight = number(row.cells["Trọng số %"], 0);
+    if (weight <= 0) {
+      issues.push({ severity: "error", tab: RUBRIC_TAB, row: row.rowNumber, message: `${code}: trọng số phải lớn hơn 0.` });
+    }
+    list.push({
+      code,
+      title: row.cells["Tiêu chí"] ?? code,
+      weight,
+      required: yes(row.cells["Bắt buộc >=2"]),
+      description: row.cells["Mô tả yêu cầu"] ?? "",
+    });
+    criteria.set(taskCode, list);
+  }
+  const tasks: PracticeTask[] = [];
+  const seen = new Set<string>();
+  for (const row of taskTable.rows) {
+    const code = row.cells[PRACTICE_HEADER] ?? "";
+    if (!/^P[0-9][A-Z0-9-]*$/.test(code)) {
+      continue;
+    }
+    const fail = (message: string): void => {
+      issues.push({ severity: "error", tab: PRACTICE_TAB, row: row.rowNumber, message: `${code}: ${message}` });
+    };
+    if (seen.has(code)) {
+      fail("mã bài bị trùng.");
+      continue;
+    }
+    seen.add(code);
+    const level = integer(row.cells["Level"], 0);
+    if (level < 2 || level > 5) {
+      fail("cột Level phải từ 2 đến 5.");
+      continue;
+    }
+    const industryText = (row.cells["Ngành"] ?? "").trim().toLowerCase();
+    const industry = INDUSTRY_LABELS[industryText] ?? (level === 5 ? "general" : null);
+    if (industry === null) {
+      fail("cột Ngành không hợp lệ.");
+      continue;
+    }
+    const own = criteria.get(code) ?? [];
+    const total = own.reduce((sum, item) => sum + item.weight, 0);
+    if (own.length === 0) {
+      fail("chưa có tiêu chí chấm trong tab RUBRIC.");
+    } else if (Math.abs(total - 100) > 0.01) {
+      fail(`tổng trọng số tiêu chí là ${total}, cần bằng 100.`);
+    }
+    tasks.push({
+      code,
+      level,
+      industry,
+      title: row.cells["Tên bài"] ?? code,
+      deliverables: row.cells["Sản phẩm cần nộp"] ?? "",
+      format: row.cells["Hình thức"] ?? "",
+      condition: row.cells["Điều kiện"] ?? "",
+      criteria: own,
+    });
+  }
+  for (const code of criteria.keys()) {
+    if (!seen.has(code)) {
+      issues.push({ severity: "warning", tab: RUBRIC_TAB, row: null, message: `Tiêu chí của bài ${code} không có bài tương ứng.` });
+    }
+  }
+  return tasks;
 }
 
 function parseAnswerKey(raw: string): { key: number[]; valid: boolean } {
@@ -476,6 +571,7 @@ export async function parseLearningWorkbook(buffer: Buffer): Promise<ParsedLearn
   }
 
   const config = parseConfig(gridOf(CONFIG_TAB), issues);
+  config.practiceTasks = parsePractice(gridOf(PRACTICE_TAB), gridOf(RUBRIC_TAB), issues);
   const assets = parseAssets(gridOf(ASSETS_TAB), issues);
   const assetCodes = new Set(assets.map((asset) => asset.code));
   const questions: ParsedQuestion[] = [];

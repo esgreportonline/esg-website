@@ -59,6 +59,18 @@ export const EXAM_SUBMIT_RATE_LIMIT = { limit: 20, windowSeconds: 60 } as const;
 export const VERIFY_RATE_LIMIT = { limit: 60, windowSeconds: 60 } as const;
 export const ATTEMPT_DEADLINE_GRACE_SECONDS = 10;
 export const EMPTY_ATTEMPT_RETENTION_DAYS = 30;
+export const PRACTICE_TAB = "BAI_THUC_HANH";
+export const PRACTICE_HEADER = "Mã bài";
+export const RUBRIC_TAB = "RUBRIC";
+export const RUBRIC_HEADER = "Mã tiêu chí";
+export const PRACTICE_PASS_SCORE = 80;
+export const PRACTICE_REQUIRED_MIN = 2;
+export const PRACTICE_MAX_SCORE = 4;
+export const PRACTICE_SUMMARY_MAX = 6000;
+export const PRACTICE_MAX_LINKS = 5;
+export const PRACTICE_MAX_FILES = 3;
+export const PRACTICE_SUBMIT_RATE_LIMIT = { limit: 10, windowSeconds: 3600 } as const;
+export const PRACTICE_UPLOAD_RATE_LIMIT = { limit: 20, windowSeconds: 3600 } as const;
 export const LEVEL_NAMES: Readonly<Record<number, string>> = {
   1: "Foundation",
   2: "Practitioner",

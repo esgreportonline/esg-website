@@ -78,3 +78,93 @@ export interface AdminCredential {
   revokedBy: string | null;
   releaseVersion: string;
 }
+
+export type PracticeStatus = "submitted" | "revision" | "approved" | "rejected";
+
+export const PRACTICE_STATUS_LABELS: Readonly<Record<PracticeStatus, string>> = {
+  submitted: "Chờ chấm",
+  revision: "Cần chỉnh sửa",
+  approved: "Đã duyệt",
+  rejected: "Chưa đạt",
+};
+
+export const PRACTICE_STATUS_TONES: Readonly<Record<PracticeStatus, "amber" | "blue" | "green" | "red">> = {
+  submitted: "amber",
+  revision: "blue",
+  approved: "green",
+  rejected: "red",
+};
+
+export interface PracticeQueueRow {
+  id: string;
+  email: string | null;
+  recipientName: string;
+  level: number;
+  levelName: string;
+  industry: string;
+  taskCode: string;
+  taskTitle: string;
+  round: number;
+  status: PracticeStatus;
+  submittedAt: string;
+  scorePercent: number | null;
+  reviewerName: string | null;
+}
+
+export interface PracticeCriterionDef {
+  code: string;
+  title: string;
+  weight: number;
+  required: boolean;
+  description: string;
+}
+
+export interface PracticeReviewData {
+  scorePercent: number;
+  requiredMet: boolean;
+  decision: "approved" | "revision" | "rejected";
+  comment: string;
+  scores: { code: string; title: string; weight: number; required: boolean; score: number; comment: string }[];
+  reviewedAt: string;
+  reviewerName: string;
+}
+
+export interface PracticeDetailData extends PracticeQueueRow {
+  summary: string;
+  links: string[];
+  files: { id: string; name: string | null; mime: string; size: number }[];
+  task: {
+    code: string;
+    title: string;
+    deliverables: string;
+    format: string;
+    condition: string;
+    criteria: PracticeCriterionDef[];
+  } | null;
+  review: PracticeReviewData | null;
+  history: { id: string; round: number; status: PracticeStatus; submittedAt: string; scorePercent: number | null }[];
+}
+
+export interface LearningStatsData {
+  generatedAt: string;
+  levels: {
+    level: number;
+    levelName: string;
+    enrollments: number;
+    attempts: number;
+    passedTheory: number;
+    passRate: number | null;
+    averageScore: number | null;
+    issued: number;
+    revoked: number;
+  }[];
+  practice: {
+    submitted: number;
+    revision: number;
+    approved: number;
+    rejected: number;
+    averageReviewHours: number | null;
+    oldestWaitingAt: string | null;
+  };
+  issuedByDay: { day: string; total: number }[];
+}

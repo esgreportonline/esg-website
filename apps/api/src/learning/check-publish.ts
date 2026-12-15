@@ -88,6 +88,15 @@ export function checkPublishable(input: PublishInput): LearningIssue[] {
         }
       }
     }
+    if (level >= 2) {
+      const industries: readonly LearningIndustry[] = level === 4 ? REQUIRED_INDUSTRIES : ["general"];
+      for (const industry of industries) {
+        const task = (config.practiceTasks ?? []).find((item) => item.level === level && item.industry === industry);
+        if (task === undefined || task.criteria.length === 0) {
+          add("error", tab, `Chưa có bài thực hành${level === 4 ? ` cho ngành ${industry}` : ""}; cấp này cần bài chấm thực hành trước khi cấp chứng nhận.`);
+        }
+      }
+    }
     const withoutDomain = own.filter((question) => question.domain === null);
     if (withoutDomain.length > 0) {
       add(soft, tab, `${withoutDomain.length} câu chưa có nhóm năng lực (ví dụ ${withoutDomain[0]?.code ?? ""}).`);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, ExternalLink } from "lucide-react";
+import { Copy, Download, ExternalLink, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button, Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
@@ -17,11 +17,40 @@ type State =
   | { kind: "failed" }
   | { kind: "ready"; credentials: CredentialView[] };
 
+function siteOrigin(): string {
+  return process.env["NEXT_PUBLIC_SITE_URL"] ?? window.location.origin;
+}
+
+function linkedInUrl(credential: CredentialView): string {
+  const issued = new Date(credential.issuedAt);
+  const params = new URLSearchParams({
+    startTask: "CERTIFICATION_NAME",
+    name: `ESG Report Online - Level ${credential.level}: ${credential.levelName}`,
+    organizationName: "ESG Report Online",
+    issueYear: String(issued.getFullYear()),
+    issueMonth: String(issued.getMonth() + 1),
+    certUrl: `${siteOrigin()}${verifyPath(credential.credentialId)}`,
+    certId: credential.credentialId,
+  });
+  return `https://www.linkedin.com/profile/add?${params.toString()}`;
+}
+
 export function CertificatesView() {
   const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  async function copyLink(credential: CredentialView) {
+    try {
+      await navigator.clipboard.writeText(`${siteOrigin()}${verifyPath(credential.credentialId)}`);
+      setCopied(credential.credentialId);
+      window.setTimeout(() => setCopied(null), 3000);
+    } catch {
+      setError(t("Không sao chép được liên kết."));
+    }
+  }
 
   const fetchState = useCallback(async (): Promise<State> => {
     try {
@@ -153,6 +182,27 @@ export function CertificatesView() {
                     >
                       {t("Tải PDF")}
                     </Button>
+                  ) : null}
+                  {credential.status === "issued" ? (
+                    <a
+                      href={linkedInUrl(credential)}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-control border border-border px-4 text-sm font-medium hover:bg-surface"
+                    >
+                      <Share2 aria-hidden className="size-4" />
+                      {t("Thêm vào LinkedIn")}
+                    </a>
+                  ) : null}
+                  {credential.status === "issued" ? (
+                    <button
+                      type="button"
+                      onClick={() => void copyLink(credential)}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-control border border-border px-4 text-sm font-medium hover:bg-surface"
+                    >
+                      <Copy aria-hidden className="size-4" />
+                      {copied === credential.credentialId ? t("Đã sao chép") : t("Sao chép liên kết xác minh")}
+                    </button>
                   ) : null}
                   <LocaleLink
                     href={verifyPath(credential.credentialId)}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { LEARNING_INDUSTRIES } from "../database/schema/index.js";
+import { LEARNING_INDUSTRIES, LEARNING_PRACTICE_DECISIONS, LEARNING_PRACTICE_STATUSES } from "../database/schema/index.js";
+import { PRACTICE_MAX_FILES, PRACTICE_MAX_LINKS, PRACTICE_SUMMARY_MAX } from "./learning.constants.js";
 
 export const importReleaseSchema = z.object({
   version: z
@@ -74,4 +75,32 @@ export const revokeSchema = z.object({
 export const credentialListSchema = z.object({
   q: z.string().trim().max(80).optional(),
   status: z.enum(["issued", "revoked"]).optional(),
+});
+
+export const submitPracticeSchema = z.object({
+  enrollmentId: z.uuid(),
+  summary: z.string().max(PRACTICE_SUMMARY_MAX),
+  links: z.array(z.string().max(500)).max(PRACTICE_MAX_LINKS).default([]),
+  fileIds: z.array(z.uuid()).max(PRACTICE_MAX_FILES).default([]),
+  locale: z.enum(["vi", "en", "fr", "zh"]).default("vi"),
+});
+
+export const reviewPracticeSchema = z.object({
+  scores: z
+    .array(
+      z.object({
+        code: z.string().min(1).max(40),
+        score: z.number().int().min(0).max(4),
+        comment: z.string().max(500).optional(),
+      }),
+    )
+    .min(1)
+    .max(12),
+  comment: z.string().max(2000).default(""),
+  decision: z.enum(LEARNING_PRACTICE_DECISIONS),
+});
+
+export const practiceQueueSchema = z.object({
+  status: z.enum(LEARNING_PRACTICE_STATUSES).optional(),
+  q: z.string().trim().max(80).optional(),
 });

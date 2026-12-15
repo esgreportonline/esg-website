@@ -82,3 +82,41 @@ describe("mẫu thư feedback_invite", () => {
     expect(MAIL_TEMPLATES.feedback_invite.scrubPayloadAfterSend).toBe(true);
   });
 });
+
+describe("mẫu thư practice_result", () => {
+  const base = {
+    taskTitle: "Xây kế hoạch ESG 12 tháng",
+    levelName: "Level 3 · ESG Lead",
+    score: 86.3,
+    comment: "Cần bổ sung nguồn.",
+    url: "http://localhost:3000/chung-chi-esg-ca-nhan/chung-nhan",
+  };
+
+  it("thư đạt có mã chứng nhận và liên kết, đủ bốn ngôn ngữ", () => {
+    for (const locale of ["vi", "en", "fr", "zh"] as const) {
+      const message = MAIL_TEMPLATES.practice_result.render(
+        { ...base, decision: "approved", credentialId: "ERO-L3-2026-000001", locale },
+        "a@example.com",
+      );
+      expect(message.text).toContain("ERO-L3-2026-000001");
+      expect(message.text).toContain(base.url);
+      expect(message.text).toContain("86.3");
+    }
+  });
+
+  it("thư yêu cầu chỉnh sửa kèm nhận xét và không có mã chứng nhận", () => {
+    const message = MAIL_TEMPLATES.practice_result.render(
+      { ...base, decision: "revision", credentialId: null, locale: "vi" },
+      "a@example.com",
+    );
+    expect(message.subject).toContain("cần chỉnh sửa");
+    expect(message.text).toContain("Cần bổ sung nguồn.");
+    expect(message.text).not.toContain("ERO-");
+  });
+
+  it("từ chối quyết định lạ", () => {
+    expect(() =>
+      MAIL_TEMPLATES.practice_result.render({ ...base, decision: "x", credentialId: null, locale: "vi" }, "a@example.com"),
+    ).toThrow();
+  });
+});

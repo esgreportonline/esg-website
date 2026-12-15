@@ -23,6 +23,8 @@ import {
   LEARNING_DOMAINS,
   LEARNING_FORMATS,
   LEARNING_INDUSTRIES,
+  LEARNING_PRACTICE_DECISIONS,
+  LEARNING_PRACTICE_STATUSES,
   LEARNING_RELEASE_STATUSES,
   type LearningApproval,
   type LearningAssetKind,
@@ -32,6 +34,8 @@ import {
   type LearningDomain,
   type LearningFormat,
   type LearningIndustry,
+  type LearningPracticeDecision,
+  type LearningPracticeStatus,
   type LearningReleaseStatus,
 } from "./enums.js";
 import { files } from "./files.js";
@@ -42,6 +46,25 @@ export interface LearningMatrixRow {
   platform: number;
   minutes: number;
   note: string;
+}
+
+export interface PracticeCriterion {
+  code: string;
+  title: string;
+  weight: number;
+  required: boolean;
+  description: string;
+}
+
+export interface PracticeTask {
+  code: string;
+  level: number;
+  industry: LearningIndustry;
+  title: string;
+  deliverables: string;
+  format: string;
+  condition: string;
+  criteria: PracticeCriterion[];
 }
 
 export interface LearningConfig {
@@ -56,6 +79,7 @@ export interface LearningConfig {
   retryCooldownHours: number;
   openLevels: number[];
   matrix: Record<string, LearningMatrixRow>;
+  practiceTasks?: PracticeTask[];
 }
 
 export const learningReleases = pgTable(
@@ -301,4 +325,92 @@ export const learningCredentialCounters = pgTable(
     lastNumber: integer().notNull().default(0),
   },
   (t) => [uniqueIndex("learning_credential_counters_key").on(t.level, t.year)],
+);
+
+export const learningPracticeSubmissions = pgTable(
+  "learning_practice_submissions",
+  {
+    id: uuidPk(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    enrollmentId: uuid()
+      .notNull()
+      .references(() => learningEnrollments.id, { onDelete: "cascade" }),
+    attemptId: uuid()
+      .notNull()
+      .references(() => learningAttempts.id, { onDelete: "cascade" }),
+    releaseId: uuid()
+      .notNull()
+      .references(() => learningReleases.id, { onDelete: "restrict" }),
+    level: integer().notNull(),
+    industry: text().$type<LearningIndustry>().notNull().default("general"),
+    taskCode: text().notNull(),
+    taskTitle: text().notNull(),
+    round: integer().notNull().default(1),
+    status: text().$type<LearningPracticeStatus>().notNull().default("submitted"),
+    summary: text().notNull(),
+    links: jsonb().$type<string[]>().notNull().default([]),
+    locale: text().notNull().default("vi"),
+    submittedAt: timestamptz().notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("learning_practice_status_check", oneOf(t.status, LEARNING_PRACTICE_STATUSES)),
+    uniqueIndex("learning_practice_round_key").on(t.attemptId, t.round),
+    uniqueIndex("learning_practice_open_idx")
+      .on(t.attemptId)
+      .where(sql`${t.status} = 'submitted'`),
+    index("learning_practice_queue_idx").on(t.status, t.submittedAt),
+    index("learning_practice_user_idx").on(t.userId),
+  ],
+);
+
+export const learningPracticeFiles = pgTable(
+  "learning_practice_files",
+  {
+    id: uuidPk(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => learningPracticeSubmissions.id, { onDelete: "cascade" }),
+    fileId: uuid()
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("learning_practice_files_file_key").on(t.fileId),
+    index("learning_practice_files_submission_idx").on(t.submissionId),
+  ],
+);
+
+export interface PracticeCriterionScore {
+  code: string;
+  title: string;
+  weight: number;
+  required: boolean;
+  score: number;
+  comment: string;
+}
+
+export const learningPracticeReviews = pgTable(
+  "learning_practice_reviews",
+  {
+    id: uuidPk(),
+    submissionId: uuid()
+      .notNull()
+      .references(() => learningPracticeSubmissions.id, { onDelete: "cascade" }),
+    reviewerId: uuid(),
+    reviewerName: text().notNull(),
+    scores: jsonb().$type<PracticeCriterionScore[]>().notNull(),
+    scorePercent: doublePrecision().notNull(),
+    requiredMet: boolean().notNull(),
+    decision: text().$type<LearningPracticeDecision>().notNull(),
+    comment: text().notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("learning_practice_decision_check", oneOf(t.decision, LEARNING_PRACTICE_DECISIONS)),
+    uniqueIndex("learning_practice_reviews_submission_key").on(t.submissionId),
+  ],
 );

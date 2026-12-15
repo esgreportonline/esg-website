@@ -140,3 +140,61 @@ export interface PublicCredentialView {
   revokedAt: string | null;
   issuer: string;
 }
+
+export interface PracticeCriterion {
+  code: string;
+  title: string;
+  weight: number;
+  required: boolean;
+  description: string;
+}
+
+export interface PracticeTaskView {
+  code: string;
+  title: string;
+  deliverables: string;
+  format: string;
+  condition: string;
+  criteria: PracticeCriterion[];
+}
+
+export interface PracticeFile {
+  id: string;
+  name: string | null;
+  mime: string;
+  size: number;
+}
+
+export interface PracticeReview {
+  scorePercent: number;
+  requiredMet: boolean;
+  decision: "approved" | "revision" | "rejected";
+  comment: string;
+  scores: { code: string; title: string; weight: number; required: boolean; score: number; comment: string }[];
+  reviewedAt: string;
+  reviewerName: string;
+}
+
+export interface PracticeSubmission {
+  id: string;
+  round: number;
+  status: "submitted" | "revision" | "approved" | "rejected";
+  submittedAt: string;
+  summary: string;
+  links: string[];
+  files: PracticeFile[];
+  review: PracticeReview | null;
+}
+
+export interface PracticeOverview {
+  enrollmentId: string;
+  level: number;
+  levelName: string;
+  industry: LearningIndustry;
+  state: "certified" | "theory_required" | "can_submit" | "waiting";
+  task: PracticeTaskView | null;
+  passScore: number;
+  requiredMin: number;
+  credentialId: string | null;
+  submissions: PracticeSubmission[];
+}

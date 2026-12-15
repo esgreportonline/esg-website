@@ -14,7 +14,7 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   "cleanup-stale-drafts": `Xóa bản nháp khảo sát không cập nhật quá ${RETENTION.draftMonths} tháng.`,
   "cleanup-post-images": "Dọn ảnh đã gỡ khỏi bài viết.",
   "submit-expired-attempts": "Tự nộp và chấm các bài thi đã quá giờ làm bài.",
-  "cleanup-empty-attempts": "Xóa lượt thi đã nộp mà không trả lời câu nào quá 30 ngày. Kết quả có câu trả lời và chứng nhận không bị xóa.",
+  "cleanup-empty-attempts": "Xóa lượt thi đã nộp mà không trả lời câu nào quá 30 ngày. Kết quả có câu trả lời và chứng nhận không bị xóa. Cũng đánh dấu xóa tệp bài thực hành không còn bài nộp nào dùng.",
   "translate-content": "Dịch máy những đoạn chữ mới.",
   "prune-translations": "Xóa bản dịch máy của đoạn chữ không còn dùng. Bản sửa tay được giữ.",
 };
@@ -37,7 +37,10 @@ const RESULT_PARTS: Readonly<Record<string, readonly Part[]>> = {
   ],
   "cleanup-stale-drafts": [["deleted", "bản nháp"]],
   "cleanup-post-images": [["released", "ảnh (chờ xóa hẳn)"]],
-  "cleanup-empty-attempts": [["deleted", "lượt thi trống"]],
+  "cleanup-empty-attempts": [
+    ["deleted", "lượt thi trống"],
+    ["practiceFiles", "tệp bài thực hành mồ côi"],
+  ],
   "prune-translations": [["removed", "bản dịch"]],
 };
 

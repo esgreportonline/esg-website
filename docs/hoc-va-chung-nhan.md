@@ -1,6 +1,6 @@
 # Học và Chứng nhận ESG cho cá nhân: thiết kế (GĐ L0)
 
-Ngày 13/12/2026, cập nhật 14/12/2026. Trạng thái: **giai đoạn A (CSDL, nhập xlsx, học liệu, danh mục, học, đo tiến độ) đã làm**; B và C chưa làm. Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
+Ngày 13/12/2026, cập nhật 15/12/2026. Trạng thái: **giai đoạn A, B và C đều đã làm** (nội dung, thi, cấp Level 1; thực hành và cấp Level 2 đến 5). Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
 
 Nguồn nội dung: file `ESG_Report_Online_-_Ngân_hàng_câu_hỏi_cá_nhân_5_Level.xlsx` (200 câu, 40 câu mỗi cấp). Mẫu chứng nhận: `ESG_Report_Online_Digital_Certificate.pdf` (2 trang). Giao diện tham khảo bố cục: trang danh sách khóa học của OpenLearn (chỉ lấy bố cục lưới thẻ, bộ lọc bên trái, huy hiệu cấp; màu sắc và kiểu chữ theo website hiện tại).
 
@@ -132,7 +132,7 @@ Giới hạn tần suất (lưu PostgreSQL như các API khác) cho tiến độ
 | L0 | Tài liệu này | Xong |
 | A (= L1 + L2) | Migration `0007`, nhập xlsx qua trang quản trị, tải học liệu, xuất bản phiên bản, danh mục, ghi danh, khóa học của tôi, bài học, đo tiến độ xem/đọc | Xong |
 | B (= L3 + L4) | Tạo đề, bài thi tự lưu, chấm, kết quả; cấp Level 1; PDF 2 trang, QR, `/verify`, thu hồi (migration `0008`) | Xong (14/12/2026) |
-| C (= L5 + L6) | Thực hành, rubric, chấm và duyệt Level 2 đến 5; LinkedIn, email, thống kê | Chưa làm |
+| C (= L5 + L6) | Thực hành, rubric, chấm và duyệt Level 2 đến 5; LinkedIn, email, thống kê (migration `0009`) | Xong (15/12/2026) |
 
 Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem học liệu thì chưa thi; tua/phát lặp không tính; không lộ đáp án qua frontend; đủ điểm nhưng nền tảng dưới 80 chưa đạt; thiếu thực hành chưa cấp; nộp hai lần không trùng mã; mất mạng không mất bài; PDF khớp dữ liệu và QR đúng; thu hồi vẫn mở được; trang công khai không lộ email; sửa nội dung sau thi không đổi lịch sử).
 
@@ -145,3 +145,16 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Việc nền: `submit-expired-attempts` (2 phút/lần), `cleanup-empty-attempts` (hằng ngày, lượt chưa trả lời câu nào quá 30 ngày).
 - Trang xác thực hiện tên người nhận công khai, không hiện điểm.
 - Môi trường thật: câu hỏi phải "Đã duyệt" và có nhóm năng lực, nếu không biểu đồ nhóm hiển thị N/A.
+
+## 14. Đã làm ở GĐ C (15/12/2026)
+
+- Bài thực hành và rubric nằm trong file xlsx, hai tab `BAI_THUC_HANH` và `RUBRIC`, lưu vào `learning_releases.config.practiceTasks`. Kiểm tra khi nhập: cấp 2 đến 5, ngành, tổng trọng số rubric bằng 100, mã bài không trùng. Xuất bản bị chặn nếu cấp mở từ 2 trở lên mà thiếu bài thực hành (Level 4 theo từng ngành).
+- Trang người học: `/chung-chi-esg-ca-nhan/thuc-hanh/{enrollmentId}` (nội dung bài, tiêu chí, nộp bản tóm tắt 30 đến 6000 ký tự, tối đa 5 liên kết https, tối đa 3 tệp PDF/docx/png/jpg/webp 10 MB, lịch sử các lượt nộp và nhận xét).
+- Điều kiện: đã đạt lý thuyết của cấp đó. Chưa duyệt thực hành thì không thi lại (409 `pending_practice`). Mỗi lượt thi chỉ có một bài đang chờ chấm; yêu cầu sửa hoặc từ chối đều cho nộp lại (vòng mới).
+- Chấm: điểm mỗi tiêu chí 0 đến 4, phần trăm = tổng(trọng số x điểm / 4) / tổng trọng số x 100. Đạt khi từ 80 và mọi tiêu chí bắt buộc từ 2. Quyết định `approved`, `revision`, `rejected`; duyệt chỉ được khi máy chủ tính ra đạt; yêu cầu sửa và từ chối bắt buộc nhận xét từ 10 ký tự.
+- Duyệt chạy trong một giao dịch: khóa dòng, ghi đánh giá, tự cấp chứng nhận Level 2 đến 5 (dùng lại PDF, QR, `/verify` của GĐ B), ghi nhật ký (tác nhân "admin") và xếp thư `practice_result` vào hộp thư đi. Vai trò `content` và `admin` đều chấm được.
+- Điểm in trên chứng nhận Level 2 đến 5 vẫn là điểm lý thuyết. Chứng nhận bị thu hồi thì người học phải thi lại lý thuyết.
+- Chứng nhận của tôi có nút Thêm vào LinkedIn (mở biểu mẫu thêm chứng chỉ, không tự đăng) và nút sao chép liên kết xác thực.
+- Quản trị: `/quan-tri/hoc-tap/thuc-hanh` (hàng đợi), `/quan-tri/hoc-tap/thuc-hanh/{id}` (chấm), `/quan-tri/hoc-tap/thong-ke`.
+- Việc nền `cleanup-empty-attempts` dọn thêm tệp thực hành mồ côi (tệp đã tải nhưng không gắn vào lượt nộp).
+- Thư gửi qua hộp thư đi, cần cấu hình nhà cung cấp thư. Liên kết trong thư dùng `PUBLIC_BASE_URL`.

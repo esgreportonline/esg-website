@@ -100,7 +100,11 @@ Migration `0008_learning_exams` (GĐ B):
 | `learning_credentials` | Chứng nhận: `credential_id` duy nhất, `user_id` (nullable, set null), `attempt_id` (nullable, set null, duy nhất), tên người nhận đã chụp, cấp, ngành, hạng, điểm, nhóm, phiên bản nội dung, `status` (issued/revoked), thông tin thu hồi; duy nhất một chứng nhận `issued` cho mỗi (user, level, industry) |
 | `learning_credential_counters` | `level`, `year`, `last_number`: cấp số thứ tự mã |
 
-Bảng thực hành thêm ở giai đoạn C. Xóa người dùng thì xóa ghi danh, tiến độ, lượt thi (cascade); chứng nhận được giữ với tên đã chụp.
+| `learning_practice_submissions` | Lượt nộp thực hành: `user_id`, `enrollment_id`, `attempt_id` (cascade), `release_id`, cấp, ngành, `task_code`, `task_title`, `round` (duy nhất theo lượt thi), `status` (submitted/revision/approved/rejected), tóm tắt, liên kết, ngôn ngữ; chỉ một dòng `submitted` mỗi lượt thi (chỉ mục duy nhất một phần) |
+| `learning_practice_files` | Tệp đính kèm lượt nộp: `submission_id`, `file_id` (kind `practice_file`, duy nhất) |
+| `learning_practice_reviews` | Kết quả chấm: `submission_id` duy nhất, người chấm, điểm từng tiêu chí (jsonb), phần trăm, `required_met`, quyết định, nhận xét |
+
+Migration `0009_learning_practice`. Bài thực hành và rubric nằm trong `learning_releases.config.practiceTasks`. Xóa người dùng thì xóa ghi danh, tiến độ, lượt thi (cascade); chứng nhận được giữ với tên đã chụp.
 
 ## 8. Dọn dữ liệu mồ côi (job nền)
 
@@ -120,6 +124,7 @@ Bảng thực hành thêm ở giai đoạn C. Xóa người dùng thì xóa ghi 
 | `learning_releases` bản nháp | Nhập file mới thay bản nháp cũ; xóa bản nháp xóa luôn câu hỏi, học liệu (cascade) và đánh dấu xóa tệp không còn bản nào dùng | Ngay khi thao tác (GĐ A) |
 | `learning_attempts` | Lượt đang làm quá hạn: việc nền `submit-expired-attempts` tự nộp (2 phút/lần); lượt chưa trả lời câu nào quá 30 ngày xóa (`cleanup-empty-attempts`). Kết quả đã chấm và chứng nhận không tự xóa | 2 phút / hằng ngày (GĐ B) |
 | `learning_assets.file_id` của release lưu trữ | Chỉ giữ 2 bản lưu trữ gần nhất; các bản cũ hơn bỏ liên kết tệp và đánh dấu xóa tệp không còn dùng | Khi xuất bản (GĐ A) |
+| `files` kind `practice_file` | Tệp tải lên nhưng không gắn vào lượt nộp nào: đánh dấu xóa | Hằng ngày (`cleanup-empty-attempts`) |
 | `email_outbox` | `sent` quá 30 ngày (thư `failed` được giữ để quản trị xem) | Hằng tuần (đã làm GĐ 2) |
 | Bản nháp | Người dùng xóa báo cáo → xóa nháp; nháp quá 12 tháng không cập nhật (QĐ-13) | Hằng ngày (đã làm GĐ 4, `cleanup-stale-drafts`) |
 

@@ -62,6 +62,10 @@ const FILE_MESSAGES: Readonly<Record<UploadKind, { type: string; size: string }>
     type: "Ảnh phải là JPG, PNG hoặc WEBP.",
     size: "Ảnh không được lớn hơn 3 MB.",
   },
+  practice_file: {
+    type: "Tệp bài nộp phải là PDF, Word (docx), PNG, JPG hoặc WEBP.",
+    size: "Tệp bài nộp không được lớn hơn 10 MB.",
+  },
   learning_media: {
     type: "Học liệu phải là ảnh PNG, JPG, WEBP hoặc video MP4, WEBM.",
     size: "Học liệu không được lớn hơn 50 MB.",

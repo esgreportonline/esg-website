@@ -39,6 +39,8 @@ export const INDUSTRY_LABELS: Readonly<Record<Exclude<LearningIndustry, "general
 export const PROGRESS_FLUSH_MS = 10_000;
 export const SEGMENT_GAP_SECONDS = 1.5;
 
+export const practicePath = (enrollmentId: string): string =>
+  `/chung-chi-esg-ca-nhan/thuc-hanh/${encodeURIComponent(enrollmentId)}`;
 export const CERTIFICATES_PATH = "/chung-chi-esg-ca-nhan/chung-nhan";
 export const examPath = (id: string): string => `/chung-chi-esg-ca-nhan/thi/${encodeURIComponent(id)}`;
 export const verifyPath = (id: string): string => `/verify/${encodeURIComponent(id)}`;

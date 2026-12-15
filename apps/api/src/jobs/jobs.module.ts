@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { FeedbackInviteService } from "../feedback/feedback-invite.service.js";
 import { ExamService } from "../learning/exam.service.js";
+import { PracticeService } from "../learning/practice.service.js";
 import { LearningModule } from "../learning/learning.module.js";
 import { FeedbackModule } from "../feedback/feedback.module.js";
 import { ReportsModule } from "../reports/reports.module.js";
@@ -29,6 +30,7 @@ export function buildJobDefinitions(
   images: PostImagesService,
   translation: TranslationService,
   exams: ExamService,
+  practice: PracticeService,
 ): JobDefinition[] {
   return [
     {
@@ -120,7 +122,10 @@ export function buildJobDefinitions(
       intervalMs: DAY,
       initialDelayMs: 10 * MINUTE,
       track: true,
-      run: async () => ({ deleted: await exams.removeEmptyAttempts() }),
+      run: async () => ({
+        deleted: await exams.removeEmptyAttempts(),
+        practiceFiles: await practice.removeOrphanFiles(),
+      }),
     },
     {
       name: "translate-content",
@@ -158,6 +163,7 @@ export function buildJobDefinitions(
         PostImagesService,
         TranslationService,
         ExamService,
+        PracticeService,
       ],
       useFactory: buildJobDefinitions,
     },

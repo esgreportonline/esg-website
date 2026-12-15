@@ -6,6 +6,9 @@ import type {
   AttemptView,
   CredentialView,
   ExamOverview,
+  PracticeFile,
+  PracticeOverview,
+  PracticeSubmission,
   PublicCredentialView,
   CatalogLevel,
   CourseView,
@@ -131,3 +134,36 @@ export async function fetchPublicCredential(id: string): Promise<PublicCredentia
     throw error;
   }
 }
+
+export async function fetchPractice(enrollmentId: string): Promise<PracticeOverview | null> {
+  try {
+    return (await apiJson(`/learning/practice/enrollments/${encodeURIComponent(enrollmentId)}`, {
+      cache: "no-store",
+    })) as PracticeOverview;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function uploadPracticeFile(file: File): Promise<PracticeFile> {
+  const body = new FormData();
+  body.append("file", file, file.name);
+  const response = await apiFetch("/learning/practice/files", { method: "POST", body });
+  return (await response.json()) as PracticeFile;
+}
+
+export async function submitPractice(input: {
+  enrollmentId: string;
+  summary: string;
+  links: string[];
+  fileIds: string[];
+  locale: string;
+}): Promise<PracticeSubmission> {
+  return (await apiSend("/learning/practice/submissions", "POST", input)) as PracticeSubmission;
+}
+
+export const practiceFileUrl = (submissionId: string, fileId: string): string =>
+  `/api/v1/learning/practice/submissions/${encodeURIComponent(submissionId)}/files/${encodeURIComponent(fileId)}`;

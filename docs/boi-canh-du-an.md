@@ -214,3 +214,7 @@ Thay hướng Cloudflare (đã bỏ, file kế hoạch đã xóa). Tài liệu: 
 - Đã chốt: tệp minh chứng và bản nháp trên server chỉ cho người đã xác thực email (chưa xác thực giữ nháp trong trình duyệt, có dialog nhắc); CRM nằm hoàn toàn trong trang quản trị, có nút xuất file; AI đánh giá minh chứng **chưa làm**, chỉ chừa chỗ mở rộng.
 - Hạ tầng (VPS, sao lưu ngoài máy, DNS, Cloudflare hay không) làm sau cùng. Tên miền mua ở PA Việt Nam.
 - Mọi thay đổi ảnh hưởng tính năng hoặc trải nghiệm so với bản demo được liệt kê ở `backend-quyet-dinh-can-chot.md` để Bình quyết định.
+
+## 15. Cập nhật 15/12/2026: Học và Chứng nhận cá nhân
+
+Module Học và Chứng nhận (5 cấp) đã xong giai đoạn A, B, C: học liệu, thi, cấp Level 1; thực hành, chấm và cấp Level 2 đến 5, LinkedIn, email, thống kê. Chi tiết ở [hoc-va-chung-nhan.md](hoc-va-chung-nhan.md).

@@ -31,7 +31,7 @@ export const FILE_EXTENSIONS: Readonly<Record<FileMime, string>> = {
 
 export type UploadKind = Extract<
   FileKind,
-  "logo" | "evidence" | "export_pdf" | "export_docx" | "post_image" | "learning_media"
+  "logo" | "evidence" | "export_pdf" | "export_docx" | "post_image" | "learning_media" | "practice_file"
 >;
 
 export interface FileRule {
@@ -47,6 +47,7 @@ export const FILE_RULES: Readonly<Record<UploadKind, FileRule>> = {
   export_pdf: { mimes: [MIME_PDF], maxBytes: 25 * MB },
   export_docx: { mimes: [MIME_DOCX], maxBytes: 25 * MB },
   post_image: { mimes: [MIME_PNG, MIME_JPEG, MIME_WEBP], maxBytes: 3 * MB },
+  practice_file: { mimes: [MIME_PDF, MIME_DOCX, MIME_PNG, MIME_JPEG, MIME_WEBP], maxBytes: 10 * MB },
   learning_media: {
     mimes: [MIME_PNG, MIME_JPEG, MIME_WEBP, MIME_MP4, MIME_WEBM],
     maxBytes: 50 * MB,
