@@ -24,9 +24,102 @@ export interface ImportOutcome {
   counts: { questions: number; assets: number };
 }
 
+export type Approval = "pending" | "changes" | "approved" | "rejected";
+export type Industry = "general" | "manufacturing" | "education" | "food" | "hospitality";
+export type Domain = "environment" | "social" | "governance" | "data_evidence" | "reporting_action";
+export type QuestionFormat = "text" | "image" | "video";
+export type Cluster = "esg" | "platform";
+
+export interface PracticeCriterionDef {
+  code: string;
+  title: string;
+  weight: number;
+  required: boolean;
+  description: string;
+}
+
+export interface PracticeTaskDef {
+  code: string;
+  level: number;
+  industry: Industry;
+  title: string;
+  deliverables: string;
+  format: string;
+  condition: string;
+  criteria: PracticeCriterionDef[];
+}
+
+export interface MatrixRow {
+  total: number;
+  esg: number;
+  platform: number;
+  minutes: number;
+  note: string;
+}
+
+export interface ReleaseConfig {
+  openLevels: number[];
+  overallPassRate: number;
+  platformPassRate: number;
+  platformScoreShare: number;
+  retryCooldownHours: number;
+  readActiveSeconds: number;
+  videoCoverageRatio: number;
+  videoMaxSpeed: number;
+  mandatoryVideos: string[];
+  gateVersion: string;
+  matrix: Record<string, MatrixRow>;
+  practiceTasks: PracticeTaskDef[];
+}
+
+export interface QuestionItem {
+  code: string;
+  level: number;
+  industry: Industry;
+  cluster: Cluster;
+  domain: Domain | null;
+  format: QuestionFormat;
+  topic: string;
+  prompt: string;
+  options: string[];
+  answerKey: number[];
+  explanation: string;
+  assetCode: string | null;
+  requiredStudy: boolean;
+  requiredAssetCode: string | null;
+  minSeconds: number;
+  points: number;
+  source: string;
+  approval: Approval;
+  reviewer: string | null;
+  reviewedOn: string | null;
+  note: string | null;
+  position: number;
+}
+
+export interface QuestionSaveResult {
+  question: QuestionItem;
+  approvalReset: boolean;
+}
+
+export interface ReleaseAsset {
+  code: string;
+  kind: "image" | "video";
+  title: string;
+  description: string;
+  durationSeconds: number;
+  approval: Approval;
+  mandatory: boolean;
+  mandatoryPlatform: boolean;
+  hasFile: boolean;
+  mime: string | null;
+  size: number | null;
+}
+
 export interface ReleaseDetail {
   release: ReleaseSummary;
   allowPending: boolean;
+  config: ReleaseConfig;
   levels: {
     level: number;
     total: number;
@@ -35,18 +128,53 @@ export interface ReleaseDetail {
     platform: number;
     withoutDomain: number;
   }[];
-  assets: {
-    code: string;
-    kind: "image" | "video";
-    title: string;
-    durationSeconds: number;
-    approval: string;
-    mandatory: boolean;
-    hasFile: boolean;
-    mime: string | null;
-    size: number | null;
-  }[];
+  assets: ReleaseAsset[];
   issues: LearningIssue[];
+}
+
+export const APPROVAL_LABELS: Readonly<Record<Approval, string>> = {
+  pending: "Chờ duyệt",
+  changes: "Cần sửa",
+  approved: "Đã duyệt",
+  rejected: "Từ chối",
+};
+
+export const APPROVAL_TONES = {
+  pending: "gray",
+  changes: "amber",
+  approved: "green",
+  rejected: "red",
+} as const;
+
+export const INDUSTRY_LABELS: Readonly<Record<Industry, string>> = {
+  general: "Chung",
+  manufacturing: "Sản xuất",
+  education: "Giáo dục",
+  food: "Thực phẩm",
+  hospitality: "Lưu trú",
+};
+
+export const DOMAIN_LABELS: Readonly<Record<Domain, string>> = {
+  environment: "Môi trường",
+  social: "Xã hội",
+  governance: "Quản trị",
+  data_evidence: "Dữ liệu và minh chứng",
+  reporting_action: "Báo cáo và hành động",
+};
+
+export const CLUSTER_LABELS: Readonly<Record<Cluster, string>> = {
+  esg: "ESG",
+  platform: "Nền tảng",
+};
+
+export const FORMAT_LABELS: Readonly<Record<QuestionFormat, string>> = {
+  text: "Chữ",
+  image: "Hình ảnh",
+  video: "Video",
+};
+
+export function options<T extends string>(labels: Readonly<Record<T, string>>): { value: T; label: string }[] {
+  return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 }
 
 export const RELEASE_STATUS_LABELS = {

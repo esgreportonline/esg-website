@@ -218,3 +218,5 @@ Thay hướng Cloudflare (đã bỏ, file kế hoạch đã xóa). Tài liệu: 
 ## 15. Cập nhật 15/12/2026: Học và Chứng nhận cá nhân
 
 Module Học và Chứng nhận (5 cấp) đã xong giai đoạn A, B, C: học liệu, thi, cấp Level 1; thực hành, chấm và cấp Level 2 đến 5, LinkedIn, email, thống kê. Chi tiết ở [hoc-va-chung-nhan.md](hoc-va-chung-nhan.md).
+
+Cập nhật 16/12/2026: giai đoạn D của Học và Chứng nhận cho soạn nội dung ngay trên web (tải file mẫu, xuất xlsx, sửa và duyệt câu hỏi, học liệu, bài thực hành, cấp đang mở). Xem [hoc-va-chung-nhan.md](hoc-va-chung-nhan.md) mục 15.

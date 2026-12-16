@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, Trash2 } from "lucide-react";
+import { Download, FileUp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import { DataTable } from "@/features/backoffice/components/data-table";
 import { PageHeader } from "@/features/backoffice/components/page-header";
 import { LoadError, Loading, Notice } from "@/features/backoffice/components/states";
 import { useNotify } from "@/features/backoffice/components/toast";
-import { errorMessage, sendForm, sendJson } from "@/features/backoffice/lib/api";
+import { downloadFile, errorMessage, sendForm, sendJson } from "@/features/backoffice/lib/api";
 import { formatDateTime } from "@/features/backoffice/lib/dates";
 import { useResource } from "@/features/backoffice/lib/use-resource";
 
@@ -78,8 +78,9 @@ function ImportDialog({
     <Modal title="Nhập nội dung học từ Excel" onClose={onClose} dismissible={!busy}>
       <form onSubmit={(event) => void submit(event)} className="space-y-4">
         <p className="text-sm text-muted">
-          Dùng đúng file ngân hàng câu hỏi 5 Level (các tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH).
-          Thêm cột “Nhóm năng lực” vào các tab LEVEL nếu đã có bản gán. File chỉ được nhập khi không còn lỗi.
+          Dùng file mẫu hoặc file xuất từ một phiên bản (các tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH, BAI_THUC_HANH, RUBRIC).
+          Cột “Nhóm năng lực” và dòng open_levels (các cấp đang mở) trong CAU_HINH là tùy chọn. File chỉ được nhập khi không còn lỗi.
+          Sau khi nhập, bạn có thể sửa tiếp ngay trên web.
           {hasDraft ? (
             <strong className="mt-1 block">
               Đã có bản nháp: nhập file mới sẽ thay bản nháp đó, học liệu đã tải được giữ lại theo mã.
@@ -133,8 +134,19 @@ export function ReleaseListPage() {
   const notify = useNotify();
   const resource = useResource<{ releases: ReleaseSummary[] }>("/admin/learning/releases");
   const [importing, setImporting] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ReleaseSummary | null>(null);
   const releases = resource.data?.releases ?? [];
+
+  async function download(path: string, name: string, key: string) {
+    setDownloading(key);
+    try {
+      await downloadFile(path, name);
+    } catch (caught) {
+      notify(errorMessage(caught, "Không tải được file."), "error");
+    }
+    setDownloading(null);
+  }
 
   async function remove(release: ReleaseSummary) {
     await sendJson("DELETE", `/admin/learning/releases/${release.id}`);
@@ -147,17 +159,27 @@ export function ReleaseListPage() {
     <div className="space-y-4">
       <PageHeader
         title="Học và chứng nhận"
-        description="Nhập nội dung học từ Excel, tải ảnh và video, kiểm tra rồi xuất bản. Lượt học và thi cũ giữ phiên bản đã dùng."
+        description="Soạn nội dung học ngay trên web hoặc nhập từ Excel, tải ảnh và video, kiểm tra rồi xuất bản. Lượt học và thi cũ giữ phiên bản đã dùng."
         actions={
-          <Button leadingIcon={<FileUp aria-hidden className="size-4" />} onClick={() => setImporting(true)}>
-            Nhập từ Excel
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              loading={downloading === "template"}
+              leadingIcon={<Download aria-hidden className="size-4" />}
+              onClick={() => void download("/admin/learning/releases/template", "mau-noi-dung-hoc.xlsx", "template")}
+            >
+              Tải file mẫu
+            </Button>
+            <Button leadingIcon={<FileUp aria-hidden className="size-4" />} onClick={() => setImporting(true)}>
+              Nhập từ Excel
+            </Button>
+          </>
         }
       />
       {resource.error ? <LoadError error={resource.error} onRetry={resource.reload} /> : null}
       {resource.loading && !resource.data ? <Loading rows={3} /> : null}
       {resource.data && releases.length === 0 ? (
-        <Notice>Chưa có nội dung học nào. Bấm “Nhập từ Excel” và chọn file ngân hàng câu hỏi 5 Level.</Notice>
+        <Notice>Chưa có nội dung học nào. Bấm “Tải file mẫu”, điền nội dung rồi “Nhập từ Excel”.</Notice>
       ) : null}
       {releases.length > 0 ? (
         <DataTable
@@ -199,6 +221,19 @@ export function ReleaseListPage() {
                   >
                     {release.status === "draft" ? "Sửa" : "Xem"}
                   </Link>
+                  <IconButton
+                    label={`Tải Excel của ${release.version}`}
+                    disabled={downloading !== null}
+                    onClick={() =>
+                      void download(
+                        `/admin/learning/releases/${release.id}/export`,
+                        `noi-dung-hoc-${release.version}.xlsx`,
+                        release.id,
+                      )
+                    }
+                  >
+                    <Download aria-hidden className="size-4" />
+                  </IconButton>
                   <IconButton
                     label={release.status === "draft" ? `Xóa bản nháp ${release.version}` : "Chỉ xóa được bản nháp"}
                     tone="danger"

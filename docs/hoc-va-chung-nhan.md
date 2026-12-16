@@ -1,6 +1,6 @@
 # Học và Chứng nhận ESG cho cá nhân: thiết kế (GĐ L0)
 
-Ngày 13/12/2026, cập nhật 15/12/2026. Trạng thái: **giai đoạn A, B và C đều đã làm** (nội dung, thi, cấp Level 1; thực hành và cấp Level 2 đến 5). Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
+Ngày 13/12/2026, cập nhật 16/12/2026. Trạng thái: **giai đoạn A, B, C và D đều đã làm** (nội dung, thi, cấp Level 1; thực hành và cấp Level 2 đến 5; soạn nội dung trên web). Tài liệu này thay thế phần "dành cho dev" của `ESG_Elearning_Tich_hop_Web_Cho_Dev.md` (viết ngày 05/12/2026, cho bản Google Sheet và Next.js route handler, đã cũ). Phần yêu cầu tính năng của file đó vẫn đúng và được giữ lại ở đây.
 
 Nguồn nội dung: file `ESG_Report_Online_-_Ngân_hàng_câu_hỏi_cá_nhân_5_Level.xlsx` (200 câu, 40 câu mỗi cấp). Mẫu chứng nhận: `ESG_Report_Online_Digital_Certificate.pdf` (2 trang). Giao diện tham khảo bố cục: trang danh sách khóa học của OpenLearn (chỉ lấy bố cục lưới thẻ, bộ lọc bên trái, huy hiệu cấp; màu sắc và kiểu chữ theo website hiện tại).
 
@@ -133,6 +133,7 @@ Giới hạn tần suất (lưu PostgreSQL như các API khác) cho tiến độ
 | A (= L1 + L2) | Migration `0007`, nhập xlsx qua trang quản trị, tải học liệu, xuất bản phiên bản, danh mục, ghi danh, khóa học của tôi, bài học, đo tiến độ xem/đọc | Xong |
 | B (= L3 + L4) | Tạo đề, bài thi tự lưu, chấm, kết quả; cấp Level 1; PDF 2 trang, QR, `/verify`, thu hồi (migration `0008`) | Xong (14/12/2026) |
 | C (= L5 + L6) | Thực hành, rubric, chấm và duyệt Level 2 đến 5; LinkedIn, email, thống kê (migration `0009`) | Xong (15/12/2026) |
+| D | Soạn nội dung trên web: tải file mẫu, xuất xlsx, sửa/duyệt câu hỏi, học liệu, bài thực hành, cấu hình; tạo bản nháp từ bản đã xuất bản (không migration) | Xong (16/12/2026) |
 
 Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem học liệu thì chưa thi; tua/phát lặp không tính; không lộ đáp án qua frontend; đủ điểm nhưng nền tảng dưới 80 chưa đạt; thiếu thực hành chưa cấp; nộp hai lần không trùng mã; mất mạng không mất bài; PDF khớp dữ liệu và QR đúng; thu hồi vẫn mở được; trang công khai không lộ email; sửa nội dung sau thi không đổi lịch sử).
 
@@ -158,3 +159,13 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Quản trị: `/quan-tri/hoc-tap/thuc-hanh` (hàng đợi), `/quan-tri/hoc-tap/thuc-hanh/{id}` (chấm), `/quan-tri/hoc-tap/thong-ke`.
 - Việc nền `cleanup-empty-attempts` dọn thêm tệp thực hành mồ côi (tệp đã tải nhưng không gắn vào lượt nộp).
 - Thư gửi qua hộp thư đi, cần cấu hình nhà cung cấp thư. Liên kết trong thư dùng `PUBLIC_BASE_URL`.
+
+## 15. Đã làm ở GĐ D (16/12/2026)
+
+- Lý do: GĐ A đến C chỉ cho nhập xlsx; muốn sửa một câu hay duyệt 200 câu phải sửa Excel rồi nhập lại, và cấp đang mở (`open_levels`) không đọc được từ file nên Level 2 đến 5 luôn đóng.
+- Trình nhập xlsx đọc thêm dòng `open_levels` (ví dụ `1|2|3|4|5`) trong CAU_HINH; không có dòng này thì chỉ Level 1 mở. Giá trị ngoài 1 đến 5 báo lỗi.
+- File xlsx tạo từ mã (`learning-workbook.ts`): **file mẫu** (tab HUONG_DAN, danh sách chọn sẵn cho Trạng thái, Dạng câu, Cụm kiến thức, Ngành, Nhóm năng lực, ví dụ mỗi tab) và **xuất bản nháp hoặc bản đang dùng**. File xuất nhập lại được nguyên vẹn (có kiểm thử vòng tròn).
+- Soạn trên web (chỉ bản nháp): thẻ Câu hỏi (lọc, thêm, sửa, xóa, duyệt hàng loạt, gán nhóm năng lực hàng loạt), Học liệu (thêm, sửa, xóa, tải tệp, video bắt buộc), Thực hành (bài và tiêu chí), Cấu hình (cấp mở, ngưỡng, ma trận đề).
+- Quy tắc: duyệt một câu ghi người duyệt và ngày; sửa nội dung câu đã duyệt mà không chọn lại trạng thái thì câu về “Chờ duyệt”; câu hình ảnh hoặc video bắt buộc có học liệu; chỉ Level 4 có câu theo ngành; mã điều kiện học phải là video; không xóa học liệu đang được dùng.
+- Bản đã xuất bản và lưu trữ chỉ xem. **Tạo bản nháp để sửa** sao chép nội dung và cấu hình sang bản nháp mới (tệp học liệu dùng chung); chỉ tạo được khi chưa có bản nháp.
+- Chưa làm: dịch nội dung câu hỏi sang en, fr, zh (nội dung học hiện chỉ có tiếng Việt, giao diện thì đủ 4 ngôn ngữ); lịch sử sửa từng ô; sửa tên và ngày duyệt thủ công.

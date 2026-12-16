@@ -1,8 +1,8 @@
 "use client";
 
-import { Upload } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui";
 import { Badge } from "@/features/backoffice/components/badge";
@@ -11,97 +11,36 @@ import { DataTable } from "@/features/backoffice/components/data-table";
 import { PageHeader } from "@/features/backoffice/components/page-header";
 import { LoadError, Loading } from "@/features/backoffice/components/states";
 import { useNotify } from "@/features/backoffice/components/toast";
-import { errorMessage, sendForm, sendJson } from "@/features/backoffice/lib/api";
+import { downloadFile, errorMessage, sendJson } from "@/features/backoffice/lib/api";
 import { useResource } from "@/features/backoffice/lib/use-resource";
+import { cn } from "@/lib/cn";
 
-import {
-  RELEASE_STATUS_LABELS,
-  RELEASE_STATUS_TONES,
-  type ReleaseDetail,
-} from "../types";
+import { RELEASE_STATUS_LABELS, RELEASE_STATUS_TONES, type ReleaseDetail } from "../types";
 import { IssueList } from "./issue-list";
+import { ReleaseAssetsTab } from "./release-assets-tab";
+import { ReleaseConfigTab } from "./release-config-tab";
+import { ReleasePracticeTab } from "./release-practice-tab";
+import { ReleaseQuestionsTab } from "./release-questions-tab";
 
-type DetailAsset = ReleaseDetail["assets"][number];
+type TabKey = "overview" | "questions" | "assets" | "practice" | "config";
 
-const APPROVAL_LABELS: Readonly<Record<string, string>> = {
-  pending: "Chờ duyệt",
-  changes: "Cần sửa",
-  approved: "Đã duyệt",
-  rejected: "Từ chối",
-};
-
-function formatSize(bytes: number | null): string {
-  if (bytes === null) {
-    return "";
-  }
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function UploadButton({
-  asset,
-  releaseId,
-  disabled,
-  onDone,
-}: {
-  asset: DetailAsset;
-  releaseId: string;
-  disabled: boolean;
-  onDone: () => void;
-}) {
-  const notify = useNotify();
-  const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function pick(file: File | undefined) {
-    if (file === undefined) {
-      return;
-    }
-    const form = new FormData();
-    form.set("file", file);
-    setBusy(true);
-    try {
-      await sendForm(`/admin/learning/releases/${releaseId}/assets/${asset.code}/file`, form);
-      notify(`Đã tải tệp cho ${asset.code}.`);
-      onDone();
-    } catch (caught) {
-      notify(errorMessage(caught, "Không tải được tệp."), "error");
-    }
-    setBusy(false);
-    if (input.current) {
-      input.current.value = "";
-    }
-  }
-
-  return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        hidden
-        accept={asset.kind === "video" ? "video/mp4,video/webm" : "image/png,image/jpeg,image/webp"}
-        aria-label={`Chọn tệp cho ${asset.code}`}
-        onChange={(event) => void pick(event.target.files?.[0])}
-      />
-      <Button
-        variant="secondary"
-        size="sm"
-        loading={busy}
-        disabled={disabled}
-        leadingIcon={<Upload aria-hidden className="size-4" />}
-        onClick={() => input.current?.click()}
-      >
-        {asset.hasFile ? "Thay tệp" : "Tải tệp"}
-      </Button>
-    </>
-  );
-}
+const TABS: readonly { key: TabKey; label: string }[] = [
+  { key: "overview", label: "Tổng quan" },
+  { key: "questions", label: "Câu hỏi" },
+  { key: "assets", label: "Học liệu" },
+  { key: "practice", label: "Thực hành" },
+  { key: "config", label: "Cấu hình" },
+];
 
 export function ReleaseDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const notify = useNotify();
   const resource = useResource<ReleaseDetail>(`/admin/learning/releases/${id}`);
+  const [tab, setTab] = useState<TabKey>("overview");
   const [publishing, setPublishing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [cloning, setCloning] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const detail = resource.data;
   const isDraft = detail?.release.status === "draft";
   const blocked = (detail?.issues ?? []).some((issue) => issue.severity === "error");
@@ -119,6 +58,23 @@ export function ReleaseDetailPage({ id }: { id: string }) {
     router.push("/quan-tri/hoc-tap");
   }
 
+  async function clone() {
+    const created = await sendJson<{ id: string; version: string }>("POST", `/admin/learning/releases/${id}/clone`, {});
+    setCloning(false);
+    notify(`Đã tạo bản nháp ${created.version}.`);
+    router.push(`/quan-tri/hoc-tap/${created.id}`);
+  }
+
+  async function exportFile() {
+    setExporting(true);
+    try {
+      await downloadFile(`/admin/learning/releases/${id}/export`, "noi-dung-hoc.xlsx");
+    } catch (caught) {
+      notify(errorMessage(caught, "Không xuất được file."), "error");
+    }
+    setExporting(false);
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -132,14 +88,30 @@ export function ReleaseDetailPage({ id }: { id: string }) {
           ) : null
         }
         actions={
-          isDraft ? (
+          detail ? (
             <>
-              <Button variant="secondary" onClick={() => setRemoving(true)}>
-                Xóa bản nháp
+              <Button
+                variant="secondary"
+                loading={exporting}
+                leadingIcon={<Download aria-hidden className="size-4" />}
+                onClick={() => void exportFile()}
+              >
+                Tải Excel
               </Button>
-              <Button disabled={blocked} onClick={() => setPublishing(true)}>
-                Xuất bản
-              </Button>
+              {isDraft ? (
+                <>
+                  <Button variant="secondary" onClick={() => setRemoving(true)}>
+                    Xóa bản nháp
+                  </Button>
+                  <Button disabled={blocked} onClick={() => setPublishing(true)}>
+                    Xuất bản
+                  </Button>
+                </>
+              ) : (
+                <Button leadingIcon={<Copy aria-hidden className="size-4" />} onClick={() => setCloning(true)}>
+                  Tạo bản nháp để sửa
+                </Button>
+              )}
             </>
           ) : null
         }
@@ -153,63 +125,90 @@ export function ReleaseDetailPage({ id }: { id: string }) {
               Môi trường thử: được dùng câu “Chờ duyệt” và thiếu nhóm năng lực. Production không cho phép.
             </p>
           ) : null}
-          <IssueList issues={detail.issues} />
-          <DataTable
-            label="Câu hỏi theo cấp"
-            rows={detail.levels}
-            rowKey={(row) => String(row.level)}
-            empty=""
-            minWidth="min-w-160"
-            columns={[
-              { header: "Cấp", cell: (row) => `Level ${row.level}` },
-              { header: "Tổng", cell: (row) => row.total },
-              { header: "ESG", cell: (row) => row.esg },
-              { header: "Nền tảng", cell: (row) => row.platform },
-              { header: "Đã duyệt", cell: (row) => `${row.approved}/${row.total}` },
-              { header: "Thiếu nhóm năng lực", cell: (row) => row.withoutDomain },
-            ]}
-          />
-          <h2 className="text-lg text-primary-800">Học liệu</h2>
-          <DataTable
-            label="Học liệu"
-            rows={detail.assets}
-            rowKey={(row) => row.code}
-            empty=""
-            minWidth="min-w-200"
-            columns={[
-              {
-                header: "Mã",
-                cell: (row) => (
-                  <>
-                    <span className="font-semibold">{row.code}</span>
-                    {row.mandatory ? <div className="text-xs text-primary-700">Bắt buộc</div> : null}
-                  </>
-                ),
-              },
-              { header: "Tên", cell: (row) => row.title },
-              { header: "Loại", cell: (row) => (row.kind === "video" ? `Video ${row.durationSeconds} giây` : "Ảnh") },
-              { header: "Duyệt", cell: (row) => APPROVAL_LABELS[row.approval] ?? row.approval },
-              {
-                header: "Tệp",
-                cell: (row) =>
-                  row.hasFile ? (
-                    <Badge tone="green">
-                      {row.mime} {formatSize(row.size)}
-                    </Badge>
-                  ) : (
-                    <Badge tone="red">Chưa có</Badge>
-                  ),
-              },
-              {
-                header: <span className="sr-only">Thao tác</span>,
-                cell: (row) => (
-                  <div className="flex justify-end">
-                    <UploadButton asset={row} releaseId={id} disabled={!isDraft} onDone={resource.reload} />
-                  </div>
-                ),
-              },
-            ]}
-          />
+          {isDraft ? null : (
+            <p className="rounded-card border border-border bg-surface-muted p-3 text-sm text-muted">
+              Bản này đã xuất bản hoặc lưu trữ nên chỉ xem. Bấm “Tạo bản nháp để sửa” để sao chép nội dung và học liệu sang bản nháp mới.
+            </p>
+          )}
+          <div role="tablist" aria-label="Nội dung phiên bản" className="flex gap-1 overflow-x-auto border-b border-border">
+            {TABS.map((item) => (
+              <button
+                key={item.key}
+                id={`tab-${item.key}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.key}
+                aria-controls={`panel-${item.key}`}
+                onClick={() => setTab(item.key)}
+                className={cn(
+                  "min-h-10 shrink-0 border-b-2 px-4 text-sm font-medium transition-colors",
+                  tab === item.key
+                    ? "border-primary-700 text-primary-800"
+                    : "border-transparent text-muted hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
+            {tab === "overview" ? (
+              <>
+                <IssueList issues={detail.issues} />
+                <DataTable
+                  label="Câu hỏi theo cấp"
+                  rows={detail.levels}
+                  rowKey={(row) => String(row.level)}
+                  empty=""
+                  minWidth="min-w-160"
+                  columns={[
+                    {
+                      header: "Cấp",
+                      cell: (row) => (
+                        <>
+                          Level {row.level}
+                          {detail.config.openLevels.includes(row.level) ? (
+                            <div className="text-xs text-primary-700">Đang mở</div>
+                          ) : (
+                            <div className="text-xs text-muted">Chưa mở</div>
+                          )}
+                        </>
+                      ),
+                    },
+                    { header: "Tổng", cell: (row) => row.total },
+                    { header: "ESG", cell: (row) => row.esg },
+                    { header: "Nền tảng", cell: (row) => row.platform },
+                    { header: "Đã duyệt", cell: (row) => `${row.approved}/${row.total}` },
+                    { header: "Thiếu nhóm năng lực", cell: (row) => row.withoutDomain },
+                  ]}
+                />
+              </>
+            ) : null}
+            {tab === "questions" ? (
+              <ReleaseQuestionsTab releaseId={id} editable={isDraft} assets={detail.assets} onChanged={resource.reload} />
+            ) : null}
+            {tab === "assets" ? (
+              <ReleaseAssetsTab releaseId={id} editable={isDraft} assets={detail.assets} onChanged={resource.reload} />
+            ) : null}
+            {tab === "practice" ? (
+              <ReleasePracticeTab
+                releaseId={id}
+                editable={isDraft}
+                tasks={detail.config.practiceTasks}
+                openLevels={detail.config.openLevels}
+                onChanged={resource.reload}
+              />
+            ) : null}
+            {tab === "config" ? (
+              <ReleaseConfigTab
+                key={JSON.stringify(detail.config)}
+                releaseId={id}
+                editable={isDraft}
+                config={detail.config}
+                onChanged={resource.reload}
+              />
+            ) : null}
+          </div>
         </>
       ) : null}
       {publishing ? (
@@ -233,6 +232,18 @@ export function ReleaseDetailPage({ id }: { id: string }) {
           onCancel={() => setRemoving(false)}
         >
           Bản nháp và các tệp học liệu chỉ thuộc bản này sẽ bị xóa.
+        </ConfirmDialog>
+      ) : null}
+      {cloning ? (
+        <ConfirmDialog
+          title="Tạo bản nháp để sửa?"
+          confirmLabel="Tạo bản nháp"
+          busyLabel="Đang tạo..."
+          tone="primary"
+          onConfirm={clone}
+          onCancel={() => setCloning(false)}
+        >
+          Nội dung, cấu hình và học liệu của bản này được sao chép sang một bản nháp mới. Học viên vẫn dùng bản đang xuất bản cho tới khi bạn xuất bản bản nháp.
         </ConfirmDialog>
       ) : null}
     </div>

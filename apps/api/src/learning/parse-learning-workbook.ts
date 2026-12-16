@@ -154,6 +154,23 @@ function parseConfig(grid: Grid | null, issues: LearningIssue[]): LearningConfig
   if (videos.length > 0) {
     config.mandatoryVideos = videos;
   }
+  const openText = (values.get("open_levels") ?? "").trim();
+  if (openText !== "") {
+    const levels = openText
+      .split(/[|,;\s]+/u)
+      .filter((part) => part !== "")
+      .map((part) => Number(part));
+    if (levels.length > 0 && levels.every((level) => Number.isInteger(level) && level >= 1 && level <= 5)) {
+      config.openLevels = [...new Set(levels)].sort((a, b) => a - b);
+    } else {
+      issues.push({
+        severity: "error",
+        tab: CONFIG_TAB,
+        row: null,
+        message: "open_levels chỉ gồm các số từ 1 đến 5, ngăn bằng dấu |.",
+      });
+    }
+  }
 
   const matrixHeader = findHeaderRow(grid, "Phút làm bài", grid.length);
   if (matrixHeader < 0) {

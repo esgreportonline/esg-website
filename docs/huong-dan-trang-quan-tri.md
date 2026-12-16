@@ -231,13 +231,27 @@ Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải f
 
 ## 4.1 Học và chứng nhận (`/quan-tri/hoc-tap`)
 
-Quyền: `admin`, `content`. Nội dung học lấy từ file Excel ngân hàng câu hỏi 5 Level (tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH), không dùng Google Sheet.
+Quyền: `admin`, `content`. Nội dung học được soạn ngay trên web, hoặc nhập từ file Excel (tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH, BAI_THUC_HANH, RUBRIC), không dùng Google Sheet.
+
+**Luồng làm việc gợi ý.** (a) Bấm **Tải file mẫu** để lấy file Excel đúng định dạng (có tab HUONG_DAN và danh sách chọn sẵn), hoặc mở một phiên bản rồi bấm **Tải Excel** để lấy nội dung hiện có. (b) Sửa trong Excel rồi **Nhập từ Excel**, hoặc bỏ qua Excel và sửa trực tiếp trong bản nháp. (c) Tải ảnh và video, duyệt câu, kiểm tra khung Lỗi. (d) **Xuất bản**. Muốn sửa bản đang dùng: mở bản đó, bấm **Tạo bản nháp để sửa** (chỉ tạo được khi chưa có bản nháp nào), sửa rồi xuất bản lại. Bản đã xuất bản hoặc lưu trữ chỉ xem, không sửa.
 
 1. **Nhập từ Excel**: chọn file, tùy chọn đặt tên phiên bản và ghi chú. File chỉ được nhập khi không còn lỗi (mã câu trùng, đáp án ngoài A đến D, mã học liệu không có trong HOC_LIEU, thiếu ma trận đề, thiếu câu ngành Level 4...). Mỗi lần nhập thay **bản nháp** đang có; ảnh/video đã tải được giữ theo mã.
 2. Cột **Nhóm năng lực** (ENVIRONMENT, SOCIAL, GOVERNANCE, DATA_EVIDENCE, REPORTING_ACTION) thêm vào các tab LEVEL. Production chỉ xuất bản khi mọi câu dùng được đã có nhóm.
 3. Trang chi tiết bản nháp: bảng số câu theo cấp, danh sách học liệu. **Tải tệp** cho từng mã (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB). Bốn video bắt buộc ghi nhãn “Bắt buộc”.
 4. Khung **Lưu ý/Lỗi** cho biết còn thiếu gì. Nút **Xuất bản** chỉ bật khi hết lỗi. Production chỉ nhận câu “Đã duyệt”.
 5. Xuất bản bản mới giữ tiến độ học viên nếu tệp học liệu không đổi; đổi tệp thì học viên phải xem lại học liệu đó.
+
+Trang chi tiết bản nháp có 5 thẻ:
+
+| Thẻ | Làm được gì |
+| --- | --- |
+| Tổng quan | Khung Lỗi/Lưu ý và bảng số câu theo cấp (đã duyệt, thiếu nhóm năng lực, cấp đang mở) |
+| Câu hỏi | Lọc theo cấp, trạng thái, cụm, nhóm năng lực, tìm theo mã hoặc nội dung. **Thêm**, **sửa**, **xóa** câu. Chọn nhiều câu rồi đổi trạng thái hoặc gán nhóm năng lực hàng loạt. Duyệt một câu thì hệ thống ghi tên người duyệt và ngày. Sửa nội dung (câu hỏi, lựa chọn, đáp án, giải thích) của câu đã duyệt mà không chọn lại trạng thái thì câu về “Chờ duyệt” để duyệt lại |
+| Học liệu | Thêm, sửa tên, mô tả, thời lượng, trạng thái, đánh dấu video bắt buộc; tải hoặc thay tệp; xóa (không xóa được học liệu đang được câu hỏi dùng hoặc đang bắt buộc) |
+| Thực hành | Thêm, sửa, xóa bài thực hành và tiêu chí chấm (tổng trọng số bằng 100, mỗi cấp và mỗi ngành Level 4 một bài) |
+| Cấu hình | **Cấp đang mở** (Level 2 đến 5 chỉ mở được khi đã có bài thực hành), ngưỡng đạt, thời gian chờ thi lại, thời gian đọc ảnh, tỷ lệ xem video, ma trận đề thi |
+
+Mọi thao tác sửa đều ghi nhật ký (không ghi nội dung câu). Trong file Excel, cấp đang mở nằm ở dòng `open_levels` của tab CAU_HINH (ví dụ `1|2|3|4|5`); file không có dòng này thì chỉ Level 1 mở.
 
 ### 4.1b Chứng nhận đã cấp (`/quan-tri/hoc-tap/chung-nhan`)
 

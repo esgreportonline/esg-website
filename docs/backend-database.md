@@ -92,6 +92,8 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `learning_enrollments` | Ghi danh: `user_id`, `level`, `industry`, `display_name` đã xác nhận; duy nhất theo (user, level, industry) |
 | `learning_asset_progress` | Tiến độ: `user_id`, `asset_code`, `asset_version`, đoạn đã xem gộp `intervals`, `coverage_seconds`, `active_seconds`, mốc phiên, `completed_at`; duy nhất theo (user, code, version) |
 
+GĐ D không thêm bảng. Phần soạn nội dung ghi vào `learning_questions`, `learning_assets` và `learning_releases.config` (jsonb: `openLevels`, ngưỡng, ma trận, `mandatoryVideos`, `practiceTasks`) của bản nháp; nhật ký ở `audit_logs` với các hành động `learning.question_*`, `learning.asset_*`, `learning.config_update`, `learning.practice_*`, `learning.clone`.
+
 Migration `0008_learning_exams` (GĐ B):
 
 | Bảng | Nội dung |

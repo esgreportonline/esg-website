@@ -18,6 +18,7 @@ import type { UploadedFile } from "../common/uploads.js";
 import { FilesService } from "../files/files.service.js";
 import { checkPublishable } from "./check-publish.js";
 import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
+import type { LearningConfig, PracticeTask } from "../database/schema/index.js";
 import type { LearningIssue } from "./learning.types.js";
 import { parseLearningWorkbook } from "./parse-learning-workbook.js";
 
@@ -42,9 +43,25 @@ export interface ImportOutcome {
   counts: { questions: number; assets: number };
 }
 
+export interface ReleaseConfigView {
+  openLevels: number[];
+  overallPassRate: number;
+  platformPassRate: number;
+  platformScoreShare: number;
+  retryCooldownHours: number;
+  readActiveSeconds: number;
+  videoCoverageRatio: number;
+  videoMaxSpeed: number;
+  mandatoryVideos: string[];
+  gateVersion: string;
+  matrix: LearningConfig["matrix"];
+  practiceTasks: PracticeTask[];
+}
+
 export interface ReleaseDetail {
   release: ReleaseSummary;
   allowPending: boolean;
+  config: ReleaseConfigView;
   levels: {
     level: number;
     total: number;
@@ -57,9 +74,11 @@ export interface ReleaseDetail {
     code: string;
     kind: string;
     title: string;
+    description: string;
     durationSeconds: number;
     approval: string;
     mandatory: boolean;
+    mandatoryPlatform: boolean;
     hasFile: boolean;
     mime: string | null;
     size: number | null;
@@ -67,7 +86,24 @@ export interface ReleaseDetail {
   issues: LearningIssue[];
 }
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+export function configView(config: LearningConfig): ReleaseConfigView {
+  return {
+    openLevels: config.openLevels,
+    overallPassRate: config.overallPassRate,
+    platformPassRate: config.platformPassRate,
+    platformScoreShare: config.platformScoreShare,
+    retryCooldownHours: config.retryCooldownHours,
+    readActiveSeconds: config.readActiveSeconds,
+    videoCoverageRatio: config.videoCoverageRatio,
+    videoMaxSpeed: config.videoMaxSpeed,
+    mandatoryVideos: config.mandatoryVideos,
+    gateVersion: config.gateVersion,
+    matrix: config.matrix,
+    practiceTasks: config.practiceTasks ?? [],
+  };
+}
 
 @Injectable()
 export class LearningAdminService {
@@ -215,6 +251,7 @@ export class LearningAdminService {
     return {
       release: summary,
       allowPending,
+      config: configView(release.config),
       levels,
       assets,
       issues: checkPublishable({
@@ -378,7 +415,7 @@ export class LearningAdminService {
     });
   }
 
-  private async requireRelease(id: string) {
+  async requireRelease(id: string) {
     const [release] = await this.db.select().from(learningReleases).where(eq(learningReleases.id, id)).limit(1);
     if (release === undefined) {
       throw new AppError(404, "not_found", "Không tìm thấy phiên bản.");
@@ -393,6 +430,7 @@ export class LearningAdminService {
         code: learningAssets.code,
         kind: learningAssets.kind,
         title: learningAssets.title,
+        description: learningAssets.description,
         durationSeconds: learningAssets.durationSeconds,
         approval: learningAssets.approval,
         mandatoryPlatform: learningAssets.mandatoryPlatform,
@@ -408,9 +446,11 @@ export class LearningAdminService {
       code: row.code,
       kind: row.kind,
       title: row.title,
+      description: row.description,
       durationSeconds: row.durationSeconds,
       approval: row.approval,
       mandatory: config.mandatoryVideos.includes(row.code),
+      mandatoryPlatform: row.mandatoryPlatform,
       hasFile: row.fileId !== null,
       mime: row.mime,
       size: row.size,
@@ -451,7 +491,7 @@ export class LearningAdminService {
     return rows.flatMap((row) => (row.fileId === null ? [] : [row.fileId]));
   }
 
-  private async freeUnusedFiles(tx: Tx, fileIds: readonly string[]): Promise<void> {
+  async freeUnusedFiles(tx: Tx, fileIds: readonly string[]): Promise<void> {
     if (fileIds.length === 0) {
       return;
     }
@@ -481,7 +521,7 @@ export class LearningAdminService {
     await this.freeUnusedFiles(tx, fileIds);
   }
 
-  private async nextVersion(): Promise<string> {
+  async nextVersion(): Promise<string> {
     const day = new Date().toISOString().slice(0, 10);
     const rows = await this.db
       .select({ version: learningReleases.version })

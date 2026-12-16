@@ -244,6 +244,14 @@ Quản trị (`admin` hoặc `content`):
 | `POST /admin/learning/releases/import` | Nhập xlsx (multipart `file`, tùy chọn `version`, `note`); chỉ nhập khi không còn lỗi, thay bản nháp hiện có |
 | `POST /admin/learning/releases/{id}/assets/{code}/file` | Tải ảnh/video (tối đa 50 MB) lên bản nháp |
 | `POST /admin/learning/releases/{id}/publish`, `DELETE /admin/learning/releases/{id}` | Xuất bản; xóa bản nháp |
+| `GET /admin/learning/releases/template`, `GET /admin/learning/releases/{id}/export` | Tải file xlsx mẫu; xuất một phiên bản ra xlsx (nhập lại được nguyên vẹn, kể cả `open_levels`) |
+| `POST /admin/learning/releases/{id}/clone` | Sao chép phiên bản đã xuất bản hoặc lưu trữ thành bản nháp (`version` tùy chọn); 409 `draft_exists` nếu đã có bản nháp. Tệp học liệu dùng chung, không nhân đôi |
+| `GET /admin/learning/releases/{id}/questions?level=&approval=&cluster=&industry=&domain=&q=` | Danh sách câu hỏi (`domain=none` là chưa gán nhóm) |
+| `POST /admin/learning/releases/{id}/questions`, `PATCH .../questions/{code}`, `DELETE .../questions/{code}` | Thêm, sửa từng phần, xóa câu (chỉ bản nháp; 409 `not_draft` với bản khác). Sửa nội dung câu đã duyệt mà không gửi `approval` thì trả `approvalReset: true` và câu về `pending`; duyệt ghi `reviewer` và `reviewedOn` |
+| `POST /admin/learning/releases/{id}/questions/bulk` | `{ codes, approval?, domain? }` đổi hàng loạt |
+| `POST /admin/learning/releases/{id}/assets`, `PATCH .../assets/{code}`, `DELETE .../assets/{code}` | Thêm, sửa, xóa học liệu; đánh dấu video bắt buộc đồng bộ `mandatoryVideos` trong cấu hình; 409 `asset_in_use` khi còn câu hoặc cấu hình dùng |
+| `PATCH /admin/learning/releases/{id}/config` | Cấp đang mở, ngưỡng đạt, thời gian chờ, đọc ảnh, video, ma trận đề (tổng câu phải bằng ESG cộng nền tảng) |
+| `PUT /admin/learning/releases/{id}/practice/{code}`, `DELETE .../practice/{code}` | Lưu hoặc xóa bài thực hành và tiêu chí (tổng trọng số 100, tiêu chí đặt tên `{mã bài}-C{n}`, mỗi cấp một bài, Level 4 mỗi ngành một bài) |
 
 Thi và chứng nhận (GĐ B), người học, `Cache-Control: private, no-store`:
 
