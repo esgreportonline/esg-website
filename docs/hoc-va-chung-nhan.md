@@ -193,3 +193,8 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Thanh chuyển học liệu cuối trang: “Học liệu trước”, “Học liệu tiếp theo” (nổi bật khi đã hoàn thành học liệu hiện tại, không chặn việc chuyển), vị trí “Học liệu n/tổng · Level x”, học liệu cuối có nút “Về khóa học của tôi”. Danh sách lấy từ khóa học của người học; liên kết từ trang Khóa học của tôi mang theo `?c={enrollmentId}` để đúng cấp khi một học liệu dùng chung cho nhiều cấp.
 - Bộ đếm thời gian đọc ảnh không đổi (tính theo thời gian trang đang mở và hoạt động).
 - Ảnh trong câu hỏi thi (`exam-view.tsx`) cũng dùng `ZoomableImage` với khung cao 45 đến 50% màn hình (thay cho giới hạn cứng 320 px làm ảnh dọc rất nhỏ), đủ các nút phóng to, vừa chiều rộng, toàn màn hình; khung được đặt lại khi sang câu khác.
+
+### 15.5 Tải ảnh hoặc video ngay trong câu hỏi (16/12/2026)
+
+- Cửa sổ sửa hoặc thêm câu hỏi có nút **Tải ảnh hoặc video mới cho câu này** (`question-media-upload.tsx`). Chọn tệp PNG, JPG, WEBP, MP4, WEBM thì: tạo học liệu mới (mã `IMG-` hoặc `VID-` cộng mã câu, thêm `-2`, `-3` nếu trùng; tiêu đề lấy từ tên tệp; thời lượng video đọc từ tệp), tải tệp lên, rồi chọn học liệu đó cho câu và đổi hình thức câu theo loại tệp. Dùng lại API `POST :id/assets` và `POST :id/assets/:code/file`, không thêm API.
+- Dọn tệp thừa: tải tệp lỗi thì học liệu vừa tạo bị xóa ngay; đóng cửa sổ mà không lưu, hoặc lưu câu với học liệu khác, thì các học liệu đã tải trong lần mở đó bị xóa (`DELETE :id/assets/:code`). Học liệu mới có trạng thái “Chờ duyệt”; chỉnh tiêu đề, mô tả hay đánh dấu bắt buộc ở thẻ Học liệu.

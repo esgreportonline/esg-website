@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { Button, Field, Input, Modal, Select, Switch, Textarea } from "@/components/ui";
 import { useNotify } from "@/features/backoffice/components/toast";
 import { errorMessage, sendJson } from "@/features/backoffice/lib/api";
 
+import { QuestionMediaUpload } from "./question-media-upload";
 import {
   APPROVAL_LABELS,
   CLUSTER_LABELS,
@@ -171,6 +172,7 @@ export function QuestionEditor({
   readOnly = false,
   onClose,
   onSaved,
+  onAssetsChanged,
 }: {
   releaseId: string;
   mode: EditorMode;
@@ -179,20 +181,43 @@ export function QuestionEditor({
   readOnly?: boolean;
   onClose: () => void;
   onSaved: () => void;
+  onAssetsChanged: () => void;
 }) {
   const notify = useNotify();
   const [form, setForm] = useState<FormState>(() => initial(mode, existingCodes));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadedAssets, setUploadedAssets] = useState<ReleaseAsset[]>([]);
+  const uploaded = useRef<string[]>([]);
   const editing = mode.kind === "edit";
   const patch = (value: Partial<FormState>): void => setForm((current) => ({ ...current, ...value }));
-  const assetOptions = assets.map((asset) => ({
+  const allAssets = [...assets, ...uploadedAssets.filter((added) => !assets.some((asset) => asset.code === added.code))];
+  const assetOptions = allAssets.map((asset) => ({
     value: asset.code,
     label: `${asset.code} - ${asset.title}`,
   }));
-  const videoOptions = assets
+  const videoOptions = allAssets
     .filter((asset) => asset.kind === "video")
     .map((asset) => ({ value: asset.code, label: `${asset.code} - ${asset.title}` }));
+
+  async function discard(keep: string | null): Promise<void> {
+    const stale = uploaded.current.filter((code) => code !== keep);
+    uploaded.current = uploaded.current.filter((code) => code === keep);
+    if (stale.length === 0) {
+      return;
+    }
+    await Promise.all(
+      stale.map((code) =>
+        sendJson("DELETE", `/admin/learning/releases/${releaseId}/assets/${code}`).catch(() => undefined),
+      ),
+    );
+    onAssetsChanged();
+  }
+
+  function close(): void {
+    void discard(null);
+    onClose();
+  }
 
   function setLevelOrCluster(level: number, cluster: Cluster) {
     patch({
@@ -227,7 +252,7 @@ export function QuestionEditor({
       if (mode.kind === "edit") {
         const body = changes(form, mode.question);
         if (Object.keys(body).length === 0) {
-          onClose();
+          close();
           return;
         }
         const result = await sendJson<QuestionSaveResult>(
@@ -264,6 +289,7 @@ export function QuestionEditor({
         });
         notify(`Đã thêm câu ${form.code}.`);
       }
+      await discard(form.assetCode === "" ? null : form.assetCode);
       onSaved();
     } catch (caught) {
       setError(errorMessage(caught, "Không lưu được câu hỏi."));
@@ -275,7 +301,7 @@ export function QuestionEditor({
     <Modal
       title={readOnly ? `Câu ${form.code}` : editing ? `Sửa câu ${form.code}` : "Thêm câu hỏi"}
       size="md"
-      onClose={onClose}
+      onClose={close}
       dismissible={!busy}
     >
       <form onSubmit={(event) => void submit(event)}>
@@ -377,6 +403,18 @@ export function QuestionEditor({
               onChange={(event) => patch({ assetCode: event.target.value })}
             />
           </Field>
+          <QuestionMediaUpload
+            releaseId={releaseId}
+            questionCode={form.code}
+            existingCodes={allAssets.map((asset) => asset.code)}
+            disabled={readOnly}
+            onUploaded={(asset) => {
+              uploaded.current = [...uploaded.current, asset.code];
+              setUploadedAssets((current) => [...current, asset]);
+              patch({ assetCode: asset.code, format: asset.kind });
+              onAssetsChanged();
+            }}
+          />
           <Field label="Video phải xem trước khi thi" htmlFor="q-required-asset" hint="Học viên xem hết video này mới được thi.">
             <Select
               id="q-required-asset"
@@ -431,7 +469,7 @@ export function QuestionEditor({
         ) : null}
       </fieldset>
         <div className="mt-4 flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={close} disabled={busy}>
             {readOnly ? "Đóng" : "Hủy"}
           </Button>
           {readOnly ? null : (

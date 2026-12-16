@@ -338,6 +338,7 @@ export function ReleaseQuestionsTab({
           assets={assets}
           existingCodes={allCodes}
           readOnly={!editable}
+          onAssetsChanged={reload}
           onClose={() => setEditor(null)}
           onSaved={() => {
             setEditor(null);
