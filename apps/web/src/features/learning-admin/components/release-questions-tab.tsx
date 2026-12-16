@@ -178,6 +178,15 @@ export function ReleaseQuestionsTab({
         <p className="text-sm text-muted">
           {resource.loading ? "Đang tải..." : `${questions.length} câu`}
           {selected.size > 0 ? `, đã chọn ${selected.size}` : ""}
+          {editable && questions.length > 0 && questions.length <= 500 && !questions.every((item) => selected.has(item.code)) ? (
+            <button
+              type="button"
+              className="ml-2 font-medium text-primary-700 underline"
+              onClick={() => setSelected(new Set([...selected, ...questions.map((item) => item.code)]))}
+            >
+              Chọn cả {questions.length} câu đang lọc
+            </button>
+          ) : null}
         </p>
         {editable ? (
           <Button

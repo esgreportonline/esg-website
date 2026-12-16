@@ -253,6 +253,15 @@ Trang chi tiết bản nháp có 5 thẻ:
 
 Mọi thao tác sửa đều ghi nhật ký (không ghi nội dung câu). Trong file Excel, cấp đang mở nằm ở dòng `open_levels` của tab CAU_HINH (ví dụ `1|2|3|4|5`); file không có dòng này thì chỉ Level 1 mở.
 
+**Sau khi nhập file lên (checklist đưa nội dung lên production).**
+
+1. Bấm **Sửa** ở bản nháp vừa nhập. Cột Câu hỏi và Học liệu ở danh sách hiện đúng số câu và số học liệu đã nhập.
+2. Thẻ **Tổng quan**: đọc khung Lỗi/Lưu ý. Mọi dòng Lỗi phải hết thì nút **Xuất bản** mới bật.
+3. Thẻ **Học liệu**: tải tệp cho từng mã còn nhãn “chưa có tệp” (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB).
+4. Thẻ **Câu hỏi**: gán **Nhóm năng lực** cho các câu còn thiếu (lọc Nhóm năng lực = “Chưa có”, bấm **Chọn cả N câu đang lọc**, chọn nhóm, **Áp dụng**). Sau khi rà nội dung, lọc trạng thái “Chờ duyệt”, **Chọn cả N câu đang lọc**, đổi trạng thái “Đã duyệt”, **Áp dụng**. Production chỉ dùng câu “Đã duyệt”.
+5. Thẻ **Cấu hình**: tick cấp muốn mở (file Excel không có dòng `open_levels` thì chỉ Level 1 mở), kiểm tra ngưỡng đạt và ma trận đề.
+6. Thẻ **Tổng quan** hết Lỗi thì bấm **Xuất bản**. Có thể xuất bản chỉ Level 1 trước rồi mở thêm cấp sau bằng **Tạo bản nháp để sửa**.
+
 ### 4.1b Chứng nhận đã cấp (`/quan-tri/hoc-tap/chung-nhan`)
 
 Tra theo mã hoặc tên, lọc theo trạng thái. Chỉ quản trị viên bấm **Thu hồi** (bắt buộc nhập lý do, có nhật ký). Chứng nhận bị thu hồi vẫn mở được trang xác minh nhưng hiện "đã thu hồi"; người học được thi lại. Việc nền mới: tự nộp bài quá hạn (2 phút/lần) và xóa lượt thi trống quá 30 ngày (xem **Dữ liệu tự xóa**).

@@ -124,8 +124,8 @@ export class LearningAdminService {
         note: learningReleases.note,
         publishedAt: learningReleases.publishedAt,
         createdAt: learningReleases.createdAt,
-        questionCount: sql<number>`(select count(*)::int from learning_questions q where q.release_id = ${learningReleases.id})`,
-        assetCount: sql<number>`(select count(*)::int from learning_assets a where a.release_id = ${learningReleases.id})`,
+        questionCount: sql<number>`(select count(*)::int from learning_questions q where q.release_id = learning_releases.id)`,
+        assetCount: sql<number>`(select count(*)::int from learning_assets a where a.release_id = learning_releases.id)`,
       })
       .from(learningReleases)
       .orderBy(desc(learningReleases.createdAt));

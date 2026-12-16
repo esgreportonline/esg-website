@@ -169,3 +169,9 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Quy tắc: duyệt một câu ghi người duyệt và ngày; sửa nội dung câu đã duyệt mà không chọn lại trạng thái thì câu về “Chờ duyệt”; câu hình ảnh hoặc video bắt buộc có học liệu; chỉ Level 4 có câu theo ngành; mã điều kiện học phải là video; không xóa học liệu đang được dùng.
 - Bản đã xuất bản và lưu trữ chỉ xem. **Tạo bản nháp để sửa** sao chép nội dung và cấu hình sang bản nháp mới (tệp học liệu dùng chung); chỉ tạo được khi chưa có bản nháp.
 - Chưa làm: dịch nội dung câu hỏi sang en, fr, zh (nội dung học hiện chỉ có tiếng Việt, giao diện thì đủ 4 ngôn ngữ); lịch sử sửa từng ô; sửa tên và ngày duyệt thủ công.
+
+### 15.1 Sửa lỗi sau GĐ D (16/12/2026)
+
+- Danh sách phiên bản (`GET /admin/learning/releases`) đếm Câu hỏi và Học liệu luôn bằng 0: truy vấn con so sánh `release_id` với cột `id` không có tên bảng, nên SQL hiểu là `id` của chính bảng câu hỏi hoặc học liệu. Đã đổi sang `learning_releases.id`. Dữ liệu nhập không bị ảnh hưởng, chỉ cột hiển thị sai.
+- Thẻ Câu hỏi: thêm liên kết **Chọn cả N câu đang lọc** để duyệt hoặc gán nhóm năng lực cho toàn bộ kết quả lọc (tối đa 500) mà không phải bấm **Xem thêm** nhiều lần.
+- `huong-dan-trang-quan-tri.md` mục 4.1: thêm checklist sau khi nhập file lên.
