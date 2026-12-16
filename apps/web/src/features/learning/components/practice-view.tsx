@@ -142,7 +142,7 @@ function Content({ data, onChanged }: { data: PracticeOverview; onChanged: () =>
             ) : null}
             {task.condition ? (
               <div>
-                <dt className="text-xs text-muted">{t("Điều kiện")}</dt>
+                <dt className="text-xs text-muted">{t("Lưu ý khi làm bài")}</dt>
                 <dd className="font-medium">{task.condition}</dd>
               </div>
             ) : null}

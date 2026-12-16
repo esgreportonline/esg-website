@@ -46,7 +46,7 @@ export function CatalogView() {
   const filters: { value: Filter; label: string }[] = [
     { value: "all", label: t("Tất cả cấp") },
     { value: "open", label: t("Có thể học ngay") },
-    { value: "pending", label: t("Chờ đánh giá thực hành") },
+    { value: "pending", label: t("Sắp mở") },
   ];
 
   const levels =
@@ -125,7 +125,7 @@ export function CatalogView() {
                           Level {level.level}
                         </span>
                         {level.open ? null : (
-                          <span className="text-xs text-muted">{t("Chờ đánh giá thực hành")}</span>
+                          <span className="text-xs text-muted">{t("Chưa mở")}</span>
                         )}
                       </div>
                       <h2 className="text-lg font-semibold">{LEVEL_INFO[level.level]?.name}</h2>

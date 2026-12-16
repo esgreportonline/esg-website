@@ -13,6 +13,28 @@ import { INDUSTRY_LABELS, LEVEL_INFO, MY_COURSES_PATH } from "../constants";
 import { enroll, fetchSignedIn } from "../services/learning.service";
 import type { CatalogLevel, LearningIndustry } from "../types";
 
+function enrollErrorMessage(caught: unknown, t: ReturnType<typeof useT>): string {
+  if (!(caught instanceof ApiError)) {
+    return t("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+  }
+  if (caught.status === 400) {
+    return t("Họ tên chưa hợp lệ. Dùng chữ cái, khoảng trắng, dấu chấm, gạch nối, 2 đến 80 ký tự.");
+  }
+  if (caught.status === 401) {
+    return t("Phiên đăng nhập đã hết hạn. Hãy tải lại trang và xác nhận email lại.");
+  }
+  if (caught.status === 404) {
+    return t("Hiện chưa có nội dung học nào được xuất bản.");
+  }
+  if (caught.status === 429) {
+    return t("Bạn thao tác quá nhanh. Hãy chờ một lúc rồi thử lại.");
+  }
+  if (caught.status >= 500) {
+    return t("Máy chủ đang gặp lỗi. Vui lòng thử lại sau.");
+  }
+  return t("Không ghi danh được. Vui lòng thử lại.");
+}
+
 export function EnrollDialog({ level, onClose }: { level: CatalogLevel; onClose: () => void }) {
   const t = useT();
   const router = useRouter();
@@ -46,11 +68,7 @@ export function EnrollDialog({ level, onClose }: { level: CatalogLevel; onClose:
       await enroll({ level: level.level, industry, displayName: name });
       router.push(localePath(MY_COURSES_PATH));
     } catch (caught) {
-      setError(
-        caught instanceof ApiError && caught.status === 400
-          ? t("Họ tên chưa hợp lệ. Dùng chữ cái, khoảng trắng, dấu chấm, gạch nối, 2 đến 80 ký tự.")
-          : t("Không ghi danh được. Vui lòng thử lại."),
-      );
+      setError(enrollErrorMessage(caught, t));
       setBusy(false);
     }
   }

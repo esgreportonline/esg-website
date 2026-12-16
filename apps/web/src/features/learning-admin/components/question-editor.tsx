@@ -291,11 +291,11 @@ export function QuestionEditor({
                 onChange={(event) => setLevelOrCluster(Number(event.target.value), form.cluster)}
               />
             </Field>
-            <Field label="Cụm kiến thức" htmlFor="q-cluster">
+            <Field label="Loại câu hỏi" htmlFor="q-cluster" hint="Kiến thức ESG, hay cách dùng ESG Report Online.">
               <Select
                 id="q-cluster"
                 value={form.cluster}
-                placeholder="Chọn cụm"
+                placeholder="Chọn loại câu"
                 options={options(CLUSTER_LABELS)}
                 onChange={(event) => setLevelOrCluster(form.level, event.target.value as Cluster)}
               />
@@ -337,10 +337,10 @@ export function QuestionEditor({
           <Textarea id="q-explanation" value={form.explanation} maxLength={3000} onChange={(event) => patch({ explanation: event.target.value })} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Chủ đề" htmlFor="q-topic">
+          <Field label="Chủ đề (không bắt buộc)" htmlFor="q-topic">
             <Input id="q-topic" value={form.topic} maxLength={200} onChange={(event) => patch({ topic: event.target.value })} />
           </Field>
-          <Field label="Nhóm năng lực" htmlFor="q-domain">
+          <Field label="Nhóm năng lực" htmlFor="q-domain" hint="Dùng để vẽ biểu đồ năng lực ở trang 2 của chứng nhận.">
             <Select
               id="q-domain"
               value={form.domain}
@@ -349,7 +349,7 @@ export function QuestionEditor({
               onChange={(event) => patch({ domain: event.target.value as Domain | typeof NONE })}
             />
           </Field>
-          <Field label="Dạng câu" htmlFor="q-format">
+          <Field label="Hình thức câu hỏi" htmlFor="q-format" hint="Chữ: câu thường. Hình ảnh hoặc video: câu kèm học liệu.">
             <Select
               id="q-format"
               value={form.format}
@@ -377,7 +377,7 @@ export function QuestionEditor({
               onChange={(event) => patch({ assetCode: event.target.value })}
             />
           </Field>
-          <Field label="Video phải xem trước" htmlFor="q-required-asset">
+          <Field label="Video phải xem trước khi thi" htmlFor="q-required-asset" hint="Học viên xem hết video này mới được thi.">
             <Select
               id="q-required-asset"
               value={form.requiredAssetCode}
@@ -386,10 +386,10 @@ export function QuestionEditor({
               onChange={(event) => patch({ requiredAssetCode: event.target.value })}
             />
           </Field>
-          <Field label="Giây tối thiểu" htmlFor="q-seconds">
+          <Field label="Phải xem ảnh ít nhất (giây)" htmlFor="q-seconds" hint="Chỉ dùng cho ảnh bắt buộc học.">
             <Input id="q-seconds" type="number" min={0} value={form.minSeconds} onChange={(event) => patch({ minSeconds: event.target.value })} />
           </Field>
-          <Field label="Điểm" htmlFor="q-points">
+          <Field label="Điểm của câu" htmlFor="q-points">
             <Input id="q-points" type="number" min={1} max={10} value={form.points} onChange={(event) => patch({ points: event.target.value })} />
           </Field>
         </div>
@@ -397,14 +397,14 @@ export function QuestionEditor({
           id="q-required-study"
           checked={form.requiredStudy}
           onChange={(checked) => patch({ requiredStudy: checked })}
-          label="Bắt buộc học học liệu của câu trước khi thi"
+          label="Học viên phải học xong học liệu của câu này trước khi được thi"
         />
-        <Field label="Nguồn hoặc căn cứ" htmlFor="q-source">
+        <Field label="Nguồn hoặc căn cứ (không bắt buộc)" htmlFor="q-source">
           <Input id="q-source" value={form.source} maxLength={500} onChange={(event) => patch({ source: event.target.value })} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Trạng thái duyệt"
+            label="Trạng thái duyệt (chỉ câu “Đã duyệt” mới được dùng khi xuất bản)"
             htmlFor="q-approval"
             hint={
               editing && form.approval === "approved"
@@ -420,7 +420,7 @@ export function QuestionEditor({
               onChange={(event) => patch({ approval: event.target.value as Approval })}
             />
           </Field>
-          <Field label="Ghi chú nội bộ" htmlFor="q-note">
+          <Field label="Ghi chú nội bộ (học viên không thấy)" htmlFor="q-note">
             <Input id="q-note" value={form.note} maxLength={1000} onChange={(event) => patch({ note: event.target.value })} />
           </Field>
         </div>

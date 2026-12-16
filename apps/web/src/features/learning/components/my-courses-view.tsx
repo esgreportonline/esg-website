@@ -156,7 +156,7 @@ function ExamAction({
   const linkClass =
     "inline-flex min-h-10 items-center rounded-control bg-primary-800 px-4 text-sm font-medium text-white hover:bg-primary-900";
   if (!course.open || state === "not_open") {
-    return <p className="text-sm text-muted">{t("Cấp này đang chờ đánh giá thực hành. Bạn vẫn có thể học trước.")}</p>;
+    return <p className="text-sm text-muted">{t("Cấp này chưa mở thi. Bạn vẫn có thể học trước.")}</p>;
   }
   if (state === "certified") {
     return (

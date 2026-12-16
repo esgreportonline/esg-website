@@ -175,3 +175,10 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Danh sách phiên bản (`GET /admin/learning/releases`) đếm Câu hỏi và Học liệu luôn bằng 0: truy vấn con so sánh `release_id` với cột `id` không có tên bảng, nên SQL hiểu là `id` của chính bảng câu hỏi hoặc học liệu. Đã đổi sang `learning_releases.id`. Dữ liệu nhập không bị ảnh hưởng, chỉ cột hiển thị sai.
 - Thẻ Câu hỏi: thêm liên kết **Chọn cả N câu đang lọc** để duyệt hoặc gán nhóm năng lực cho toàn bộ kết quả lọc (tối đa 500) mà không phải bấm **Xem thêm** nhiều lần.
 - `huong-dan-trang-quan-tri.md` mục 4.1: thêm checklist sau khi nhập file lên.
+
+### 15.2 Chỉnh chữ cho dễ hiểu (16/12/2026)
+
+- Trang học viên (đủ 4 ngôn ngữ): bộ lọc và nhãn cấp chưa mở đổi từ “Chờ đánh giá thực hành” thành “Sắp mở” và “Chưa mở” (nhãn cũ gây hiểu nhầm vì cấp chưa mở chưa có ai nộp thực hành); “Nền tảng” thành “Cách dùng nền tảng”; “Điều kiện” của bài thực hành thành “Lưu ý khi làm bài”.
+- Hộp ghi danh: thông báo lỗi theo mã lỗi (phiên hết hạn 401, chưa có nội dung xuất bản 404, thao tác quá nhanh 429, lỗi máy chủ 5xx, mất mạng), thay cho một câu chung.
+- Trang quản trị: thẻ Cấu hình viết lại bằng lời thường, mỗi ô có chú thích; “Ma trận đề thi” đổi thành “Cấu trúc đề thi của từng cấp”; cột “Điều kiện bổ sung” đổi thành “Ghi chú nội bộ” (học viên không thấy, không ảnh hưởng chấm). “Cụm” đổi thành “Loại câu hỏi” (Kiến thức ESG, Cách dùng nền tảng), thêm chú thích cho Nhóm năng lực, Hình thức câu hỏi, Video phải xem trước, tiêu chí bắt buộc (2/4 điểm).
+- Học viên tự chọn cấp đã mở, chưa có ràng buộc phải đạt cấp trước (quyết định còn chờ chủ nền tảng).

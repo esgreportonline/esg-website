@@ -167,7 +167,7 @@ function AssetDialog({
         <Field label="Tên học liệu" htmlFor="a-title" required>
           <Input id="a-title" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
         </Field>
-        <Field label="Nội dung mô tả" htmlFor="a-description">
+        <Field label="Mô tả nội dung (chép lời với video)" htmlFor="a-description">
           <Textarea id="a-description" value={description} maxLength={2000} onChange={(event) => setDescription(event.target.value)} />
         </Field>
         {kind === "video" ? (

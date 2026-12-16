@@ -361,7 +361,7 @@ function ResultPanel({ result }: { result: ResultView }) {
             <dd className="font-semibold">{result.scoreEsg}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">{t("Nền tảng")}</dt>
+            <dt className="text-xs text-muted">{t("Cách dùng nền tảng")}</dt>
             <dd className="font-semibold">{result.scorePlatform}</dd>
           </div>
           <div>
@@ -372,7 +372,7 @@ function ResultPanel({ result }: { result: ResultView }) {
           </div>
         </dl>
         <p className="text-xs text-muted">
-          {t("Điều kiện đạt: tổng điểm từ 80 và điểm phần nền tảng từ 80.")}
+          {t("Điều kiện đạt: tổng điểm từ 80 và phần “Cách dùng nền tảng” cũng từ 80.")}
         </p>
       </Card>
 

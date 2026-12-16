@@ -163,8 +163,8 @@ export const DOMAIN_LABELS: Readonly<Record<Domain, string>> = {
 };
 
 export const CLUSTER_LABELS: Readonly<Record<Cluster, string>> = {
-  esg: "ESG",
-  platform: "Nền tảng",
+  esg: "Kiến thức ESG",
+  platform: "Cách dùng nền tảng",
 };
 
 export const FORMAT_LABELS: Readonly<Record<QuestionFormat, string>> = {

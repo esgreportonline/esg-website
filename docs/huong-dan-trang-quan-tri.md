@@ -249,7 +249,7 @@ Trang chi tiết bản nháp có 5 thẻ:
 | Câu hỏi | Lọc theo cấp, trạng thái, cụm, nhóm năng lực, tìm theo mã hoặc nội dung. **Thêm**, **sửa**, **xóa** câu. Chọn nhiều câu rồi đổi trạng thái hoặc gán nhóm năng lực hàng loạt. Duyệt một câu thì hệ thống ghi tên người duyệt và ngày. Sửa nội dung (câu hỏi, lựa chọn, đáp án, giải thích) của câu đã duyệt mà không chọn lại trạng thái thì câu về “Chờ duyệt” để duyệt lại |
 | Học liệu | Thêm, sửa tên, mô tả, thời lượng, trạng thái, đánh dấu video bắt buộc; tải hoặc thay tệp; xóa (không xóa được học liệu đang được câu hỏi dùng hoặc đang bắt buộc) |
 | Thực hành | Thêm, sửa, xóa bài thực hành và tiêu chí chấm (tổng trọng số bằng 100, mỗi cấp và mỗi ngành Level 4 một bài) |
-| Cấu hình | **Cấp đang mở** (Level 2 đến 5 chỉ mở được khi đã có bài thực hành), ngưỡng đạt, thời gian chờ thi lại, thời gian đọc ảnh, tỷ lệ xem video, ma trận đề thi |
+| Cấu hình | **Cấp học viên được đăng ký học và thi** (học viên tự chọn cấp, không cần đạt cấp trước; từ Level 2 phải có bài thực hành mới xuất bản được), **điểm đạt** cả bài và riêng phần cách dùng nền tảng, thời gian chờ thi lại, thời gian xem ảnh, tỷ lệ xem video, tốc độ xem tối đa, **cấu trúc đề thi** từng cấp (số câu ESG, số câu cách dùng nền tảng, thời gian làm bài). Cột **Ghi chú nội bộ** chỉ để quản trị viên nhớ, học viên không thấy và không ảnh hưởng chấm. Mỗi ô có câu giải thích ngay dưới nhãn |
 
 Mọi thao tác sửa đều ghi nhật ký (không ghi nội dung câu). Trong file Excel, cấp đang mở nằm ở dòng `open_levels` của tab CAU_HINH (ví dụ `1|2|3|4|5`); file không có dòng này thì chỉ Level 1 mở.
 

@@ -144,10 +144,10 @@ export function ReleaseQuestionsTab({
           }}
         />
         <Select
-          aria-label="Lọc theo cụm kiến thức"
+          aria-label="Lọc theo loại câu hỏi"
           value={cluster}
-          placeholder="Cụm"
-          options={[{ value: ALL, label: "Mọi cụm" }, ...options(CLUSTER_LABELS)]}
+          placeholder="Loại câu"
+          options={[{ value: ALL, label: "Mọi loại câu" }, ...options(CLUSTER_LABELS)]}
           onChange={(event) => {
             setCluster(event.target.value);
             setVisible(PAGE);

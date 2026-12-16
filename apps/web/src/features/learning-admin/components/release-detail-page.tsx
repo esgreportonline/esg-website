@@ -175,10 +175,10 @@ export function ReleaseDetailPage({ id }: { id: string }) {
                         </>
                       ),
                     },
-                    { header: "Tổng", cell: (row) => row.total },
-                    { header: "ESG", cell: (row) => row.esg },
-                    { header: "Nền tảng", cell: (row) => row.platform },
-                    { header: "Đã duyệt", cell: (row) => `${row.approved}/${row.total}` },
+                    { header: "Tổng số câu", cell: (row) => row.total },
+                    { header: "Câu kiến thức ESG", cell: (row) => row.esg },
+                    { header: "Câu cách dùng nền tảng", cell: (row) => row.platform },
+                    { header: "Câu đã duyệt", cell: (row) => `${row.approved}/${row.total}` },
                     { header: "Thiếu nhóm năng lực", cell: (row) => row.withoutDomain },
                   ]}
                 />

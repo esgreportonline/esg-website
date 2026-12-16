@@ -126,7 +126,7 @@ function TaskDialog({
       <form onSubmit={(event) => void submit(event)}>
       <fieldset disabled={readOnly} className="min-w-0 space-y-4 border-0 p-0">
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Mã bài" htmlFor="p-code" required hint={task === null ? "Ví dụ P2, P4-MFG" : undefined}>
+          <Field label="Mã bài" htmlFor="p-code" required hint={task === null ? "Ví dụ P2 (Level 2), P4-MFG (Level 4 ngành sản xuất)" : undefined}>
             <Input id="p-code" value={task?.code ?? code} disabled={task !== null} maxLength={22} onChange={(event) => setCode(event.target.value.toUpperCase())} />
           </Field>
           <Field label="Cấp" htmlFor="p-level">
@@ -156,10 +156,10 @@ function TaskDialog({
           <Textarea id="p-deliverables" value={deliverables} maxLength={3000} onChange={(event) => setDeliverables(event.target.value)} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Hình thức" htmlFor="p-format">
+          <Field label="Hình thức nộp bài" htmlFor="p-format" hint="Ví dụ: Đề án và 15 phút bảo vệ.">
             <Input id="p-format" value={format} maxLength={300} onChange={(event) => setFormat(event.target.value)} />
           </Field>
-          <Field label="Điều kiện" htmlFor="p-condition">
+          <Field label="Lưu ý khi làm bài" htmlFor="p-condition" hint="Hiện cho học viên trước khi nộp.">
             <Input id="p-condition" value={condition} maxLength={1000} onChange={(event) => setCondition(event.target.value)} />
           </Field>
         </div>
@@ -177,7 +177,7 @@ function TaskDialog({
                   </Field>
                 </div>
                 <div className="w-24 shrink-0">
-                  <Field label="Trọng số" htmlFor={`p-c-weight-${index}`}>
+                  <Field label="Tỷ trọng (điểm)" htmlFor={`p-c-weight-${index}`}>
                     <Input id={`p-c-weight-${index}`} type="number" min={0} max={100} step="0.5" value={item.weight} onChange={(event) => setCriterion(index, { weight: event.target.value })} />
                   </Field>
                 </div>
@@ -205,7 +205,7 @@ function TaskDialog({
                   checked={item.required}
                   onChange={(event) => setCriterion(index, { required: event.target.checked })}
                 />
-                Bắt buộc từ 2/4 điểm
+                Tiêu chí bắt buộc: phải được ít nhất 2 trên 4 điểm, nếu không bài không đạt dù tổng điểm cao
               </label>
             </div>
           ))}
