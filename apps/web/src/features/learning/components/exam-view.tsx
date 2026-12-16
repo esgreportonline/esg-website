@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api-client";
 
 import { CATALOG_PATH, CERTIFICATES_PATH, DOMAIN_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
 import { fetchAttempt, fetchSignedIn, saveAnswers, submitAttempt } from "../services/learning.service";
+import { ZoomableImage } from "./zoomable-image";
 import type { AttemptView, ResultView } from "../types";
 
 type State =
@@ -242,8 +243,12 @@ function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: A
       <Card className="space-y-4 p-5">
         {question.asset !== null ? (
           question.asset.kind === "image" ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={question.asset.fileUrl} alt="" className="max-h-80 w-full rounded-control border border-border object-contain" />
+            <ZoomableImage
+              key={question.asset.fileUrl}
+              src={question.asset.fileUrl}
+              alt={t("Hình của câu hỏi")}
+              frameClass="h-[45vh] sm:h-[50vh]"
+            />
           ) : (
             <video src={question.asset.fileUrl} controls controlsList="nodownload" className="max-h-80 w-full rounded-control bg-black" />
           )

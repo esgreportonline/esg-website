@@ -48,7 +48,15 @@ function ToolButton({
   );
 }
 
-export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
+export function ZoomableImage({
+  src,
+  alt,
+  frameClass = "h-[60vh] sm:h-[70vh]",
+}: {
+  src: string;
+  alt: string;
+  frameClass?: string;
+}) {
   const t = useT();
   const frame = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
@@ -322,7 +330,7 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
         onPointerCancel={onPointerEnd}
         style={{ touchAction: zoomed || full ? "none" : "pan-y" }}
         className={`relative flex select-none items-center justify-center overflow-hidden rounded-card border border-border bg-surface-muted ${
-          full ? "min-h-0 flex-1" : "h-[60vh] sm:h-[70vh]"
+          full ? "min-h-0 flex-1" : frameClass
         } ${zoomed ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
