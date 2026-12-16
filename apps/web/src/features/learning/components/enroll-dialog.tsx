@@ -68,6 +68,9 @@ export function EnrollDialog({ level, onClose }: { level: CatalogLevel; onClose:
       await enroll({ level: level.level, industry, displayName: name });
       router.push(localePath(MY_COURSES_PATH));
     } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) {
+        setSignedIn(false);
+      }
       setError(enrollErrorMessage(caught, t));
       setBusy(false);
     }

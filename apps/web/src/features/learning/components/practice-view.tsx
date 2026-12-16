@@ -9,7 +9,13 @@ import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { ApiError } from "@/lib/api-client";
 
 import { CERTIFICATES_PATH, INDUSTRY_LABELS, MY_COURSES_PATH } from "../constants";
-import { fetchPractice, practiceFileUrl, submitPractice, uploadPracticeFile } from "../services/learning.service";
+import {
+  fetchPractice,
+  fetchSignedIn,
+  practiceFileUrl,
+  submitPractice,
+  uploadPracticeFile,
+} from "../services/learning.service";
 import type { LearningIndustry, PracticeFile, PracticeOverview, PracticeSubmission } from "../types";
 
 const MAX_LINKS = 5;
@@ -38,8 +44,7 @@ export function PracticeView({ enrollmentId }: { enrollmentId: string }) {
       if (data !== null) {
         return { kind: "ready", data };
       }
-      const response = await fetch("/api/v1/auth/me", { cache: "no-store", credentials: "same-origin" });
-      return response.ok ? { kind: "missing" } : { kind: "signed-out" };
+      return (await fetchSignedIn()) ? { kind: "missing" } : { kind: "signed-out" };
     } catch {
       return { kind: "failed" };
     }

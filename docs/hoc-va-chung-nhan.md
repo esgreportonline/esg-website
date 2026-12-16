@@ -182,3 +182,7 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Hộp ghi danh: thông báo lỗi theo mã lỗi (phiên hết hạn 401, chưa có nội dung xuất bản 404, thao tác quá nhanh 429, lỗi máy chủ 5xx, mất mạng), thay cho một câu chung.
 - Trang quản trị: thẻ Cấu hình viết lại bằng lời thường, mỗi ô có chú thích; “Ma trận đề thi” đổi thành “Cấu trúc đề thi của từng cấp”; cột “Điều kiện bổ sung” đổi thành “Ghi chú nội bộ” (học viên không thấy, không ảnh hưởng chấm). “Cụm” đổi thành “Loại câu hỏi” (Kiến thức ESG, Cách dùng nền tảng), thêm chú thích cho Nhóm năng lực, Hình thức câu hỏi, Video phải xem trước, tiêu chí bắt buộc (2/4 điểm).
 - Học viên tự chọn cấp đã mở, chưa có ràng buộc phải đạt cấp trước (quyết định còn chờ chủ nền tảng).
+
+### 15.3 Sửa lỗi đăng nhập giả khi ghi danh (16/12/2026)
+
+- `GET /auth/me` luôn trả 200, người chưa đăng nhập nhận `{ "email": null }`. `fetchSignedIn` chỉ kiểm tra có khóa `email` nên coi người chưa đăng nhập là đã đăng nhập: hộp ghi danh hiện ô nhập họ tên thay vì ô xác nhận email, rồi ghi danh trả 401 và hiện thông báo lỗi. Trang bài thực hành cũng dùng `response.ok` nên không bao giờ hiện trạng thái "chưa đăng nhập". Đã sửa: chỉ coi là đã đăng nhập khi `email` là chuỗi; ghi danh nhận 401 thì chuyển sang ô xác nhận email.

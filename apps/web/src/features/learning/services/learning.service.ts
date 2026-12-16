@@ -23,7 +23,12 @@ export async function fetchCatalog(): Promise<{ released: boolean; levels: Catal
 export async function fetchSignedIn(): Promise<boolean> {
   try {
     const payload = await apiJson("/auth/me", { cache: "no-store" });
-    return typeof payload === "object" && payload !== null && "email" in payload;
+    return (
+      typeof payload === "object" &&
+      payload !== null &&
+      "email" in payload &&
+      typeof (payload as { email: unknown }).email === "string"
+    );
   } catch {
     return false;
   }
