@@ -186,3 +186,9 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 ### 15.3 Sửa lỗi đăng nhập giả khi ghi danh (16/12/2026)
 
 - `GET /auth/me` luôn trả 200, người chưa đăng nhập nhận `{ "email": null }`. `fetchSignedIn` chỉ kiểm tra có khóa `email` nên coi người chưa đăng nhập là đã đăng nhập: hộp ghi danh hiện ô nhập họ tên thay vì ô xác nhận email, rồi ghi danh trả 401 và hiện thông báo lỗi. Trang bài thực hành cũng dùng `response.ok` nên không bao giờ hiện trạng thái "chưa đăng nhập". Đã sửa: chỉ coi là đã đăng nhập khi `email` là chuỗi; ghi danh nhận 401 thì chuyển sang ô xác nhận email.
+
+### 15.4 Trình xem ảnh học liệu và chuyển học liệu (16/12/2026)
+
+- Trang `/chung-chi-esg-ca-nhan/hoc/{mã}` với học liệu ảnh dùng `ZoomableImage` (không thêm thư viện): nút Thu nhỏ, Phóng to (tối đa 800%), Vừa khung hình, Vừa chiều rộng (cho ảnh chụp màn hình dài), Kích thước gốc 1:1, Toàn màn hình (Esc để đóng). Bấm đúp để phóng to, kéo để di chuyển, hai ngón tay để phóng to trên điện thoại, Ctrl + cuộn chuột, phím + - 0 và phím mũi tên khi khung đang được chọn. Khi chưa phóng to, vuốt dọc vẫn cuộn trang trên điện thoại.
+- Thanh chuyển học liệu cuối trang: “Học liệu trước”, “Học liệu tiếp theo” (nổi bật khi đã hoàn thành học liệu hiện tại, không chặn việc chuyển), vị trí “Học liệu n/tổng · Level x”, học liệu cuối có nút “Về khóa học của tôi”. Danh sách lấy từ khóa học của người học; liên kết từ trang Khóa học của tôi mang theo `?c={enrollmentId}` để đúng cấp khi một học liệu dùng chung cho nhiều cấp.
+- Bộ đếm thời gian đọc ảnh không đổi (tính theo thời gian trang đang mở và hoạt động).

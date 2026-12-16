@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { Container, LoadingRegion, Skeleton } from "@/components/ui";
 import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useT } from "@/features/locale";
 
-import { MY_COURSES_PATH } from "../constants";
-import { fetchAsset } from "../services/learning.service";
-import type { AssetMeta, AssetProgress } from "../types";
+import { MY_COURSES_PATH, assetPath } from "../constants";
+import { fetchAsset, fetchMyCourses } from "../services/learning.service";
+import type { AssetMeta, AssetProgress, CourseView } from "../types";
 import { ImageReader } from "./image-reader";
 import { VideoPlayer } from "./video-player";
 
@@ -18,6 +19,96 @@ type State =
   | { kind: "signed-out" }
   | { kind: "failed" }
   | { kind: "ready"; asset: AssetMeta };
+
+const navClass =
+  "inline-flex min-h-11 flex-1 items-center gap-2 rounded-control border px-4 py-2 text-sm font-medium";
+
+function CourseNav({ code, completed }: { code: string; completed: boolean }) {
+  const t = useT();
+  const preferred = useSearchParams().get("c");
+  const [courses, setCourses] = useState<CourseView[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchMyCourses()
+      .then((result) => {
+        if (active) {
+          setCourses(result?.courses ?? []);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCourses([]);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [code]);
+
+  const course =
+    courses?.find((item) => item.enrollmentId === preferred && item.assets.some((asset) => asset.code === code)) ??
+    courses?.find((item) => item.assets.some((asset) => asset.code === code));
+  if (course === undefined) {
+    return null;
+  }
+  const index = course.assets.findIndex((asset) => asset.code === code);
+  const previous = course.assets[index - 1];
+  const next = course.assets[index + 1];
+
+  return (
+    <nav aria-label={t("Chuyển học liệu")} className="space-y-3 border-t border-border pt-4">
+      <p className="text-sm text-muted">
+        {t("Học liệu {current}/{total}", { current: index + 1, total: course.assets.length })} · Level {course.level}
+      </p>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {previous === undefined ? (
+          <span className="hidden flex-1 sm:block" />
+        ) : (
+          <LocaleLink
+            href={assetPath(previous.code, course.enrollmentId)}
+            className={`${navClass} border-border bg-surface hover:bg-surface-muted`}
+          >
+            <ArrowLeft aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0">
+              <span className="block text-xs font-normal text-muted">{t("Học liệu trước")}</span>
+              <span className="block truncate">{previous.title}</span>
+            </span>
+          </LocaleLink>
+        )}
+        {next === undefined ? (
+          <LocaleLink
+            href={MY_COURSES_PATH}
+            className={`${navClass} justify-end border-primary-700 bg-primary-700 text-white hover:bg-primary-800`}
+          >
+            <span className="min-w-0 text-right">
+              <span className="block text-xs font-normal text-white/80">{t("Đã đến học liệu cuối")}</span>
+              <span className="block truncate">{t("Về khóa học của tôi")}</span>
+            </span>
+            <ArrowRight aria-hidden className="size-4 shrink-0" />
+          </LocaleLink>
+        ) : (
+          <LocaleLink
+            href={assetPath(next.code, course.enrollmentId)}
+            className={`${navClass} justify-end ${
+              completed
+                ? "border-primary-700 bg-primary-700 text-white hover:bg-primary-800"
+                : "border-border bg-surface hover:bg-surface-muted"
+            }`}
+          >
+            <span className="min-w-0 text-right">
+              <span className={`block text-xs font-normal ${completed ? "text-white/80" : "text-muted"}`}>
+                {t("Học liệu tiếp theo")}
+              </span>
+              <span className="block truncate">{next.title}</span>
+            </span>
+            <ArrowRight aria-hidden className="size-4 shrink-0" />
+          </LocaleLink>
+        )}
+      </div>
+    </nav>
+  );
+}
 
 export function AssetView({ code }: { code: string }) {
   const t = useT();
@@ -118,6 +209,7 @@ export function AssetView({ code }: { code: string }) {
                 </p>
               )}
             </div>
+            <CourseNav code={code} completed={progress?.completed ?? false} />
           </>
         ) : null}
       </Container>

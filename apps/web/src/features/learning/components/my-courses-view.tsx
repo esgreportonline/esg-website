@@ -106,7 +106,7 @@ export function MyCoursesView() {
                   {course.assets.map((asset) => (
                     <li key={asset.code}>
                       <LocaleLink
-                        href={assetPath(asset.code)}
+                        href={assetPath(asset.code, course.enrollmentId)}
                         className="flex min-h-12 items-center gap-3 py-2 hover:bg-surface-muted"
                       >
                         {asset.progress.completed ? (

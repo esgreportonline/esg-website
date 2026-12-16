@@ -7,6 +7,7 @@ import { useT } from "@/features/locale";
 import { PROGRESS_FLUSH_MS } from "../constants";
 import { sendProgress } from "../services/learning.service";
 import type { AssetMeta, AssetProgress } from "../types";
+import { ZoomableImage } from "./zoomable-image";
 
 export function ImageReader({
   asset,
@@ -57,12 +58,7 @@ export function ImageReader({
 
   return (
     <div className="space-y-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={asset.fileUrl}
-        alt={asset.description || asset.title}
-        className="max-h-[70vh] w-full rounded-card border border-border bg-surface object-contain"
-      />
+      <ZoomableImage src={asset.fileUrl} alt={asset.description || asset.title} />
       <p className="text-sm text-muted" aria-live="polite">
         {asset.progress.completed || left === 0
           ? t("Bạn đã đọc đủ thời gian yêu cầu.")

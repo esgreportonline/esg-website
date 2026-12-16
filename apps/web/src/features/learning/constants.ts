@@ -4,7 +4,10 @@ import type { LearningIndustry } from "./types";
 
 export const CATALOG_PATH = "/chung-chi-esg-ca-nhan";
 export const MY_COURSES_PATH = "/chung-chi-esg-ca-nhan/khoa-hoc-cua-toi";
-export const assetPath = (code: string): string => `/chung-chi-esg-ca-nhan/hoc/${encodeURIComponent(code)}`;
+export const assetPath = (code: string, enrollmentId?: string): string =>
+  `/chung-chi-esg-ca-nhan/hoc/${encodeURIComponent(code)}${
+    enrollmentId === undefined ? "" : `?c=${encodeURIComponent(enrollmentId)}`
+  }`;
 
 export const LEVEL_INFO: Readonly<Record<number, { name: string; summary: string }>> = {
   1: {
