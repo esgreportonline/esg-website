@@ -23,7 +23,7 @@ import {
   sendJson,
 } from "../lib/api";
 import { ROLE_LABELS } from "../lib/labels";
-import { canAccess, homePath, isCurrentPath, visibleSections } from "../lib/nav";
+import { canAccess, currentHref, homePath, visibleSections } from "../lib/nav";
 import type { AdminProfile } from "../lib/types";
 import { LoginForm } from "./login-form";
 import { ToastProvider, useNotify } from "./toast";
@@ -69,6 +69,7 @@ function Sidebar({
 }) {
   const [open, setOpen] = useState(false);
   const [seenPath, setSeenPath] = useState(pathname);
+  const activeHref = currentHref(pathname);
 
   if (seenPath !== pathname) {
     setSeenPath(pathname);
@@ -124,7 +125,7 @@ function Sidebar({
               {section.hint}
             </p>
             {section.items.map((item) => {
-              const current = isCurrentPath(pathname, item.href);
+              const current = item.href === activeHref;
               return (
                 <Link
                   key={item.href}

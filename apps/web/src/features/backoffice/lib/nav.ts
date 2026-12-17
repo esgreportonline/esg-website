@@ -78,6 +78,18 @@ export function isCurrentPath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+export function currentHref(pathname: string): string | null {
+  let best: string | null = null;
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (isCurrentPath(pathname, item.href) && (best === null || item.href.length > best.length)) {
+        best = item.href;
+      }
+    }
+  }
+  return best;
+}
+
 export function visibleSections(role: AdminRole): readonly NavSection[] {
   return NAV_SECTIONS.filter((section) => section.roles.includes(role));
 }
