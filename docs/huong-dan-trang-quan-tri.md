@@ -258,6 +258,8 @@ Mọi thao tác sửa đều ghi nhật ký (không ghi nội dung câu). Trong 
 1. Bấm **Sửa** ở bản nháp vừa nhập. Cột Câu hỏi và Học liệu ở danh sách hiện đúng số câu và số học liệu đã nhập.
 2. Thẻ **Tổng quan**: đọc khung Lỗi/Lưu ý. Mọi dòng Lỗi phải hết thì nút **Xuất bản** mới bật.
 3. Thẻ **Học liệu**: tải tệp cho từng mã còn nhãn “chưa có tệp” (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB).
+
+**Học liệu của từng cấp lấy từ đâu:** không có chỗ gán trực tiếp. Mỗi cấp học = các video bắt buộc chung (tab Cấu hình) + học liệu mà câu hỏi của cấp đó dùng ở mục “Video phải xem trước khi thi”, hoặc ở “Học liệu của câu” khi bật “Học viên phải học xong…”. Xem kết quả ở khối “Học viên sẽ học gì ở từng cấp” (tab Tổng quan) và cột “Dùng ở cấp nào” (tab Học liệu). Học liệu không câu nào dùng sẽ có cảnh báo khi xuất bản.
 4. Thẻ **Câu hỏi**: gán **Nhóm năng lực** cho các câu còn thiếu (lọc Nhóm năng lực = “Chưa có”, bấm **Chọn cả N câu đang lọc**, chọn nhóm, **Áp dụng**). Sau khi rà nội dung, lọc trạng thái “Chờ duyệt”, **Chọn cả N câu đang lọc**, đổi trạng thái “Đã duyệt”, **Áp dụng**. Production chỉ dùng câu “Đã duyệt”.
 5. Thẻ **Cấu hình**: tick cấp muốn mở (file Excel không có dòng `open_levels` thì chỉ Level 1 mở), kiểm tra ngưỡng đạt và ma trận đề.
 6. Thẻ **Tổng quan** hết Lỗi thì bấm **Xuất bản**. Có thể xuất bản chỉ Level 1 trước rồi mở thêm cấp sau bằng **Tạo bản nháp để sửa**.

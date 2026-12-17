@@ -21,6 +21,7 @@ import { ReleaseAssetsTab } from "./release-assets-tab";
 import { ReleaseConfigTab } from "./release-config-tab";
 import { ReleasePracticeTab } from "./release-practice-tab";
 import { ReleaseQuestionsTab } from "./release-questions-tab";
+import { StudyPreview } from "./study-preview";
 
 type TabKey = "overview" | "questions" | "assets" | "practice" | "config";
 
@@ -182,6 +183,7 @@ export function ReleaseDetailPage({ id }: { id: string }) {
                     { header: "Thiếu nhóm năng lực", cell: (row) => row.withoutDomain },
                   ]}
                 />
+                <StudyPreview detail={detail} />
               </>
             ) : null}
             {tab === "questions" ? (

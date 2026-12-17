@@ -114,6 +114,8 @@ export interface ReleaseAsset {
   hasFile: boolean;
   mime: string | null;
   size: number | null;
+  studyLevels: number[];
+  questionCount: number;
 }
 
 export interface ReleaseDetail {
@@ -129,6 +131,7 @@ export interface ReleaseDetail {
     withoutDomain: number;
   }[];
   assets: ReleaseAsset[];
+  studyByLevel: { level: number; codes: string[] }[];
   issues: LearningIssue[];
 }
 

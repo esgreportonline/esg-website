@@ -106,6 +106,8 @@ export function QuestionMediaUpload({
         approval: "pending",
         mandatory: false,
         mandatoryPlatform: false,
+        studyLevels: [],
+        questionCount: 0,
         hasFile: true,
         mime: result.mime,
         size: result.size,

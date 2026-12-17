@@ -394,7 +394,7 @@ export function QuestionEditor({
               onChange={(event) => patch({ industry: event.target.value as Industry })}
             />
           </Field>
-          <Field label="Học liệu của câu" htmlFor="q-asset" hint="Bắt buộc với câu hình ảnh hoặc video.">
+          <Field label="Học liệu của câu" htmlFor="q-asset" hint="Bắt buộc với câu hình ảnh hoặc video. Học viên chỉ thấy tệp này khi làm câu hỏi, trừ khi bật mục “phải học xong” bên dưới.">
             <Select
               id="q-asset"
               value={form.assetCode}
@@ -415,7 +415,7 @@ export function QuestionEditor({
               onAssetsChanged();
             }}
           />
-          <Field label="Video phải xem trước khi thi" htmlFor="q-required-asset" hint="Học viên xem hết video này mới được thi.">
+          <Field label="Video phải xem trước khi thi" htmlFor="q-required-asset" hint="Học viên xem hết video này mới được thi. Video được thêm vào danh sách học của cấp này.">
             <Select
               id="q-required-asset"
               value={form.requiredAssetCode}
@@ -436,6 +436,7 @@ export function QuestionEditor({
           checked={form.requiredStudy}
           onChange={(checked) => patch({ requiredStudy: checked })}
           label="Học viên phải học xong học liệu của câu này trước khi được thi"
+          description="Bật: học liệu của câu được thêm vào danh sách học của cấp này. Tắt: học liệu chỉ hiện lúc làm bài."
         />
         <Field label="Nguồn hoặc căn cứ (không bắt buộc)" htmlFor="q-source">
           <Input id="q-source" value={form.source} maxLength={500} onChange={(event) => patch({ source: event.target.value })} />

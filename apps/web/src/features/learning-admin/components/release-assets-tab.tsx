@@ -233,6 +233,9 @@ export function ReleaseAssetsTab({
 
   return (
     <div className="space-y-3">
+      <p className="rounded-card border border-border bg-surface-muted p-3 text-sm text-muted">
+        Học liệu của mỗi cấp được tính tự động từ câu hỏi của cấp đó, cộng thêm các video bắt buộc chung cho mọi cấp. Muốn học liệu xuất hiện ở một cấp, hãy chọn nó trong câu hỏi của cấp đó (mục “Video phải xem trước khi thi”, hoặc bật “Học viên phải học xong học liệu của câu này trước khi được thi”). Cột “Dùng ở cấp nào” cho biết kết quả hiện tại.
+      </p>
       {editable ? (
         <div className="flex justify-end">
           <Button leadingIcon={<Plus aria-hidden className="size-4" />} onClick={() => setEditor({ kind: "create" })}>
@@ -257,6 +260,19 @@ export function ReleaseAssetsTab({
             ),
           },
           { header: "Tên", cell: (row) => row.title },
+          {
+            header: "Dùng ở cấp nào",
+            cell: (row) =>
+              row.studyLevels.length === 5 ? (
+                <Badge tone="green">Mọi cấp</Badge>
+              ) : row.studyLevels.length > 0 ? (
+                <Badge tone="green">{`Phải học ở Level ${row.studyLevels.join(", ")}`}</Badge>
+              ) : row.questionCount > 0 ? (
+                <span className="text-sm text-muted">Chỉ hiện trong câu hỏi khi thi</span>
+              ) : (
+                <Badge tone="amber">Chưa có câu nào dùng</Badge>
+              ),
+          },
           { header: "Loại", cell: (row) => (row.kind === "video" ? `Video ${row.durationSeconds} giây` : "Ảnh") },
           {
             header: "Duyệt",

@@ -16,7 +16,7 @@ import {
 import type { AdminIdentity } from "../admin/admin.types.js";
 import type { UploadedFile } from "../common/uploads.js";
 import { FilesService } from "../files/files.service.js";
-import { checkPublishable } from "./check-publish.js";
+import { checkPublishable, requiredAssetCodes } from "./check-publish.js";
 import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
 import type { LearningConfig, PracticeTask } from "../database/schema/index.js";
 import type { LearningIssue } from "./learning.types.js";
@@ -82,7 +82,10 @@ export interface ReleaseDetail {
     hasFile: boolean;
     mime: string | null;
     size: number | null;
+    studyLevels: number[];
+    questionCount: number;
   }[];
+  studyByLevel: { level: number; codes: string[] }[];
   issues: LearningIssue[];
 }
 
@@ -248,12 +251,23 @@ export class LearningAdminService {
       };
     });
     const allowPending = this.env.LEARNING_ALLOW_PENDING_CONTENT;
+    const studyByLevel = [1, 2, 3, 4, 5].map((level) => ({
+      level,
+      codes: requiredAssetCodes(release.config, questions, level),
+    }));
     return {
       release: summary,
       allowPending,
       config: configView(release.config),
       levels,
-      assets,
+      assets: assets.map((asset) => ({
+        ...asset,
+        studyLevels: studyByLevel.filter((item) => item.codes.includes(asset.code)).map((item) => item.level),
+        questionCount: questions.filter(
+          (question) => question.assetCode === asset.code || question.requiredAssetCode === asset.code,
+        ).length,
+      })),
+      studyByLevel,
       issues: checkPublishable({
         questions,
         assets: assets.map((asset) => ({
@@ -423,7 +437,7 @@ export class LearningAdminService {
     return release;
   }
 
-  private async assetsWithFiles(releaseId: string): Promise<ReleaseDetail["assets"]> {
+  private async assetsWithFiles(releaseId: string): Promise<Omit<ReleaseDetail["assets"][number], "studyLevels" | "questionCount">[]> {
     const config = (await this.requireRelease(releaseId)).config;
     const rows = await this.db
       .select({

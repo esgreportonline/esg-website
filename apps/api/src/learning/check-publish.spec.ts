@@ -82,6 +82,16 @@ describe("checkPublishable", () => {
 
     expect(issues.some((issue) => issue.severity === "error" && issue.message.includes("VID-START"))).toBe(true);
   });
+
+  it("cảnh báo học liệu không câu hỏi nào dùng, không cảnh báo video bắt buộc", () => {
+    const assets: PublishAsset[] = [...videos, { code: "IMG-LONE", kind: "image", approval: "approved", hasFile: true }];
+    const issues = checkPublishable({ questions: base(), assets, config, allowPending: false });
+    const unused = issues.filter((issue) => issue.tab === "HOC_LIEU");
+
+    expect(unused).toHaveLength(1);
+    expect(unused[0]?.severity).toBe("warning");
+    expect(unused[0]?.message).toContain("IMG-LONE");
+  });
 });
 
 describe("requiredAssetCodes", () => {

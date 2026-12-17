@@ -123,6 +123,19 @@ export function checkPublishable(input: PublishInput): LearningIssue[] {
       }
     }
   }
+  const referenced = new Set<string>(config.mandatoryVideos);
+  for (const question of input.questions) {
+    for (const code of [question.assetCode, question.requiredAssetCode]) {
+      if (code !== null) {
+        referenced.add(code);
+      }
+    }
+  }
+  for (const asset of input.assets) {
+    if (!referenced.has(asset.code)) {
+      add("warning", "HOC_LIEU", `Học liệu ${asset.code} chưa được câu hỏi nào dùng nên học viên sẽ không thấy.`);
+    }
+  }
   return dedupe(issues);
 }
 

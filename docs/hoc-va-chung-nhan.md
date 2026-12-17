@@ -209,3 +209,11 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 
 - Học liệu của mỗi cấp = 4 video bắt buộc chung (`mandatory_videos` trong tab Cấu hình) + học liệu mà câu hỏi của cấp đó dùng (cột "Học liệu bắt buộc học trước", hoặc "Học liệu" khi bật "Phải học trước"). Cấp sau thường có nhiều hơn vì câu hỏi của cấp đó dùng thêm ảnh khác.
 - Ô "Mô tả cho người không xem được hình" của học liệu chỉ dùng làm chữ thay thế (alt) cho ảnh; không bắt buộc.
+
+### 15.8 Quản trị: nhìn thấy học liệu của từng cấp
+
+- API chi tiết phiên bản trả thêm `studyByLevel` (danh sách mã học liệu phải học của từng cấp, tính bằng `requiredAssetCodes`) và, ở mỗi học liệu, `studyLevels` (các cấp phải học) và `questionCount` (số câu dùng).
+- Tab Tổng quan có khối "Học viên sẽ học gì ở từng cấp", giống mục "Khóa học của tôi" của học viên; học liệu không tồn tại hoặc chưa có tệp được tô đỏ.
+- Tab Học liệu có đoạn giải thích và cột "Dùng ở cấp nào": "Mọi cấp", "Phải học ở Level …", "Chỉ hiện trong câu hỏi khi thi", "Chưa có câu nào dùng".
+- Kiểm tra xuất bản thêm cảnh báo (không chặn) khi một học liệu không được câu hỏi nào dùng và không phải video bắt buộc.
+- Màn hình sửa câu hỏi giải thích rõ công tắc "phải học xong" và trường "Video phải xem trước khi thi".
