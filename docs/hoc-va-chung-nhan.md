@@ -217,3 +217,10 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Tab Học liệu có đoạn giải thích và cột "Dùng ở cấp nào": "Mọi cấp", "Phải học ở Level …", "Chỉ hiện trong câu hỏi khi thi", "Chưa có câu nào dùng".
 - Kiểm tra xuất bản thêm cảnh báo (không chặn) khi một học liệu không được câu hỏi nào dùng và không phải video bắt buộc.
 - Màn hình sửa câu hỏi giải thích rõ công tắc "phải học xong" và trường "Video phải xem trước khi thi".
+
+### 15.9 Tải ảnh và video
+
+- Tệp học liệu có `ETag` (mã tệp) và `Cache-Control: private, no-cache`: trình duyệt giữ bản đã tải và chỉ hỏi lại máy chủ (trả 304, không tải lại nội dung) khi xem lần sau. Tệp mới thay thế sẽ có mã mới nên không bị cũ. Tải theo đoạn (`Range`) vẫn hoạt động nên video chạy khi chưa tải hết và tua được.
+- Trình phát video: `preload="auto"`, hiện nhãn "Đang tải video…" khi đứng hình chờ dữ liệu, và nút "Tải lại" khi lỗi. Thời gian đứng hình chờ tải không được tính vào thời gian xem hợp lệ.
+- Ảnh (`ZoomableImage`): hiện "Đang tải ảnh…" và nút "Tải lại" khi lỗi.
+- Bài thi: tải trước ảnh của câu kế tiếp; video của câu hỏi dùng `preload="auto"`.

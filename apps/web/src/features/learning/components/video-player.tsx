@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useT } from "@/features/locale";
 
 import { PROGRESS_FLUSH_MS, SEGMENT_GAP_SECONDS } from "../constants";
 import { sendProgress } from "../services/learning.service";
@@ -13,7 +15,11 @@ export function VideoPlayer({
   asset: AssetMeta;
   onProgress: (progress: AssetProgress) => void;
 }) {
+  const t = useT();
   const video = useRef<HTMLVideoElement>(null);
+  const [buffering, setBuffering] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const open = useRef<{ start: number; last: number } | null>(null);
   const pending = useRef<PlayedSegment[]>([]);
   const sending = useRef(false);
@@ -114,15 +120,23 @@ export function VideoPlayer({
     void flush();
   }
 
+  function retry() {
+    setFailed(false);
+    setBuffering(true);
+    setAttempt((value) => value + 1);
+  }
+
   return (
+    <div className="relative">
     <video
+      key={attempt}
       ref={video}
       src={asset.fileUrl}
       controls
       controlsList="nodownload noplaybackrate"
       disablePictureInPicture
       playsInline
-      preload="metadata"
+      preload="auto"
       aria-label={asset.title}
       className="aspect-video w-full rounded-card bg-black"
       onTimeUpdate={handleTime}
@@ -130,6 +144,23 @@ export function VideoPlayer({
       onPause={stop}
       onSeeking={close}
       onEnded={stop}
+      onWaiting={() => setBuffering(true)}
+      onCanPlay={() => setBuffering(false)}
+      onPlaying={() => setBuffering(false)}
+      onError={() => setFailed(true)}
     />
+    {failed ? (
+      <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-card bg-black/80 p-4 text-center text-sm text-white">
+        <span>{t("Không tải được video. Kiểm tra kết nối mạng rồi thử lại.")}</span>
+        <button type="button" onClick={retry} className="rounded-control bg-white px-3 py-1.5 font-semibold text-black">
+          {t("Tải lại")}
+        </button>
+      </div>
+    ) : buffering ? (
+      <div role="status" className="pointer-events-none absolute left-3 top-3 rounded-control bg-black/70 px-2.5 py-1 text-xs text-white">
+        {t("Đang tải video…")}
+      </div>
+    ) : null}
+    </div>
   );
 }

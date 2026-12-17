@@ -283,6 +283,15 @@ export class LearningService {
     return progress.get(asset.code) ?? emptyProgress(asset.code);
   }
 
+  async fileVersion(code: string): Promise<string> {
+    const published = await this.requirePublished();
+    const asset = await this.requireAsset(published.release.id, code);
+    if (asset.fileId === null) {
+      throw new AppError(404, "not_found", "Học liệu chưa có tệp.");
+    }
+    return asset.fileId;
+  }
+
   async openFile(code: string, range: { start: number; end: number } | null): Promise<OpenedFile & { start: number; end: number }> {
     const published = await this.requirePublished();
     const asset = await this.requireAsset(published.release.id, code);

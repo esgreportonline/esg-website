@@ -192,6 +192,14 @@ function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: A
     [],
   );
 
+  const upcoming = initial.questions[index + 1]?.asset ?? null;
+  useEffect(() => {
+    if (upcoming !== null && upcoming.kind === "image") {
+      const preload = new window.Image();
+      preload.src = upcoming.fileUrl;
+    }
+  }, [upcoming]);
+
   const question = initial.questions[index];
   const answered = initial.questions.filter((item) => (answers[item.code]?.length ?? 0) > 0).length;
 
@@ -250,7 +258,7 @@ function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: A
               frameClass="h-[45vh] sm:h-[50vh]"
             />
           ) : (
-            <video src={question.asset.fileUrl} controls controlsList="nodownload" className="max-h-80 w-full rounded-control bg-black" />
+            <video key={question.asset.fileUrl} src={question.asset.fileUrl} controls controlsList="nodownload" preload="auto" className="max-h-80 w-full rounded-control bg-black" />
           )
         ) : null}
         <h1 className="text-lg font-semibold leading-snug">{question.prompt}</h1>

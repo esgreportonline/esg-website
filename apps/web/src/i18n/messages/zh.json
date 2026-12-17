@@ -1318,5 +1318,10 @@
   "Ý nghĩa": "意义",
   "Ý nghĩa của trạng thái": "国家的意义",
   "Yêu cầu ngành": "行业要求",
-  "Yêu cầu thị trường": "市场需求"
+  "Yêu cầu thị trường": "市场需求",
+  "Đang tải ảnh…": "正在加载图片…",
+  "Không tải được ảnh. Kiểm tra kết nối mạng rồi thử lại.": "无法加载图片。请检查网络连接后重试。",
+  "Không tải được video. Kiểm tra kết nối mạng rồi thử lại.": "无法加载视频。请检查网络连接后重试。",
+  "Tải lại": "重新加载",
+  "Đang tải video…": "正在加载视频…"
 }

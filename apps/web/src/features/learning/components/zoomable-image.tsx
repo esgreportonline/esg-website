@@ -67,6 +67,10 @@ export function ZoomableImage({
   const [view, setView] = useState<View>(HOME);
   const [dragging, setDragging] = useState(false);
   const [full, setFull] = useState(false);
+  const [loaded, setLoaded] = useState<{ src: string; ok: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const shownSrc = attempt === 0 ? src : `${src}${src.includes("?") ? "&" : "?"}retry=${attempt}`;
+  const status = loaded === null || loaded.src !== shownSrc ? "loading" : loaded.ok ? "ready" : "error";
 
   const limits = useCallback((scale: number): { x: number; y: number } => {
     const box = frame.current;
@@ -336,16 +340,42 @@ export function ZoomableImage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={image}
-          src={src}
+          src={shownSrc}
           alt={alt}
           draggable={false}
-          onLoad={() => setView(HOME)}
+          onLoad={() => {
+            setView(HOME);
+            setLoaded({ src: shownSrc, ok: true });
+          }}
+          onError={() => setLoaded({ src: shownSrc, ok: false })}
           style={{
             transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
             transition: dragging ? "none" : "transform 120ms ease-out",
           }}
-          className="max-h-full max-w-full object-contain"
+          className={`max-h-full max-w-full object-contain ${status === "ready" ? "" : "invisible"}`}
         />
+        {status !== "ready" ? (
+          <div
+            role={status === "error" ? "alert" : "status"}
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-muted"
+          >
+            {status === "loading" ? (
+              <span>{t("Đang tải ảnh…")}</span>
+            ) : (
+              <>
+                <span>{t("Không tải được ảnh. Kiểm tra kết nối mạng rồi thử lại.")}</span>
+                <button
+                  type="button"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={() => setAttempt((value) => value + 1)}
+                  className="rounded-control border border-border bg-surface px-3 py-1.5 font-semibold text-foreground"
+                >
+                  {t("Tải lại")}
+                </button>
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
       <p className="text-xs text-muted">
         {t("Bấm đúp để phóng to. Kéo để di chuyển. Trên điện thoại dùng hai ngón tay để phóng to hoặc thu nhỏ.")}

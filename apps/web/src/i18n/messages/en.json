@@ -1318,5 +1318,10 @@
   "Ý nghĩa": "Meaning",
   "Ý nghĩa của trạng thái": "The meaning of state",
   "Yêu cầu ngành": "Industry requirements",
-  "Yêu cầu thị trường": "Market demand"
+  "Yêu cầu thị trường": "Market demand",
+  "Đang tải ảnh…": "Loading image…",
+  "Không tải được ảnh. Kiểm tra kết nối mạng rồi thử lại.": "The image could not be loaded. Check your connection and try again.",
+  "Không tải được video. Kiểm tra kết nối mạng rồi thử lại.": "The video could not be loaded. Check your connection and try again.",
+  "Tải lại": "Reload",
+  "Đang tải video…": "Loading video…"
 }

@@ -89,14 +89,23 @@ export class LearningController {
   async file(
     @Param("code") code: string,
     @Headers("range") range: string | undefined,
+    @Headers("if-none-match") ifNoneMatch: string | undefined,
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<StreamableFile> {
+  ): Promise<StreamableFile | undefined> {
     await this.limit(user);
+    const assetCode = parseBody(assetCodeSchema, code);
+    const etag = `"${await this.learning.fileVersion(assetCode)}"`;
+    response.setHeader("ETag", etag);
+    response.setHeader("Cache-Control", "private, no-cache");
+    response.setHeader("Vary", "Cookie");
+    if (ifNoneMatch === etag && range === undefined) {
+      response.status(304);
+      return undefined;
+    }
     const parsedRange = parseRange(range);
-    const opened = await this.learning.openFile(parseBody(assetCodeSchema, code), parsedRange);
+    const opened = await this.learning.openFile(assetCode, parsedRange);
     const length = opened.end - opened.start + 1;
-    response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Accept-Ranges", "bytes");
     if (parsedRange !== null) {
