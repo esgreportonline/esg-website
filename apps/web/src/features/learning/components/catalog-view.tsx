@@ -7,7 +7,7 @@ import { Button, Card, Container, LoadingRegion, Skeleton } from "@/components/u
 import { LocaleLink, useT } from "@/features/locale";
 import { cn } from "@/lib/cn";
 
-import { LEVEL_INFO, MY_COURSES_PATH } from "../constants";
+import { CERTIFICATES_PATH, LEVEL_INFO, MY_COURSES_PATH } from "../constants";
 import { fetchCatalog } from "../services/learning.service";
 import type { CatalogLevel } from "../types";
 import { EnrollDialog } from "./enroll-dialog";
@@ -64,12 +64,20 @@ export function CatalogView() {
               {t("Học theo 5 cấp, làm bài đánh giá và nhận chứng nhận có mã xác thực công khai. Miễn phí.")}
             </p>
           </div>
-          <LocaleLink
-            href={MY_COURSES_PATH}
-            className="inline-flex min-h-10 items-center rounded-control border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-muted"
-          >
-            {t("Khóa học của tôi")}
-          </LocaleLink>
+          <div className="flex flex-wrap gap-2">
+            <LocaleLink
+              href={MY_COURSES_PATH}
+              className="inline-flex min-h-10 items-center rounded-control border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-muted"
+            >
+              {t("Khóa học của tôi")}
+            </LocaleLink>
+            <LocaleLink
+              href={CERTIFICATES_PATH}
+              className="inline-flex min-h-10 items-center rounded-control border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-muted"
+            >
+              {t("Chứng nhận của tôi")}
+            </LocaleLink>
+          </div>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[14rem_1fr]">

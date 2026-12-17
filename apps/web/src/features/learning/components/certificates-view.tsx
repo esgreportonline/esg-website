@@ -8,6 +8,7 @@ import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useT } from "@/features/locale";
 
 import { CATALOG_PATH, INDUSTRY_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
+import { downloadCertificate } from "../certificate/download-certificate";
 import { fetchCertificates } from "../services/learning.service";
 import type { CredentialView, LearningIndustry } from "../types";
 
@@ -82,16 +83,7 @@ export function CertificatesView() {
     setBusy(credential.credentialId);
     setError(null);
     try {
-      const { generateCertificateBlob } = await import("../certificate/generate-certificate");
-      const blob = await generateCertificateBlob(credential, process.env["NEXT_PUBLIC_SITE_URL"] ?? window.location.origin);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${credential.credentialId}.pdf`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await downloadCertificate(credential);
     } catch {
       setError(t("Không tạo được file PDF. Vui lòng thử lại."));
     } finally {

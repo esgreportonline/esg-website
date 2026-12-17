@@ -23,6 +23,7 @@ import {
   Headset,
   ShieldCheck,
   Award,
+  BadgeCheck,
   GraduationCap,
 } from "lucide-react";
 
@@ -37,6 +38,12 @@ const CERTIFICATION_ITEMS: readonly {
     title: msg("Chứng chỉ ESG cho cá nhân"),
     description: msg("Nâng cao năng lực ESG nghề nghiệp"),
     Icon: Award,
+  },
+  {
+    href: "/chung-chi-esg-ca-nhan/chung-nhan",
+    title: msg("Chứng nhận của tôi"),
+    description: msg("Xem và tải chứng nhận đã cấp"),
+    Icon: BadgeCheck,
   },
   {
     href: "/dao-tao-esg-doanh-nghiep",

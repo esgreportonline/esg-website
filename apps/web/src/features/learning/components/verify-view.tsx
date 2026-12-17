@@ -1,14 +1,15 @@
 "use client";
 
-import { BadgeCheck, ShieldX } from "lucide-react";
+import { BadgeCheck, Download, ShieldX } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
+import { Button, Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
 import { LocaleLink, useT } from "@/features/locale";
 
-import { CATALOG_PATH, INDUSTRY_LABELS } from "../constants";
-import { fetchPublicCredential } from "../services/learning.service";
-import type { LearningIndustry, PublicCredentialView } from "../types";
+import { downloadCertificate } from "../certificate/download-certificate";
+import { CATALOG_PATH, CERTIFICATES_PATH, INDUSTRY_LABELS } from "../constants";
+import { fetchCertificates, fetchPublicCredential } from "../services/learning.service";
+import type { CredentialView, LearningIndustry, PublicCredentialView } from "../types";
 
 type State =
   | { kind: "loading" }
@@ -19,6 +20,9 @@ type State =
 export function VerifyView({ credentialId }: { credentialId: string }) {
   const t = useT();
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [mine, setMine] = useState<CredentialView | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +38,32 @@ export function VerifyView({ credentialId }: { credentialId: string }) {
       active = false;
     };
   }, [credentialId]);
+
+  useEffect(() => {
+    let active = true;
+    fetchCertificates()
+      .then((list) => {
+        if (active) {
+          setMine(list?.find((item) => item.credentialId === credentialId) ?? null);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [credentialId]);
+
+  async function download(credential: CredentialView) {
+    setDownloading(true);
+    setDownloadFailed(false);
+    try {
+      await downloadCertificate(credential);
+    } catch {
+      setDownloadFailed(true);
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   const valid = state.kind === "ready" && state.credential.status === "issued";
 
@@ -103,6 +133,31 @@ export function VerifyView({ credentialId }: { credentialId: string }) {
                 </div>
               ) : null}
             </dl>
+          </Card>
+        ) : null}
+        {state.kind === "ready" && mine !== null ? (
+          <Card className="space-y-3 p-6">
+            <p className="font-semibold">{t("Đây là chứng nhận của bạn")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                loading={downloading}
+                leadingIcon={<Download aria-hidden className="size-4" />}
+                onClick={() => void download(mine)}
+              >
+                {t("Tải PDF")}
+              </Button>
+              <LocaleLink
+                href={CERTIFICATES_PATH}
+                className="inline-flex min-h-10 items-center rounded-control border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-muted"
+              >
+                {t("Chứng nhận của tôi")}
+              </LocaleLink>
+            </div>
+            {downloadFailed ? (
+              <p role="alert" className="text-sm text-danger-600">
+                {t("Không tạo được file PDF. Vui lòng thử lại.")}
+              </p>
+            ) : null}
           </Card>
         ) : null}
         <LocaleLink href={CATALOG_PATH} className="inline-block text-sm font-medium text-primary-700 underline">
