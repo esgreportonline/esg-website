@@ -204,3 +204,8 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Menu **Chứng nhận** trên thanh đầu trang (desktop và mobile) có thêm mục **Chứng nhận của tôi** (đến `/chung-chi-esg-ca-nhan/chung-nhan`). Trang Chứng chỉ ESG cho cá nhân có thêm nút **Chứng nhận của tôi** cạnh **Khóa học của tôi**.
 - Trang công khai `/verify/{mã}` vẫn chỉ hiện thông tin xác minh (tên, cấp, mã, ngày cấp, đơn vị cấp, trạng thái), không hiện file PDF: trang 2 của PDF có điểm và biểu đồ năng lực của người học nên không phù hợp để công khai. Nếu người đang xem là chủ chứng nhận và đã đăng nhập, trang hiện thêm khung “Đây là chứng nhận của bạn” với nút **Tải PDF** (dựng PDF ngay trên trình duyệt) và liên kết **Chứng nhận của tôi**. Người ngoài hoặc chưa đăng nhập không thấy khung này.
 - Hàm tải PDF dùng chung ở `features/learning/certificate/download-certificate.ts` (trang Chứng nhận của tôi và trang xác minh).
+
+### 15.7 Học liệu của từng cấp và ô mô tả
+
+- Học liệu của mỗi cấp = 4 video bắt buộc chung (`mandatory_videos` trong tab Cấu hình) + học liệu mà câu hỏi của cấp đó dùng (cột "Học liệu bắt buộc học trước", hoặc "Học liệu" khi bật "Phải học trước"). Cấp sau thường có nhiều hơn vì câu hỏi của cấp đó dùng thêm ảnh khác.
+- Ô "Mô tả cho người không xem được hình" của học liệu chỉ dùng làm chữ thay thế (alt) cho ảnh; không bắt buộc.
