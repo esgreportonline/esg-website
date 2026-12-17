@@ -1,6 +1,10 @@
+"use client";
+
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+import { AuditHistoryButton } from "./audit-history";
 
 interface PageHeaderProps {
   title: string;
@@ -33,9 +37,10 @@ export function PageHeader({
             <div className="mt-1 text-sm text-muted">{description}</div>
           ) : null}
         </div>
-        {actions ? (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+          <AuditHistoryButton />
+        </div>
       </div>
     </header>
   );

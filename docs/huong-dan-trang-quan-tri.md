@@ -291,6 +291,15 @@ Thêm tài khoản, đổi họ tên, vai trò, đặt lại mật khẩu, tắt
 | Thư | Thư gửi lỗi, đang chờ, đã gửi. **Gửi lại** hoặc **Xóa** thư lỗi. Thư chứa mã OTP không gửi lại được |
 | Tệp lưu trữ | Tệp bị mất trên đĩa, tệp thừa (xóa được nếu cũ hơn 24 giờ), tệp đang chờ dọn, dung lượng theo loại |
 
+## 5.1 Lịch sử thao tác theo từng mục
+
+Mỗi trang quản trị có nút **Lịch sử** ở đầu trang (chỉ tài khoản vai trò Quản trị viên thấy). Bấm vào sẽ mở danh sách thao tác chỉ của mục đó, ví dụ Bài viết cho biết ai đã tạo, sửa hoặc xóa bài.
+
+- Mỗi dòng gồm: hành động, thời điểm, người thực hiện (tên và email), và chi tiết ngắn (mã câu hỏi, trường đã sửa…).
+- Lọc theo người thực hiện, hành động và khoảng ngày (tính theo giờ Việt Nam). Mỗi trang 20 dòng.
+- Các mục có lịch sử: Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Học và chứng nhận, Chấm bài thực hành, Chứng nhận đã cấp, Tài khoản (kể cả đăng nhập, đăng xuất, đổi mật khẩu), Trạng thái và cài đặt, Dữ liệu tự xóa. Mục Giải pháp carbon chưa lưu dữ liệu nên chưa có.
+- Lịch sử chỉ đọc, không sửa hoặc xóa được từ trang quản trị.
+
 ## 6. Giải pháp carbon
 
 Hai trang **Trồng rừng** và **Tín chỉ carbon** là bản mẫu, chưa lưu dữ liệu. Nay phải đăng nhập mới xem được.

@@ -74,6 +74,27 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   },
 ];
 
+export const AUDIT_SCOPE_BY_HREF: Readonly<Record<string, string>> = {
+  "/quan-tri/yeu-cau": "yeu-cau",
+  "/quan-tri/doanh-nghiep": "doanh-nghiep",
+  "/quan-tri/phan-hoi": "phan-hoi",
+  "/quan-tri/bai-viet": "bai-viet",
+  "/quan-tri/so-lieu": "so-lieu",
+  "/quan-tri/ban-dich": "ban-dich",
+  "/quan-tri/bo-cau-hoi": "bo-cau-hoi",
+  "/quan-tri/hoc-tap": "hoc-tap",
+  "/quan-tri/hoc-tap/thuc-hanh": "hoc-tap-thuc-hanh",
+  "/quan-tri/hoc-tap/chung-nhan": "hoc-tap-chung-nhan",
+  "/quan-tri/tai-khoan": "tai-khoan",
+  "/quan-tri/he-thong": "he-thong",
+  [RETENTION_PATH]: "du-lieu-tu-xoa",
+};
+
+export function auditScopeFor(pathname: string): string | null {
+  const href = currentHref(pathname);
+  return href === null ? null : (AUDIT_SCOPE_BY_HREF[href] ?? null);
+}
+
 export function isCurrentPath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -82,7 +103,10 @@ export function currentHref(pathname: string): string | null {
   let best: string | null = null;
   for (const section of NAV_SECTIONS) {
     for (const item of section.items) {
-      if (isCurrentPath(pathname, item.href) && (best === null || item.href.length > best.length)) {
+      if (
+        isCurrentPath(pathname, item.href) &&
+        (best === null || item.href.length > best.length)
+      ) {
         best = item.href;
       }
     }

@@ -23,8 +23,15 @@ import {
   sendJson,
 } from "../lib/api";
 import { ROLE_LABELS } from "../lib/labels";
-import { canAccess, currentHref, homePath, visibleSections } from "../lib/nav";
+import {
+  auditScopeFor,
+  canAccess,
+  currentHref,
+  homePath,
+  visibleSections,
+} from "../lib/nav";
 import type { AdminProfile } from "../lib/types";
+import { AuditScopeContext } from "./audit-history";
 import { LoginForm } from "./login-form";
 import { ToastProvider, useNotify } from "./toast";
 
@@ -114,7 +121,10 @@ function Sidebar({
       <nav
         id="admin-menu"
         aria-label="Quản trị"
-        className={cn("space-y-4 px-3 pb-4 lg:block", open ? "block" : "hidden")}
+        className={cn(
+          "space-y-4 px-3 pb-4 lg:block",
+          open ? "block" : "hidden",
+        )}
       >
         {visibleSections(admin.role).map((section) => (
           <div key={section.title} className="space-y-0.5">
@@ -196,7 +206,10 @@ function ShellContent({ children }: { children: ReactNode }) {
             ? { status: "guest" }
             : {
                 status: "offline",
-                message: errorMessage(caught, "Không kết nối được tới máy chủ."),
+                message: errorMessage(
+                  caught,
+                  "Không kết nối được tới máy chủ.",
+                ),
               },
         );
       },
@@ -276,52 +289,56 @@ function ShellContent({ children }: { children: ReactNode }) {
   const { admin, expired } = session;
   return (
     <AdminContext.Provider value={admin}>
-      <div className="min-h-screen lg:flex">
-        <Sidebar
-          admin={admin}
-          pathname={pathname}
-          onSignOut={() => void signOut()}
-        />
-        <main
-          key={admin.email}
-          className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10"
-        >
-          {canAccess(admin.role, pathname) ? (
-            children
-          ) : (
-            <Card className="space-y-3 p-6">
-              <h1 className="text-lg">Bạn không có quyền dùng mục này</h1>
+      <AuditScopeContext.Provider
+        value={admin.role === "admin" ? auditScopeFor(pathname) : null}
+      >
+        <div className="min-h-screen lg:flex">
+          <Sidebar
+            admin={admin}
+            pathname={pathname}
+            onSignOut={() => void signOut()}
+          />
+          <main
+            key={admin.email}
+            className="min-w-0 flex-1 px-5 py-6 sm:px-8 lg:px-10"
+          >
+            {canAccess(admin.role, pathname) ? (
+              children
+            ) : (
+              <Card className="space-y-3 p-6">
+                <h1 className="text-lg">Bạn không có quyền dùng mục này</h1>
+                <p className="text-sm text-muted">
+                  Tài khoản của bạn thuộc vai trò {ROLE_LABELS[admin.role]}. Hãy
+                  nhờ quản trị viên đổi vai trò nếu cần.
+                </p>
+                <Link
+                  href={homePath(admin.role)}
+                  className="text-sm text-primary-700 underline"
+                >
+                  Về trang chính của bạn
+                </Link>
+              </Card>
+            )}
+          </main>
+        </div>
+        {expired ? (
+          <Modal
+            key={reopened}
+            title="Đăng nhập lại"
+            size="sm"
+            dismissible={false}
+            onClose={() => setReopened((value) => value + 1)}
+          >
+            <div className="space-y-4">
               <p className="text-sm text-muted">
-                Tài khoản của bạn thuộc vai trò {ROLE_LABELS[admin.role]}. Hãy
-                nhờ quản trị viên đổi vai trò nếu cần.
+                Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục, nội dung
+                bạn đang soạn vẫn được giữ.
               </p>
-              <Link
-                href={homePath(admin.role)}
-                className="text-sm text-primary-700 underline"
-              >
-                Về trang chính của bạn
-              </Link>
-            </Card>
-          )}
-        </main>
-      </div>
-      {expired ? (
-        <Modal
-          key={reopened}
-          title="Đăng nhập lại"
-          size="sm"
-          dismissible={false}
-          onClose={() => setReopened((value) => value + 1)}
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-muted">
-              Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục, nội dung
-              bạn đang soạn vẫn được giữ.
-            </p>
-            <LoginForm defaultEmail={admin.email} onSignedIn={signedIn} />
-          </div>
-        </Modal>
-      ) : null}
+              <LoginForm defaultEmail={admin.email} onSignedIn={signedIn} />
+            </div>
+          </Modal>
+        ) : null}
+      </AuditScopeContext.Provider>
     </AdminContext.Provider>
   );
 }
