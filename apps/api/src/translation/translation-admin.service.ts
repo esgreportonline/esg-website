@@ -7,8 +7,11 @@ import { AppError } from "../common/app-error.js";
 import { escapeLike } from "../common/pagination.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { translations, type TranslationLocale } from "../database/schema/index.js";
+import { TRANSLATION_LOCALES, translations, type TranslationLocale } from "../database/schema/index.js";
 import { exactSources, exactTranslation, loadGlossary } from "./glossary.js";
+import { hashText } from "./hash.js";
+import { chunk } from "./translation-memory.service.js";
+import { TRANSLATION_QUERY_CHUNK } from "./translation.constants.js";
 import type { AdminTranslationsQuery, ManualTranslationsInput } from "./translation.schemas.js";
 
 export type TranslationStatus = "manual" | "glossary" | "auto" | "missing";
@@ -61,10 +64,57 @@ export class TranslationAdminService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
-  async list(query: AdminTranslationsQuery): Promise<AdminTranslationList> {
+  async listFor(texts: readonly string[], query: AdminTranslationsQuery): Promise<AdminTranslationList> {
+    for (const part of chunk(texts, TRANSLATION_QUERY_CHUNK)) {
+      await this.db
+        .insert(translations)
+        .values(
+          TRANSLATION_LOCALES.flatMap((locale) =>
+            part.map((text) => ({ sourceHash: hashText(text), locale, sourceText: text })),
+          ),
+        )
+        .onConflictDoNothing();
+    }
+    return this.list(query, texts.map(hashText));
+  }
+
+  async missingCounts(texts: readonly string[]): Promise<Record<TranslationLocale, number>> {
+    const glossary = loadGlossary();
+    const result = { en: 0, fr: 0, zh: 0 } as Record<TranslationLocale, number>;
+    const hashes = new Map(texts.map((text) => [hashText(text), text] as const));
+    for (const locale of TRANSLATION_LOCALES) {
+      const done = new Set<string>();
+      for (const part of chunk([...hashes.keys()], TRANSLATION_QUERY_CHUNK)) {
+        const rows = await this.db
+          .select({
+            sourceHash: translations.sourceHash,
+            autoText: translations.autoText,
+            manualText: translations.manualText,
+          })
+          .from(translations)
+          .where(and(eq(translations.locale, locale), inArray(translations.sourceHash, part)));
+        for (const row of rows) {
+          if (row.manualText !== null || row.autoText !== null) {
+            done.add(row.sourceHash);
+          }
+        }
+      }
+      for (const [hash, text] of hashes) {
+        if (!done.has(hash) && exactTranslation(glossary, text, locale) === null) {
+          result[locale] += 1;
+        }
+      }
+    }
+    return result;
+  }
+
+  async list(query: AdminTranslationsQuery, onlyHashes?: readonly string[]): Promise<AdminTranslationList> {
     const pattern = query.q === undefined ? undefined : `%${escapeLike(query.q)}%`;
     const filter = and(
       eq(translations.locale, query.locale),
+      onlyHashes === undefined
+        ? undefined
+        : sql`${translations.sourceHash} = any(${sql.param([...onlyHashes])}::text[])`,
       statusFilter(query.status, query.locale),
       pattern === undefined
         ? undefined

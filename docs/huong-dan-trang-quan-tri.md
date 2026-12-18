@@ -300,6 +300,17 @@ Mỗi trang quản trị có nút **Lịch sử** ở đầu trang (chỉ tài k
 - Các mục có lịch sử: Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Học và chứng nhận, Chấm bài thực hành, Chứng nhận đã cấp, Tài khoản (kể cả đăng nhập, đăng xuất, đổi mật khẩu), Trạng thái và cài đặt, Dữ liệu tự xóa. Mục Giải pháp carbon chưa lưu dữ liệu nên chưa có.
 - Lịch sử chỉ đọc, không sửa hoặc xóa được từ trang quản trị.
 
+## 5.2 Bản dịch nội dung học tập
+
+Trong trang chi tiết phiên bản học tập có thẻ **Bản dịch**. Thẻ liệt kê toàn bộ chữ học viên đọc (câu hỏi, đáp án, học liệu, bài thực hành) và tình trạng dịch sang tiếng Anh, Pháp, Trung.
+
+1. Bấm **Dịch phần còn thiếu** để máy dịch (cần khóa dịch trên máy chủ). Nếu chưa có khóa, vẫn sửa tay được.
+2. Lọc “Chưa dịch” để xem đoạn còn thiếu, hoặc tìm theo chữ.
+3. Bấm **Sửa** để gõ bản dịch riêng. Bản sửa tay luôn được ưu tiên hơn bản máy.
+4. Đoạn chưa dịch sẽ hiện bằng tiếng Việt cho học viên. Trang Tổng quan có cảnh báo số đoạn còn thiếu, nhưng không chặn xuất bản.
+
+Bản dịch dùng chung cho mọi phiên bản và cho trang Bản dịch chung: câu giống nhau chỉ phải dịch một lần.
+
 ## 6. Giải pháp carbon
 
 Hai trang **Trồng rừng** và **Tín chỉ carbon** là bản mẫu, chưa lưu dữ liệu. Nay phải đăng nhập mới xem được.

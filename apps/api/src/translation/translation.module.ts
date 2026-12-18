@@ -33,6 +33,6 @@ import { TRANSLATOR, type Translator } from "./translator.js";
     TranslationAdminService,
     TranslationService,
   ],
-  exports: [TranslationMemoryService, TranslationService],
+  exports: [TranslationMemoryService, TranslationService, TranslationAdminService],
 })
 export class TranslationModule {}

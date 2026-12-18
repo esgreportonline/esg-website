@@ -29,6 +29,9 @@ import { clientIp } from "../common/client-ip.js";
 import { parseBody } from "../common/parse-body.js";
 import { firstFile, type UploadedFiles } from "../common/uploads.js";
 import { FILE_RULES } from "../files/file-rules.js";
+import type { AdminTranslationList } from "../translation/translation-admin.service.js";
+import { adminTranslationsQuerySchema } from "../translation/translation.schemas.js";
+import { TranslationService } from "../translation/translation.service.js";
 import { LEARNING_IMPORT_MAX_BYTES } from "./learning.constants.js";
 import {
   assetCodeSchema,
@@ -77,7 +80,21 @@ export class LearningAdminController {
   constructor(
     @Inject(LearningAdminService) private readonly service: LearningAdminService,
     @Inject(LearningContentService) private readonly content: LearningContentService,
+    @Inject(TranslationService) private readonly translation: TranslationService,
   ) {}
+
+  @Get(":id/translations")
+  @Header("Cache-Control", "private, no-store")
+  async translations(
+    @Param("id") id: string,
+    @Query() query: unknown,
+  ): Promise<AdminTranslationList & { configured: boolean }> {
+    const result = await this.service.translations(
+      parseBody(uuidParamSchema, id),
+      parseBody(adminTranslationsQuerySchema, query),
+    );
+    return { ...result, configured: this.translation.configured };
+  }
 
   @Get("template")
   async template(@Res({ passthrough: true }) response: Response): Promise<StreamableFile> {

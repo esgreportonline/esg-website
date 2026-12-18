@@ -16,6 +16,9 @@ import {
 import type { AdminIdentity } from "../admin/admin.types.js";
 import type { UploadedFile } from "../common/uploads.js";
 import { FilesService } from "../files/files.service.js";
+import { TranslationAdminService, type AdminTranslationList } from "../translation/translation-admin.service.js";
+import type { AdminTranslationsQuery } from "../translation/translation.schemas.js";
+import { collectReleaseTexts } from "./learning-texts.js";
 import { checkPublishable, requiredAssetCodes } from "./check-publish.js";
 import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
 import type { LearningConfig, PracticeTask } from "../database/schema/index.js";
@@ -115,7 +118,29 @@ export class LearningAdminService {
     @Inject(FilesService) private readonly filesService: FilesService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(APP_ENV) private readonly env: AppEnv,
+    @Inject(TranslationAdminService) private readonly translationAdmin: TranslationAdminService,
   ) {}
+
+  async releaseTexts(releaseId: string): Promise<string[]> {
+    const release = await this.requireRelease(releaseId);
+    const questions = await this.db
+      .select({
+        prompt: learningQuestions.prompt,
+        topic: learningQuestions.topic,
+        options: learningQuestions.options,
+      })
+      .from(learningQuestions)
+      .where(eq(learningQuestions.releaseId, releaseId));
+    const assets = await this.db
+      .select({ title: learningAssets.title, description: learningAssets.description })
+      .from(learningAssets)
+      .where(eq(learningAssets.releaseId, releaseId));
+    return collectReleaseTexts({ questions, assets, practiceTasks: release.config.practiceTasks ?? [] });
+  }
+
+  async translations(releaseId: string, query: AdminTranslationsQuery): Promise<AdminTranslationList> {
+    return this.translationAdmin.listFor(await this.releaseTexts(releaseId), query);
+  }
 
   async list(): Promise<{ releases: ReleaseSummary[] }> {
     const rows = await this.db
@@ -268,7 +293,7 @@ export class LearningAdminService {
         ).length,
       })),
       studyByLevel,
-      issues: checkPublishable({
+      issues: [...checkPublishable({
         questions,
         assets: assets.map((asset) => ({
           code: asset.code,
@@ -278,8 +303,21 @@ export class LearningAdminService {
         })),
         config: release.config,
         allowPending,
-      }),
+      }), ...(await this.translationIssues(id))],
     };
+  }
+
+  private async translationIssues(releaseId: string): Promise<LearningIssue[]> {
+    const missing = await this.translationAdmin.missingCounts(await this.releaseTexts(releaseId));
+    const names = { en: "tiếng Anh", fr: "tiếng Pháp", zh: "tiếng Trung" } as const;
+    return (Object.keys(names) as (keyof typeof names)[])
+      .filter((locale) => missing[locale] > 0)
+      .map((locale) => ({
+        severity: "warning",
+        tab: "BAN_DICH",
+        row: null,
+        message: `Còn ${missing[locale]} đoạn chưa có bản dịch ${names[locale]}. Học viên chọn ngôn ngữ này sẽ thấy phần đó bằng tiếng Việt. Vào thẻ Bản dịch để dịch.`,
+      }));
   }
 
   async uploadAsset(

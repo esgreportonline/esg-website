@@ -45,6 +45,7 @@ import {
   type PracticeOverview,
   type PracticeSubmissionView,
 } from "./practice.service.js";
+import { LearningLocaleInterceptor } from "./learning-locale.interceptor.js";
 
 function attachment(file: OpenedFile, response: Response): StreamableFile {
   const extension = FILE_EXTENSIONS[file.mime as FileMime] ?? "bin";
@@ -60,6 +61,7 @@ function attachment(file: OpenedFile, response: Response): StreamableFile {
 
 @Controller("learning/practice")
 @UseGuards(UserSessionGuard)
+@UseInterceptors(LearningLocaleInterceptor)
 export class PracticeController {
   constructor(
     @Inject(PracticeService) private readonly practice: PracticeService,

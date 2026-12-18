@@ -11,6 +11,7 @@ import {
   Res,
   StreamableFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
 import type { Response } from "express";
 
@@ -29,6 +30,7 @@ import {
   type CatalogLevel,
   type CourseView,
 } from "./learning.service.js";
+import { LearningLocaleInterceptor } from "./learning-locale.interceptor.js";
 
 function parseRange(header: string | undefined): { start: number; end: number } | null {
   if (header === undefined) {
@@ -47,6 +49,7 @@ function parseRange(header: string | undefined): { start: number; end: number } 
 }
 
 @Controller("learning")
+@UseInterceptors(LearningLocaleInterceptor)
 export class LearningController {
   constructor(
     @Inject(LearningService) private readonly learning: LearningService,

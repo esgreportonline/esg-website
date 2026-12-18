@@ -1,11 +1,19 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { sanitizeRichDoc, statItemSchema } from "@esg/shared/node";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { posts, questionBanks, siteStats } from "../database/schema/index.js";
+import {
+  learningAssets,
+  learningQuestions,
+  learningReleases,
+  posts,
+  questionBanks,
+  siteStats,
+} from "../database/schema/index.js";
+import { collectReleaseTexts } from "../learning/learning-texts.js";
 import { loadBankRecords } from "../question-bank/load-bank-records.js";
 import { buildSurveyContent } from "../question-bank/survey-bank.builder.js";
 import { ACHIEVEMENT_STATS_KEY } from "../stats/stats.constants.js";
@@ -54,6 +62,11 @@ export class ContentSourcesService {
       all.push(label);
     }
 
+    for (const text of await this.learningTexts()) {
+      live.push(text);
+      all.push(text);
+    }
+
     return {
       live: uniqueTranslatable(live),
       all: uniqueTranslatable(all),
@@ -71,6 +84,30 @@ export class ContentSourcesService {
     }
     const records = await loadBankRecords(this.db, bank.id, "vi");
     return collectSurveyContentTexts(buildSurveyContent(records));
+  }
+
+  private async learningTexts(): Promise<string[]> {
+    const releases = await this.db
+      .select({ id: learningReleases.id, config: learningReleases.config })
+      .from(learningReleases)
+      .where(inArray(learningReleases.status, ["published", "draft"]));
+    const texts: string[] = [];
+    for (const release of releases) {
+      const questions = await this.db
+        .select({
+          prompt: learningQuestions.prompt,
+          topic: learningQuestions.topic,
+          options: learningQuestions.options,
+        })
+        .from(learningQuestions)
+        .where(eq(learningQuestions.releaseId, release.id));
+      const assets = await this.db
+        .select({ title: learningAssets.title, description: learningAssets.description })
+        .from(learningAssets)
+        .where(eq(learningAssets.releaseId, release.id));
+      texts.push(...collectReleaseTexts({ questions, assets, practiceTasks: release.config.practiceTasks ?? [] }));
+    }
+    return texts;
   }
 
   private async statLabels(): Promise<string[]> {

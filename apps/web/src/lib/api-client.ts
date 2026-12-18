@@ -1,4 +1,5 @@
 import { msg } from "@/features/locale";
+import { getLocaleFromPathname } from "@/features/locale/lib/path";
 
 export const API_BASE = "/api/v1";
 
@@ -109,12 +110,25 @@ export function networkError(): ApiError {
   return new ApiError({ status: 0, code: "network_error", message: NETWORK_ERROR });
 }
 
+function withContentLocale(path: string, init: RequestInit): RequestInit {
+  if (typeof window === "undefined" || !path.startsWith("/learning")) {
+    return init;
+  }
+  const locale = getLocaleFromPathname(window.location.pathname);
+  if (locale === "vi") {
+    return init;
+  }
+  const headers = new Headers(init.headers);
+  headers.set("X-Content-Locale", locale);
+  return { ...init, headers };
+}
+
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       credentials: "same-origin",
-      ...init,
+      ...withContentLocale(path, init),
     });
   } catch {
     throw networkError();

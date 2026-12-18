@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Put, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Put, UseGuards, UseInterceptors } from "@nestjs/common";
 
 import type { AuthUser } from "../auth/auth.types.js";
 import { CurrentUser, UserSessionGuard } from "../auth/user-session.guard.js";
@@ -24,9 +24,11 @@ import {
   type CredentialView,
   type ExamOverview,
 } from "./exam.service.js";
+import { LearningLocaleInterceptor } from "./learning-locale.interceptor.js";
 
 @Controller("learning")
 @UseGuards(UserSessionGuard)
+@UseInterceptors(LearningLocaleInterceptor)
 export class ExamController {
   constructor(
     @Inject(ExamService) private readonly exams: ExamService,

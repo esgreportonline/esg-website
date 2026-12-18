@@ -224,3 +224,11 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Trình phát video: `preload="auto"`, hiện nhãn "Đang tải video…" khi đứng hình chờ dữ liệu, và nút "Tải lại" khi lỗi. Thời gian đứng hình chờ tải không được tính vào thời gian xem hợp lệ.
 - Ảnh (`ZoomableImage`): hiện "Đang tải ảnh…" và nút "Tải lại" khi lỗi.
 - Bài thi: tải trước ảnh của câu kế tiếp; video của câu hỏi dùng `preload="auto"`.
+
+### 15.10 Bản dịch nội dung học tập (en, fr, zh)
+
+- Chữ học viên đọc trong học tập (câu hỏi, đáp án, chủ đề ôn tập, tên và mô tả học liệu, đề bài, điều kiện và tiêu chí thực hành) được đưa vào kho bản dịch chung (`translations`) như bộ câu hỏi khảo sát: máy dịch tự động (Gemini), người quản trị sửa tay, bản sửa tay được ưu tiên, bảng thuật ngữ áp dụng. `ContentSourcesService` thu thập chữ từ phiên bản đã xuất bản và bản nháp, nên việc dịch nền và dọn bản dịch dùng chung cơ chế cũ. Giải thích đáp án, ghi chú nội bộ và nhận xét chấm bài không được dịch.
+- Phía học viên: trình duyệt gửi header `X-Content-Locale` (en, fr, zh; tiếng Việt thì không gửi) cho mọi lời gọi `/learning/*`. `LearningLocaleInterceptor` (gắn vào các controller học viên: danh mục, khóa học, học liệu, thi, thực hành) thay các trường hiển thị trong phản hồi bằng bản dịch, đoạn chưa dịch giữ tiếng Việt. Phản hồi có `Vary: X-Content-Locale`. Đáp án đúng chấm theo thứ tự lựa chọn nên không bị ảnh hưởng. Các trường được dịch: `title`, `description`, `prompt`, `topic`, `deliverables`, `condition`, `format` (chỉ trong đề thực hành), `options`, `reviewTopics`.
+- Phía quản trị: trang chi tiết phiên bản có thẻ **Bản dịch** (`GET /admin/learning/releases/:id/translations`) liệt kê chữ của phiên bản theo ngôn ngữ, tình trạng (Chưa dịch, Dịch máy, Sửa tay, Bảng thuật ngữ), có tìm kiếm, nút "Dịch phần còn thiếu" và sửa tay từng đoạn. Mở thẻ này sẽ tạo sẵn các dòng chưa dịch để sửa tay được ngay cả khi chưa có khóa dịch.
+- Trang Tổng quan cảnh báo (không chặn xuất bản) khi còn đoạn chưa có bản dịch ở từng ngôn ngữ.
+- Chưa dịch: tên cấp, nhóm năng lực, nội dung PDF chứng nhận (đã có trong giao diện cố định hoặc tạo từ mẫu), nhận xét của người chấm.

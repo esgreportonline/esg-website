@@ -21,15 +21,17 @@ import { ReleaseAssetsTab } from "./release-assets-tab";
 import { ReleaseConfigTab } from "./release-config-tab";
 import { ReleasePracticeTab } from "./release-practice-tab";
 import { ReleaseQuestionsTab } from "./release-questions-tab";
+import { ReleaseTranslationsTab } from "./release-translations-tab";
 import { StudyPreview } from "./study-preview";
 
-type TabKey = "overview" | "questions" | "assets" | "practice" | "config";
+type TabKey = "overview" | "questions" | "assets" | "practice" | "translations" | "config";
 
 const TABS: readonly { key: TabKey; label: string }[] = [
   { key: "overview", label: "Tổng quan" },
   { key: "questions", label: "Câu hỏi" },
   { key: "assets", label: "Học liệu" },
   { key: "practice", label: "Thực hành" },
+  { key: "translations", label: "Bản dịch" },
   { key: "config", label: "Cấu hình" },
 ];
 
@@ -201,6 +203,7 @@ export function ReleaseDetailPage({ id }: { id: string }) {
                 onChanged={resource.reload}
               />
             ) : null}
+            {tab === "translations" ? <ReleaseTranslationsTab releaseId={id} onChanged={resource.reload} /> : null}
             {tab === "config" ? (
               <ReleaseConfigTab
                 key={JSON.stringify(detail.config)}
