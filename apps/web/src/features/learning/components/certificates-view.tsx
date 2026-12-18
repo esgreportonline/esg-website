@@ -5,9 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Button, Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
 import { EmailOtpForm } from "@/features/account";
-import { LocaleLink, useT } from "@/features/locale";
+import { LocaleLink, useLocale, useT } from "@/features/locale";
+import { HTML_LANG } from "@/features/locale/constants";
 
 import { CATALOG_PATH, INDUSTRY_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
+import { gradeLabel, levelLabel } from "../certificate/copy";
 import { downloadCertificate } from "../certificate/download-certificate";
 import { fetchCertificates } from "../services/learning.service";
 import type { CredentialView, LearningIndustry } from "../types";
@@ -38,6 +40,7 @@ function linkedInUrl(credential: CredentialView): string {
 
 export function CertificatesView() {
   const t = useT();
+  const locale = useLocale();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export function CertificatesView() {
     setBusy(credential.credentialId);
     setError(null);
     try {
-      await downloadCertificate(credential);
+      await downloadCertificate(credential, locale);
     } catch {
       setError(t("Không tạo được file PDF. Vui lòng thử lại."));
     } finally {
@@ -136,7 +139,7 @@ export function CertificatesView() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-semibold">
-                      Level {credential.level}: {credential.levelName}
+                      {t("Cấp {level}: {name}", { level: credential.level, name: levelLabel(locale, credential.level, credential.levelName) })}
                       {credential.industry === "general"
                         ? ""
                         : ` · ${t(INDUSTRY_LABELS[credential.industry as Exclude<LearningIndustry, "general">])}`}
@@ -156,12 +159,12 @@ export function CertificatesView() {
                   </div>
                   <div>
                     <dt className="text-xs text-muted">{t("Ngày cấp")}</dt>
-                    <dd className="font-medium">{new Date(credential.issuedAt).toLocaleDateString()}</dd>
+                    <dd className="font-medium">{new Date(credential.issuedAt).toLocaleDateString(HTML_LANG[locale])}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">{t("Kết quả")}</dt>
                     <dd className="font-medium">
-                      {credential.scoreTotal} · {credential.grade}
+                      {credential.scoreTotal} · {gradeLabel(locale, credential.grade)}
                     </dd>
                   </div>
                 </dl>

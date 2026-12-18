@@ -8,6 +8,7 @@ import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { ApiError } from "@/lib/api-client";
 
+import { levelLabel } from "../certificate/copy";
 import { CERTIFICATES_PATH, INDUSTRY_LABELS, MY_COURSES_PATH } from "../constants";
 import {
   fetchPractice,
@@ -121,13 +122,14 @@ function statusClass(status: PracticeSubmission["status"]): string {
 
 function Content({ data, onChanged }: { data: PracticeOverview; onChanged: () => Promise<void> }) {
   const t = useT();
+  const locale = useLocale();
   const task = data.task;
   return (
     <>
       <div className="space-y-1">
         <h1 className="text-3xl font-bold text-primary-800">{t("Bài thực hành")}</h1>
         <p className="text-sm text-muted">
-          Level {data.level}: {data.levelName}
+          {t("Cấp {level}: {name}", { level: data.level, name: levelLabel(locale, data.level, data.levelName) })}
           {data.industry === "general" ? "" : ` · ${t(INDUSTRY_LABELS[data.industry as Exclude<LearningIndustry, "general">])}`}
         </p>
       </div>

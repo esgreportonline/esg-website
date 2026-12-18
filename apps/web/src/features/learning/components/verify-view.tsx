@@ -4,8 +4,10 @@ import { BadgeCheck, Download, ShieldX } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button, Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
-import { LocaleLink, useT } from "@/features/locale";
+import { LocaleLink, useLocale, useT } from "@/features/locale";
+import { HTML_LANG } from "@/features/locale/constants";
 
+import { levelLabel } from "../certificate/copy";
 import { downloadCertificate } from "../certificate/download-certificate";
 import { CATALOG_PATH, CERTIFICATES_PATH, INDUSTRY_LABELS } from "../constants";
 import { fetchCertificates, fetchPublicCredential } from "../services/learning.service";
@@ -19,6 +21,7 @@ type State =
 
 export function VerifyView({ credentialId }: { credentialId: string }) {
   const t = useT();
+  const locale = useLocale();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [mine, setMine] = useState<CredentialView | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -57,7 +60,7 @@ export function VerifyView({ credentialId }: { credentialId: string }) {
     setDownloading(true);
     setDownloadFailed(false);
     try {
-      await downloadCertificate(credential);
+      await downloadCertificate(credential, locale);
     } catch {
       setDownloadFailed(true);
     } finally {
@@ -108,7 +111,7 @@ export function VerifyView({ credentialId }: { credentialId: string }) {
               <div>
                 <dt className="text-xs text-muted">{t("Cấp chứng nhận")}</dt>
                 <dd className="font-medium">
-                  Level {state.credential.level}: {state.credential.levelName}
+                  {t("Cấp {level}: {name}", { level: state.credential.level, name: levelLabel(locale, state.credential.level, state.credential.levelName) })}
                   {state.credential.industry === "general"
                     ? ""
                     : ` · ${t(INDUSTRY_LABELS[state.credential.industry as Exclude<LearningIndustry, "general">])}`}
@@ -120,7 +123,7 @@ export function VerifyView({ credentialId }: { credentialId: string }) {
               </div>
               <div>
                 <dt className="text-xs text-muted">{t("Ngày cấp")}</dt>
-                <dd className="font-medium">{new Date(state.credential.issuedAt).toLocaleDateString()}</dd>
+                <dd className="font-medium">{new Date(state.credential.issuedAt).toLocaleDateString(HTML_LANG[locale])}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">{t("Đơn vị cấp")}</dt>
@@ -129,7 +132,7 @@ export function VerifyView({ credentialId }: { credentialId: string }) {
               {state.credential.revokedAt !== null ? (
                 <div>
                   <dt className="text-xs text-muted">{t("Ngày thu hồi")}</dt>
-                  <dd className="font-medium">{new Date(state.credential.revokedAt).toLocaleDateString()}</dd>
+                  <dd className="font-medium">{new Date(state.credential.revokedAt).toLocaleDateString(HTML_LANG[locale])}</dd>
                 </div>
               ) : null}
             </dl>

@@ -1,21 +1,12 @@
 import { Circle, Document, Image, Line, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 
+import type { Locale } from "@/features/locale/constants";
+
 import type { CredentialView } from "../types";
 import { encodeQr, qrPath } from "../lib/qr";
-import {
-  DOMAIN_COLORS,
-  DOMAIN_NAMES,
-  INDUSTRY_NAMES,
-  PATHWAY,
-  PROGRAM_SUMMARIES,
-  PROGRAM_TITLES,
-  containsCjk,
-  displayHost,
-  formatIssueDate,
-  pieShares,
-  verifyUrl,
-  weightNote,
-} from "./model";
+import { certificateCopy, fillCopy, formatCertificateDate } from "./copy";
+import type { CertificateCopy } from "./copy";
+import { DOMAIN_COLORS, containsCjk, displayHost, pieShares, verifyUrl } from "./model";
 
 const GREEN = "#0E3B2E";
 const GREEN_SOFT = "#E8F0EC";
@@ -31,8 +22,20 @@ export const CERT_SANS = "DejaVuSans";
 export const CERT_SERIF = "DejaVuSerif";
 export const CERT_CJK = "NotoSansSC";
 
+interface Ctx {
+  copy: CertificateCopy;
+  sans: string;
+  serif: string;
+  cjk: boolean;
+}
+
+function makeCtx(locale: Locale): Ctx {
+  const cjk = locale === "zh";
+  return { copy: certificateCopy(locale), sans: cjk ? CERT_CJK : CERT_SANS, serif: cjk ? CERT_CJK : CERT_SERIF, cjk };
+}
+
 const styles = StyleSheet.create({
-  page: { fontFamily: CERT_SANS, color: INK, backgroundColor: "#FFFFFF" },
+  page: { color: INK, backgroundColor: "#FFFFFF" },
   eyebrow: { fontSize: 7, letterSpacing: 1.4, color: MUTED },
   label: { fontSize: 6.5, letterSpacing: 1, color: MUTED },
   value: { fontSize: 9, fontWeight: 700, color: INK, marginTop: 4 },
@@ -42,6 +45,14 @@ interface Props {
   credential: CredentialView;
   origin: string;
   logoSrc: string;
+  locale: Locale;
+}
+
+interface PageProps {
+  credential: CredentialView;
+  origin: string;
+  logoSrc: string;
+  c: Ctx;
 }
 
 function polar(cx: number, cy: number, radius: number, fraction: number): [number, number] {
@@ -75,27 +86,30 @@ function QrCode({ url, size }: { url: string; size: number }) {
   );
 }
 
-function CoverPage({ credential, origin, logoSrc }: Props) {
+function CoverPage({ credential, origin, logoSrc, c }: PageProps) {
   const url = verifyUrl(origin, credential.credentialId);
-  const industry = INDUSTRY_NAMES[credential.industry] ?? "";
-  const nameFont = containsCjk(credential.recipientName) ? CERT_CJK : CERT_SERIF;
+  const copy = c.copy;
+  const industry = copy.industries[credential.industry] ?? "";
+  const nameFont = containsCjk(credential.recipientName) ? CERT_CJK : c.serif;
   const levelLabel = String(credential.level).padStart(2, "0");
-  const pathway = PATHWAY[credential.level - 1];
+  const levelCopy = copy.levels[credential.level];
+  const levelName = levelCopy?.name ?? credential.levelName;
+  const grade = copy.grades[credential.grade] ?? credential.grade;
   return (
-    <Page size="A4" orientation="landscape" style={styles.page}>
+    <Page size="A4" orientation="landscape" style={{ ...styles.page, fontFamily: c.sans }}>
       <View style={{ position: "absolute", left: 0, top: 0, width: PAGE_W - PANEL_W, height: 4, backgroundColor: GREEN }} />
       <View style={{ position: "absolute", left: 40, top: 34 }}>
         <Image src={logoSrc} style={{ width: 150, height: 33.6 }} />
       </View>
       <View style={{ position: "absolute", left: 40, top: 100, width: PAGE_W - PANEL_W - 90 }}>
-        <Text style={styles.eyebrow}>ESG LEARNING & CERTIFICATION</Text>
-        <Text style={{ fontFamily: CERT_SERIF, fontWeight: 700, fontSize: 30, color: GREEN, marginTop: 10 }}>
-          CERTIFICATE
+        <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
+        <Text style={{ fontFamily: c.serif, fontWeight: 700, fontSize: 30, color: GREEN, marginTop: 10 }}>
+          {copy.title}
         </Text>
-        <Text style={{ fontFamily: CERT_SERIF, fontWeight: 700, fontSize: 13, color: GREEN, marginTop: 2, letterSpacing: 1 }}>
-          OF COMPLETION
+        <Text style={{ fontFamily: c.serif, fontWeight: 700, fontSize: copy.subtitle.length > 24 ? 10 : 13, color: GREEN, marginTop: 2, letterSpacing: 1 }}>
+          {copy.subtitle}
         </Text>
-        <Text style={{ fontSize: 8, color: MUTED, marginTop: 20 }}>This is to certify that</Text>
+        <Text style={{ fontSize: 8, color: MUTED, marginTop: 20 }}>{copy.certify}</Text>
         <Text
           style={{
             fontFamily: nameFont,
@@ -108,8 +122,8 @@ function CoverPage({ credential, origin, logoSrc }: Props) {
           {credential.recipientName}
         </Text>
         <View style={{ height: 1, backgroundColor: LINE, marginTop: 12, marginBottom: 12 }} />
-        <Text style={{ fontFamily: CERT_SERIF, fontWeight: 700, fontSize: 13, color: INK }}>
-          {PROGRAM_TITLES[credential.level] ?? ""}
+        <Text style={{ fontFamily: c.serif, fontWeight: 700, fontSize: 13, color: INK }}>
+          {levelCopy?.program ?? ""}
         </Text>
         <View
           style={{
@@ -122,24 +136,24 @@ function CoverPage({ credential, origin, logoSrc }: Props) {
           }}
         >
           <Text style={{ fontSize: 8, fontWeight: 700, color: "#FFFFFF", letterSpacing: 0.8 }}>
-            {`LEVEL ${credential.level} / ${credential.levelName.toUpperCase()}${industry === "" ? "" : ` · ${industry.toUpperCase()}`}`}
+            {`${copy.levelWord} ${credential.level} / ${levelName.toUpperCase()}${industry === "" ? "" : ` · ${industry.toUpperCase()}`}`}
           </Text>
         </View>
         <Text style={{ fontSize: 8, color: MUTED, marginTop: 10, lineHeight: 1.5, maxWidth: 440 }}>
-          {PROGRAM_SUMMARIES[credential.level] ?? ""}
+          {levelCopy?.summary ?? ""}
         </Text>
         <View style={{ flexDirection: "row", marginTop: 20, gap: 36 }}>
           <View>
-            <Text style={styles.label}>CREDENTIAL ID</Text>
-            <Text style={styles.value}>{credential.credentialId}</Text>
+            <Text style={styles.label}>{copy.credentialId}</Text>
+            <Text style={{ ...styles.value, fontFamily: CERT_SANS }}>{credential.credentialId}</Text>
           </View>
           <View>
-            <Text style={styles.label}>ISSUE DATE</Text>
-            <Text style={styles.value}>{formatIssueDate(credential.issuedAt)}</Text>
+            <Text style={styles.label}>{copy.issueDate}</Text>
+            <Text style={styles.value}>{formatCertificateDate(credential.issuedAt, copy)}</Text>
           </View>
           <View>
-            <Text style={styles.label}>ASSESSMENT RESULT</Text>
-            <Text style={styles.value}>{`${Math.round(credential.scoreTotal)} / 100  |  ${credential.grade}`}</Text>
+            <Text style={styles.label}>{copy.assessmentResult}</Text>
+            <Text style={styles.value}>{`${Math.round(credential.scoreTotal)} / 100  |  ${grade}`}</Text>
           </View>
         </View>
         <View style={{ flexDirection: "row", marginTop: 30, alignItems: "center", gap: 28 }}>
@@ -164,23 +178,23 @@ function CoverPage({ credential, origin, logoSrc }: Props) {
                 justifyContent: "center",
               }}
             >
-              <Text style={{ fontFamily: CERT_SERIF, fontWeight: 700, fontSize: 18, color: "#FFFFFF" }}>ESG</Text>
-              <Text style={{ fontSize: 4.5, color: "#FFFFFF", letterSpacing: 0.6, marginTop: 1 }}>REPORT ONLINE</Text>
+              <Text style={{ fontFamily: c.serif, fontWeight: 700, fontSize: 18, color: "#FFFFFF" }}>ESG</Text>
+              <Text style={{ fontSize: 4.5, color: "#FFFFFF", letterSpacing: 0.6, marginTop: 1 }}>{copy.reportOnline}</Text>
             </View>
           </View>
           <View>
-            <Text style={styles.label}>ONLINE CREDENTIAL VERIFICATION</Text>
-            <Text style={{ fontSize: 8, marginTop: 5, color: INK }}>{`${displayHost(origin)}/verify/${credential.credentialId}`}</Text>
+            <Text style={styles.label}>{copy.onlineVerification}</Text>
+            <Text style={{ fontSize: 8, marginTop: 5, color: INK, fontFamily: CERT_SANS }}>{`${displayHost(origin)}/verify/${credential.credentialId}`}</Text>
           </View>
           <View>
-            <Text style={styles.label}>COMPETENCY TRANSCRIPT</Text>
-            <Text style={{ fontSize: 8, marginTop: 5, color: MUTED }}>Assessment details on page 02</Text>
+            <Text style={styles.label}>{copy.competencyTranscript}</Text>
+            <Text style={{ fontSize: 8, marginTop: 5, color: MUTED }}>{copy.detailsOnPage2}</Text>
           </View>
         </View>
       </View>
       <View style={{ position: "absolute", left: 40, bottom: 22, width: PAGE_W - PANEL_W - 80 }}>
         <View style={{ height: 0.8, backgroundColor: GOLD, marginBottom: 6 }} />
-        <Text style={{ fontSize: 6, color: MUTED }}>Issued under the ESG Report Online learning and competency framework.</Text>
+        <Text style={{ fontSize: 6, color: MUTED }}>{copy.framework}</Text>
       </View>
       <View
         style={{
@@ -194,8 +208,8 @@ function CoverPage({ credential, origin, logoSrc }: Props) {
           paddingTop: 40,
         }}
       >
-        <Text style={{ fontSize: 8, letterSpacing: 1.6, color: "#FFFFFF", fontWeight: 700 }}>ESG LEARNING</Text>
-        <Text style={{ fontSize: 6.5, letterSpacing: 1.2, color: "#B8CCC3", marginTop: 4 }}>CREDENTIAL</Text>
+        <Text style={{ fontSize: 8, letterSpacing: 1.6, color: "#FFFFFF", fontWeight: 700 }}>{copy.sideTitle}</Text>
+        <Text style={{ fontSize: 6.5, letterSpacing: 1.2, color: "#B8CCC3", marginTop: 4 }}>{copy.sideSubtitle}</Text>
         <View
           style={{
             marginTop: 28,
@@ -208,25 +222,25 @@ function CoverPage({ credential, origin, logoSrc }: Props) {
             justifyContent: "center",
           }}
         >
-          <Text style={{ fontSize: 6.5, letterSpacing: 1.4, color: GOLD }}>LEVEL</Text>
-          <Text style={{ fontFamily: CERT_SERIF, fontSize: 32, color: "#FFFFFF" }}>{levelLabel}</Text>
+          <Text style={{ fontSize: 6.5, letterSpacing: 1.4, color: GOLD }}>{copy.levelWord}</Text>
+          <Text style={{ fontFamily: c.serif, fontSize: 32, color: "#FFFFFF" }}>{levelLabel}</Text>
         </View>
         <Text style={{ marginTop: 18, fontSize: 9, fontWeight: 700, color: "#FFFFFF", letterSpacing: 0.8 }}>
-          {credential.levelName.toUpperCase()}
+          {levelName.toUpperCase()}
         </Text>
         <Text style={{ marginTop: 4, fontSize: 5.5, color: "#B8CCC3", letterSpacing: 0.8, textAlign: "center", paddingHorizontal: 12 }}>
-          {(pathway?.text ?? "").toUpperCase()}
+          {(levelCopy?.text ?? "").toUpperCase()}
         </Text>
         <Svg width={80} height={12} style={{ marginTop: 12 }}>
           <Line x1={6} y1={6} x2={74} y2={6} stroke="#5E8575" strokeWidth={0.8} />
-          {PATHWAY.map((item, index) => (
+          {[1, 2, 3, 4, 5].map((level, index) => (
             <Circle
-              key={item.level}
+              key={level}
               cx={6 + index * 17}
               cy={6}
-              r={item.level === credential.level ? 3.4 : 2.4}
-              fill={item.level === credential.level ? GOLD : GREEN}
-              stroke={item.level === credential.level ? GOLD : "#8FB0A2"}
+              r={level === credential.level ? 3.4 : 2.4}
+              fill={level === credential.level ? GOLD : GREEN}
+              stroke={level === credential.level ? GOLD : "#8FB0A2"}
               strokeWidth={0.8}
             />
           ))}
@@ -234,9 +248,9 @@ function CoverPage({ credential, origin, logoSrc }: Props) {
         <View style={{ marginTop: 24, backgroundColor: "#FFFFFF", borderRadius: 6, padding: 8 }}>
           <QrCode url={url} size={96} />
         </View>
-        <Text style={{ marginTop: 10, fontSize: 6.5, color: "#FFFFFF", letterSpacing: 1, fontWeight: 700 }}>SCAN TO VERIFY</Text>
-        <Text style={{ fontSize: 6.5, color: "#FFFFFF", letterSpacing: 1, fontWeight: 700, marginTop: 2 }}>CREDENTIAL</Text>
-        <Text style={{ marginTop: 4, fontSize: 6.5, color: "#B8CCC3" }}>{displayHost(origin)}</Text>
+        <Text style={{ marginTop: 10, fontSize: 6.5, color: "#FFFFFF", letterSpacing: 1, fontWeight: 700 }}>{copy.scanLine1}</Text>
+        <Text style={{ fontSize: 6.5, color: "#FFFFFF", letterSpacing: 1, fontWeight: 700, marginTop: 2 }}>{copy.scanLine2}</Text>
+        <Text style={{ marginTop: 4, fontSize: 6.5, color: "#B8CCC3", fontFamily: CERT_SANS }}>{displayHost(origin)}</Text>
         <Text style={{ position: "absolute", bottom: 22, fontSize: 7, color: "#B8CCC3", letterSpacing: 1 }}>01 / 02</Text>
       </View>
     </Page>
@@ -260,7 +274,7 @@ function ScoreRing({ score }: { score: number }) {
   );
 }
 
-function DomainPie({ credential }: { credential: CredentialView }) {
+function DomainPie({ credential, c }: { credential: CredentialView; c: Ctx }) {
   const { slices, total } = pieShares(credential.domains);
   const size = 104;
   const center = size / 2;
@@ -269,7 +283,7 @@ function DomainPie({ credential }: { credential: CredentialView }) {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
       {slices.length === 0 ? (
         <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 7, color: MUTED, textAlign: "center" }}>No domain points earned yet</Text>
+          <Text style={{ fontSize: 7, color: MUTED, textAlign: "center" }}>{c.copy.noDomainPoints}</Text>
         </View>
       ) : (
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -298,20 +312,20 @@ function DomainPie({ credential }: { credential: CredentialView }) {
           return (
             <View key={item.domain} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
               <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: DOMAIN_COLORS[item.domain] ?? GREEN }} />
-              <Text style={{ fontSize: 6, width: 62 }}>{DOMAIN_NAMES[item.domain] ?? item.domain}</Text>
-              <Text style={{ fontSize: 6, fontWeight: 700 }}>{slice === undefined ? "N/A" : `${slice.share.toFixed(1)}%`}</Text>
+              <Text style={{ fontSize: 6, width: 62 }}>{c.copy.domains[item.domain] ?? item.domain}</Text>
+              <Text style={{ fontSize: 6, fontWeight: 700 }}>{slice === undefined ? c.copy.notApplicable : `${slice.share.toFixed(1)}%`}</Text>
             </View>
           );
         })}
         <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 2 }}>
-          {total > 0 ? `Share of ${total} points earned across domains` : "No points earned across domains"}
+          {total > 0 ? fillCopy(c.copy.shareOfPoints, { total }) : c.copy.noPointsAcross}
         </Text>
       </View>
     </View>
   );
 }
 
-function ProfileChart({ credential }: { credential: CredentialView }) {
+function ProfileChart({ credential, c }: { credential: CredentialView; c: Ctx }) {
   const width = 250;
   const height = 118;
   const left = 22;
@@ -343,7 +357,7 @@ function ProfileChart({ credential }: { credential: CredentialView }) {
       ))}
       <Line x1={left} y1={y(80)} x2={left + plotW} y2={y(80)} stroke={GOLD} strokeWidth={0.8} strokeDasharray="3 2" />
       {[0, 20, 40, 60, 80, 100].map((tick) => (
-        <Text key={`t${tick}`} x={left - 4} y={y(tick) + 2} style={{ fontSize: 5, fontFamily: CERT_SANS }} fill={MUTED} textAnchor="end">
+        <Text key={`t${tick}`} x={left - 4} y={y(tick) + 2} style={{ fontSize: 5, fontFamily: c.sans }} fill={MUTED} textAnchor="end">
           {String(tick)}
         </Text>
       ))}
@@ -365,11 +379,11 @@ function ProfileChart({ credential }: { credential: CredentialView }) {
       )}
       {points.map(({ item, index }) =>
         item.score === null ? (
-          <Text key={`n${item.domain}`} x={x(index)} y={y(0) - 4} style={{ fontSize: 5.5, fontFamily: CERT_SANS }} fill={MUTED} textAnchor="middle">
-            N/A
+          <Text key={`n${item.domain}`} x={x(index)} y={y(0) - 4} style={{ fontSize: 5.5, fontFamily: c.sans }} fill={MUTED} textAnchor="middle">
+            {c.copy.notApplicable}
           </Text>
         ) : (
-          <Text key={`v${item.domain}`} x={x(index)} y={y(item.score) - 5} style={{ fontSize: 6, fontWeight: 700, fontFamily: CERT_SANS }} fill={INK} textAnchor="middle">
+          <Text key={`v${item.domain}`} x={x(index)} y={y(item.score) - 5} style={{ fontSize: 6, fontWeight: 700, fontFamily: c.sans }} fill={INK} textAnchor="middle">
             {String(Math.round(item.score))}
           </Text>
         ),
@@ -378,7 +392,7 @@ function ProfileChart({ credential }: { credential: CredentialView }) {
   );
 }
 
-function GradeBar({ score, grade }: { score: number; grade: string }) {
+function GradeBar({ score, grade, c }: { score: number; grade: string; c: Ctx }) {
   const width = PAGE_W - 80;
   const parts = [
     { from: 0, to: 60, color: "#E86A64", label: "0-59", name: "Not yet passed" },
@@ -397,8 +411,8 @@ function GradeBar({ score, grade }: { score: number; grade: string }) {
       <View style={{ flexDirection: "row", marginTop: 6 }}>
         {parts.map((part) => (
           <View key={part.label} style={{ width: ((part.to - part.from) / 100) * width, alignItems: "center" }}>
-            <Text style={{ fontSize: 6, fontWeight: part.name === grade ? 700 : 400 }}>{part.label}</Text>
-            <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 1 }}>{part.name}</Text>
+            <Text style={{ fontSize: 6, fontWeight: part.name === grade ? 700 : 400 }}>{c.cjk ? part.label.replace("-", "–") : part.label}</Text>
+            <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 1 }}>{c.copy.grades[part.name] ?? part.name}</Text>
           </View>
         ))}
       </View>
@@ -414,12 +428,15 @@ function GradeBar({ score, grade }: { score: number; grade: string }) {
   );
 }
 
-function TranscriptPage({ credential, logoSrc }: Props) {
-  const nameFont = containsCjk(credential.recipientName) ? CERT_CJK : CERT_SANS;
-  const industry = INDUSTRY_NAMES[credential.industry] ?? "";
+function TranscriptPage({ credential, logoSrc, c }: PageProps) {
+  const copy = c.copy;
+  const nameFont = containsCjk(credential.recipientName) ? CERT_CJK : c.sans;
+  const industry = copy.industries[credential.industry] ?? "";
+  const levelName = copy.levels[credential.level]?.name ?? credential.levelName;
+  const grade = copy.grades[credential.grade] ?? credential.grade;
   const score = Math.round(credential.scoreTotal);
   return (
-    <Page size="A4" orientation="landscape" style={{ ...styles.page, paddingHorizontal: 40 }}>
+    <Page size="A4" orientation="landscape" style={{ ...styles.page, fontFamily: c.sans, paddingHorizontal: 40 }}>
       <View style={{ position: "absolute", left: 0, top: 0, width: PAGE_W, height: 4, backgroundColor: GREEN }} />
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 26 }}>
         <Image src={logoSrc} style={{ width: 130, height: 29 }} />
@@ -427,67 +444,68 @@ function TranscriptPage({ credential, logoSrc }: Props) {
           <Text style={{ fontFamily: nameFont, fontSize: 7.5, fontWeight: 700, color: GREEN }}>
             {credential.recipientName.toUpperCase()}
           </Text>
-          <Text style={{ fontSize: 6.5, color: MUTED, marginTop: 3 }}>{credential.credentialId}</Text>
+          <Text style={{ fontSize: 6.5, color: MUTED, marginTop: 3, fontFamily: CERT_SANS }}>{credential.credentialId}</Text>
         </View>
       </View>
       <View style={{ height: 0.6, backgroundColor: LINE, marginTop: 14 }} />
-      <Text style={{ fontFamily: CERT_SERIF, fontWeight: 700, fontSize: 22, color: GREEN, marginTop: 14 }}>
-        COMPETENCY TRANSCRIPT
+      <Text style={{ fontFamily: c.serif, fontWeight: 700, fontSize: 22, color: GREEN, marginTop: 14 }}>
+        {copy.transcriptTitle}
       </Text>
       <Text style={{ fontSize: 6.5, letterSpacing: 0.8, color: MUTED, marginTop: 6 }}>
-        {`LEVEL ${credential.level} - ${credential.levelName.toUpperCase()}${industry === "" ? "" : ` · ${industry.toUpperCase()}`}  |  ASSESSMENT RESULTS & CERTIFICATION PATHWAY`}
+        {`${copy.levelWord} ${credential.level} ${c.cjk ? "–" : "-"} ${levelName.toUpperCase()}${industry === "" ? "" : ` · ${industry.toUpperCase()}`}  |  ${copy.transcriptMeta}`}
       </Text>
       <View style={{ flexDirection: "row", marginTop: 18, gap: 18 }}>
         <View style={{ width: 150 }}>
-          <Text style={styles.label}>OVERALL RESULT</Text>
+          <Text style={styles.label}>{copy.overallResult}</Text>
           <View style={{ marginTop: 8, alignItems: "center", justifyContent: "center", width: 118, height: 118 }}>
             <ScoreRing score={credential.scoreTotal} />
             <View style={{ position: "absolute", alignItems: "center" }}>
-              <Text style={{ fontFamily: CERT_SERIF, fontWeight: 700, fontSize: 30, color: GREEN }}>{String(score)}</Text>
+              <Text style={{ fontFamily: c.serif, fontWeight: 700, fontSize: 30, color: GREEN }}>{String(score)}</Text>
               <Text style={{ fontSize: 6.5, color: MUTED }}>/ 100</Text>
             </View>
           </View>
           <Text style={{ marginTop: 6, width: 118, textAlign: "center", fontSize: 7.5, fontWeight: 700, color: GOLD, letterSpacing: 0.8 }}>
-            {credential.grade.toUpperCase()}
+            {grade.toUpperCase()}
           </Text>
-          <Text style={{ width: 118, textAlign: "center", fontSize: 6, color: MUTED, marginTop: 3 }}>Pass score: 80 / 100</Text>
+          <Text style={{ width: 118, textAlign: "center", fontSize: 6, color: MUTED, marginTop: 3 }}>{copy.passScoreFull}</Text>
         </View>
         <View style={{ width: 250 }}>
-          <Text style={styles.label}>DOMAIN SCORE SHARE</Text>
+          <Text style={styles.label}>{copy.domainShare}</Text>
           <View style={{ marginTop: 14 }}>
-            <DomainPie credential={credential} />
+            <DomainPie credential={credential} c={c} />
           </View>
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={styles.label}>COMPETENCY PROFILE</Text>
-            <Text style={{ fontSize: 6, color: MUTED }}>Pass: 80</Text>
+            <Text style={styles.label}>{copy.competencyProfile}</Text>
+            <Text style={{ fontSize: 6, color: MUTED }}>{copy.passShort}</Text>
           </View>
           <View style={{ marginTop: 6 }}>
-            <ProfileChart credential={credential} />
+            <ProfileChart credential={credential} c={c} />
           </View>
           <View style={{ flexDirection: "row", width: 250, marginLeft: 22, marginTop: -2 }}>
             {credential.domains.map((item) => (
               <Text key={item.domain} style={{ flex: 1, fontSize: 5, color: MUTED, textAlign: "center" }}>
-                {DOMAIN_NAMES[item.domain] ?? item.domain}
+                {copy.domains[item.domain] ?? item.domain}
               </Text>
             ))}
           </View>
         </View>
       </View>
       <View style={{ marginTop: 34 }}>
-        <GradeBar score={credential.scoreTotal} grade={credential.grade} />
+        <GradeBar score={credential.scoreTotal} grade={credential.grade} c={c} />
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 40 }}>
-        <Text style={styles.label}>FIVE-LEVEL CERTIFICATION PATHWAY</Text>
-        <Text style={{ fontSize: 6.5, color: MUTED }}>{`Certified level: ${String(credential.level).padStart(2, "0")} / 05`}</Text>
+        <Text style={styles.label}>{copy.pathwayTitle}</Text>
+        <Text style={{ fontSize: 6.5, color: MUTED }}>{fillCopy(copy.certifiedLevel, { level: String(credential.level).padStart(2, "0") })}</Text>
       </View>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-        {PATHWAY.map((item) => {
-          const active = item.level === credential.level;
+        {[1, 2, 3, 4, 5].map((level) => {
+          const item = copy.levels[level];
+          const active = level === credential.level;
           return (
             <View
-              key={item.level}
+              key={level}
               style={{
                 flex: 1,
                 borderRadius: 3,
@@ -498,22 +516,22 @@ function TranscriptPage({ credential, logoSrc }: Props) {
                 minHeight: 78,
               }}
             >
-              <Text style={{ fontSize: 5.5, letterSpacing: 1, color: MUTED }}>{`LEVEL ${String(item.level).padStart(2, "0")}`}</Text>
-              <Text style={{ fontSize: 8, fontWeight: 700, marginTop: 5 }}>{item.name}</Text>
-              <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 4 }}>Pass score: 80-100</Text>
-              <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 5, lineHeight: 1.4 }}>{item.text}</Text>
+              <Text style={{ fontSize: 5.5, letterSpacing: 1, color: MUTED }}>{`${copy.levelWord} ${String(level).padStart(2, "0")}`}</Text>
+              <Text style={{ fontSize: 8, fontWeight: 700, marginTop: 5 }}>{item?.name ?? ""}</Text>
+              <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 4 }}>{copy.passRange}</Text>
+              <Text style={{ fontSize: 5.5, color: MUTED, marginTop: 5, lineHeight: 1.4 }}>{item?.text ?? ""}</Text>
             </View>
           );
         })}
       </View>
       <Text style={{ fontSize: 6, color: MUTED, marginTop: 8 }}>
-        Each level requires its own assessment and practical tasks. A high score alone does not confer a higher level.
+        {copy.pathwayNote}
       </Text>
       <View style={{ position: "absolute", left: 40, right: 40, bottom: 20 }}>
         <View style={{ height: 0.6, backgroundColor: LINE, marginBottom: 6 }} />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <Text style={{ fontSize: 5.5, color: MUTED, maxWidth: 560 }}>
-            {`${weightNote(credential.domains)} Pie shares = domain points / total domain points. Results apply to this level.`}
+            {`${weightText(credential.domains, copy)} ${copy.pieNote}`}
           </Text>
           <Text style={{ fontSize: 6.5, color: MUTED, letterSpacing: 1 }}>02 / 02</Text>
         </View>
@@ -522,15 +540,24 @@ function TranscriptPage({ credential, logoSrc }: Props) {
   );
 }
 
+function weightText(domains: CredentialView["domains"], copy: CertificateCopy): string {
+  const maxes = domains.filter((item) => item.max > 0).map((item) => item.max);
+  const equal = maxes.length > 0 && maxes.every((value) => value === maxes[0]);
+  return equal ? copy.weightEqual : copy.weightUneven;
+}
+
 export function CertificateDocument(props: Props) {
+  const c = makeCtx(props.locale);
+  const page = { credential: props.credential, origin: props.origin, logoSrc: props.logoSrc, c };
   return (
     <Document
       title={`ESG Report Online - ${props.credential.credentialId}`}
       author="ESG Report Online"
-      subject={`Level ${props.credential.level} ${props.credential.levelName}`}
+      subject={`${c.copy.levelWord} ${props.credential.level} ${c.copy.levels[props.credential.level]?.name ?? props.credential.levelName}`}
+      language={props.locale === "zh" ? "zh-CN" : props.locale}
     >
-      <CoverPage {...props} />
-      <TranscriptPage {...props} />
+      <CoverPage {...page} />
+      <TranscriptPage {...page} />
     </Document>
   );
 }

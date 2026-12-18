@@ -1,5 +1,6 @@
 import { pdf } from "@react-pdf/renderer";
 
+import type { Locale } from "@/features/locale/constants";
 import { registerReportFonts } from "@/features/survey/report/fonts";
 
 import type { CredentialView } from "../types";
@@ -11,6 +12,7 @@ const LOGO_PATH = "/logo-full.png";
 export async function generateCertificateBlob(
   credential: CredentialView,
   origin: string,
+  locale: Locale = "en",
   assetBase: string = "",
   fontBaseUrl: string = `${assetBase}${FONT_BASE_URL}`,
 ): Promise<Blob> {
@@ -20,6 +22,7 @@ export async function generateCertificateBlob(
   const document = CertificateDocument({
     credential,
     origin,
+    locale,
     logoSrc: `${assetBase}${LOGO_PATH}`,
   });
   return pdf(document).toBlob();

@@ -380,3 +380,7 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 - Tệp của dữ liệu đã dọn còn trên máy chủ thêm 7 ngày. Cần lấy lại một tệp thì báo bộ phận kỹ thuật ngay trong thời gian này; cách này không đưa hồ sơ đã xóa trở lại danh sách.
 - Các quy tắc trên áp dụng cho mọi báo cáo tạo trên website từ giai đoạn 8. Báo cáo cũ còn trên Google Drive chưa nằm trong hệ thống này.
 
+### 5.3 Nhận xét chấm bài và chứng nhận đa ngôn ngữ
+
+- Nhận xét bạn viết khi chấm bài thực hành sẽ xuất hiện ở trang **Bản dịch** (hệ thống) để dịch máy hoặc sửa tay; học viên chọn en, fr, zh sẽ thấy bản dịch, chưa dịch thì thấy tiếng Việt. Viết nhận xét ngắn, rõ ý để dịch chính xác.
+- File PDF chứng nhận tự đổi theo ngôn ngữ học viên đang chọn, không cần cấu hình gì ở trang quản trị.

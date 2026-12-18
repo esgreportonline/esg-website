@@ -5,6 +5,7 @@ export interface ReleaseTextSource {
   questions: readonly { prompt: string; topic: string; options: readonly string[] }[];
   assets: readonly { title: string; description: string }[];
   practiceTasks: readonly PracticeTask[];
+  reviewComments?: readonly string[];
 }
 
 export function collectReleaseTexts(source: ReleaseTextSource): string[] {
@@ -21,10 +22,11 @@ export function collectReleaseTexts(source: ReleaseTextSource): string[] {
       texts.push(criterion.title, criterion.description);
     }
   }
+  texts.push(...(source.reviewComments ?? []));
   return uniqueTranslatable(texts.map((text) => text.trim()).filter((text) => text !== ""));
 }
 
-const STRING_KEYS: ReadonlySet<string> = new Set(["title", "description", "prompt", "topic", "deliverables", "condition"]);
+const STRING_KEYS: ReadonlySet<string> = new Set(["title", "description", "prompt", "topic", "deliverables", "condition", "comment"]);
 const ARRAY_KEYS: ReadonlySet<string> = new Set(["options", "reviewTopics"]);
 
 function isPlain(value: unknown): value is Record<string, unknown> {

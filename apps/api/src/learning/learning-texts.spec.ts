@@ -68,3 +68,13 @@ describe("response texts", () => {
     expect(body.questions[0]?.prompt).toBe(" Câu 1 ");
   });
 });
+
+describe("review comments", () => {
+  it("collects review comments and translates the comment key", () => {
+    expect(collectReleaseTexts({ questions: [], assets: [], practiceTasks: [], reviewComments: [" Làm tốt ", ""] })).toEqual(["Làm tốt"]);
+    const map = new Map([["Làm tốt", "Well done"]]);
+    expect(applyResponseTexts({ review: { comment: "Làm tốt", decision: "approved" } }, map)).toEqual({
+      review: { comment: "Well done", decision: "approved" },
+    });
+  });
+});

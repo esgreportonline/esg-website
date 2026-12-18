@@ -8,6 +8,7 @@ import { DATABASE } from "../database/database.constants.js";
 import {
   learningAssets,
   learningQuestions,
+  learningPracticeReviews,
   learningReleases,
   posts,
   questionBanks,
@@ -106,6 +107,13 @@ export class ContentSourcesService {
         .from(learningAssets)
         .where(eq(learningAssets.releaseId, release.id));
       texts.push(...collectReleaseTexts({ questions, assets, practiceTasks: release.config.practiceTasks ?? [] }));
+    }
+    const reviews = await this.db.select({ comment: learningPracticeReviews.comment }).from(learningPracticeReviews);
+    for (const review of reviews) {
+      const comment = review.comment.trim();
+      if (comment !== "") {
+        texts.push(comment);
+      }
     }
     return texts;
   }

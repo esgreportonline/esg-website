@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Card, Container, LoadingRegion, Modal, Skeleton } from "@/components/ui";
 import { EmailOtpForm } from "@/features/account";
-import { LocaleLink, useT } from "@/features/locale";
+import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { ApiError } from "@/lib/api-client";
 
+import { gradeLabel } from "../certificate/copy";
 import { CATALOG_PATH, CERTIFICATES_PATH, DOMAIN_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
 import { fetchAttempt, fetchSignedIn, saveAnswers, submitAttempt } from "../services/learning.service";
 import { ZoomableImage } from "./zoomable-image";
@@ -360,6 +361,7 @@ function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: A
 
 function ResultPanel({ result }: { result: ResultView }) {
   const t = useT();
+  const locale = useLocale();
   return (
     <div className="space-y-6">
       <Card className="space-y-4 p-6 text-center">
@@ -367,7 +369,7 @@ function ResultPanel({ result }: { result: ResultView }) {
           {result.passedTheory ? t("Bạn đã đạt bài thi") : t("Bạn chưa đạt bài thi")}
         </p>
         <p className="text-5xl font-bold text-primary-800">{result.scoreTotal}</p>
-        <p className="text-sm text-muted">{t("trên 100 điểm · {grade}", { grade: result.grade })}</p>
+        <p className="text-sm text-muted">{t("trên 100 điểm · {grade}", { grade: gradeLabel(locale, result.grade) })}</p>
         <dl className="mx-auto grid max-w-md grid-cols-3 gap-3 text-sm">
           <div>
             <dt className="text-xs text-muted">{t("Nội dung ESG")}</dt>
