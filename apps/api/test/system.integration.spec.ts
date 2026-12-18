@@ -7,8 +7,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { runMigrations } from "../src/database/migrate.js";
 import { adminSession } from "./helpers/admin-session.js";
-import { createTestApp, resetState, type TestApp } from "./helpers/create-test-app.js";
-import { createTemporaryDatabase, type TemporaryDatabase } from "./helpers/test-database.js";
+import {
+  createTestApp,
+  resetState,
+  type TestApp,
+} from "./helpers/create-test-app.js";
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from "./helpers/test-database.js";
 
 const OLD_PASSWORD = "mat-khau-thu-nghiem-123";
 const NEW_PASSWORD = "mat-khau-hoan-toan-moi-456";
@@ -26,7 +33,10 @@ function get(path: string) {
   return http().get(`/api/v1/admin${path}`).set("Cookie", cookie);
 }
 
-async function insertEmail(status: string, payload: object = { code: "TV-1" }): Promise<string> {
+async function insertEmail(
+  status: string,
+  payload: object = { code: "TV-1" },
+): Promise<string> {
   const result = await database.pool.query<{ id: string }>(
     "insert into email_outbox (to_email, template, payload, status, attempts, error) values ('a@example.com', 'inquiry_notice', $1, $2, 5, 'Lỗi thử') returning id",
     [JSON.stringify(payload), status],
@@ -73,10 +83,9 @@ describe("quyền truy cập hệ thống", () => {
     await adminSession(testApp.app, database.pool, "content");
     cookie = await adminSession(testApp.app, database.pool, "ops");
     const response = await get("/assignees").expect(200);
-    expect(response.body.assignees.map((item: { role: string }) => item.role).sort()).toEqual([
-      "admin",
-      "ops",
-    ]);
+    expect(
+      response.body.assignees.map((item: { role: string }) => item.role).sort(),
+    ).toEqual(["admin", "ops"]);
     cookie = await adminSession(testApp.app, database.pool, "content");
     await get("/assignees").expect(403);
   });
@@ -88,28 +97,41 @@ describe("đổi mật khẩu", () => {
 
   it("đổi được mật khẩu, giữ phiên hiện tại và thoát các phiên khác", async () => {
     const other = await adminSession(testApp.app, database.pool, "admin");
-    await change({ currentPassword: OLD_PASSWORD, newPassword: NEW_PASSWORD }).expect(204);
+    await change({
+      currentPassword: OLD_PASSWORD,
+      newPassword: NEW_PASSWORD,
+    }).expect(204);
 
     await get("/me").expect(200);
     await http().get("/api/v1/admin/me").set("Cookie", other).expect(401);
     const login = (password: string) =>
-      http().post("/api/v1/admin/login").send({ email: "admin@example.com", password });
+      http()
+        .post("/api/v1/admin/login")
+        .send({ email: "admin@example.com", password });
     await login(OLD_PASSWORD).expect(401);
     await login(NEW_PASSWORD).expect(200);
   });
 
   it("từ chối mật khẩu cũ sai, mật khẩu ngắn và mật khẩu trùng", async () => {
-    const wrong = await change({ currentPassword: "sai-sai-sai-sai", newPassword: NEW_PASSWORD }).expect(400);
+    const wrong = await change({
+      currentPassword: "sai-sai-sai-sai",
+      newPassword: NEW_PASSWORD,
+    }).expect(400);
     expect(wrong.body.error.code).toBe("wrong_password");
-    await change({ currentPassword: OLD_PASSWORD, newPassword: "ngan" }).expect(400);
-    await change({ currentPassword: OLD_PASSWORD, newPassword: OLD_PASSWORD }).expect(400);
+    await change({ currentPassword: OLD_PASSWORD, newPassword: "ngan" }).expect(
+      400,
+    );
+    await change({
+      currentPassword: OLD_PASSWORD,
+      newPassword: OLD_PASSWORD,
+    }).expect(400);
   });
 });
 
 describe("việc nền", () => {
-  it("liệt kê 12 việc và chạy ngay được", async () => {
+  it("liệt kê 14 việc và chạy ngay được", async () => {
     const list = await get("/jobs").expect(200);
-    expect(list.body.jobs).toHaveLength(12);
+    expect(list.body.jobs).toHaveLength(14);
 
     const run = await http()
       .post("/api/v1/admin/jobs/cleanup-sessions/run")
@@ -117,7 +139,10 @@ describe("việc nền", () => {
       .expect(200);
     expect(run.body.outcome).toBe("ran");
     expect(run.body.job.lastRun.status).toBe("succeeded");
-    await http().post("/api/v1/admin/jobs/khong-co/run").set("Cookie", cookie).expect(404);
+    await http()
+      .post("/api/v1/admin/jobs/khong-co/run")
+      .set("Cookie", cookie)
+      .expect(404);
   });
 });
 
@@ -136,11 +161,18 @@ describe("thư gửi lỗi", () => {
     await post(removable).expect(409);
     await post(failed).expect(204);
     await post(failed).expect(409);
-    await http().delete(`/api/v1/admin/outbox/${removable}`).set("Cookie", cookie).expect(204);
+    await http()
+      .delete(`/api/v1/admin/outbox/${removable}`)
+      .set("Cookie", cookie)
+      .expect(204);
 
     const after = await get("/outbox?status=pending").expect(200);
     expect(after.body.items).toHaveLength(1);
-    expect(after.body.items[0]).toMatchObject({ id: failed, attempts: 0, error: null });
+    expect(after.body.items[0]).toMatchObject({
+      id: failed,
+      attempts: 0,
+      error: null,
+    });
   });
 });
 
@@ -155,7 +187,10 @@ describe("kiểm tra tệp", () => {
     await writeFile(old, "cu");
     const past = new Date(Date.now() - 48 * 60 * 60 * 1000);
     await utimes(old, past, past);
-    await writeFile(join(folder, "00000000-0000-4000-8000-000000000003"), "moi");
+    await writeFile(
+      join(folder, "00000000-0000-4000-8000-000000000003"),
+      "moi",
+    );
 
     const health = await get("/files/health").expect(200);
     expect(health.body.missingTotal).toBe(1);
@@ -167,7 +202,9 @@ describe("kiểm tra tệp", () => {
       .set("Cookie", cookie)
       .expect(200);
     expect(cleaned.body).toEqual({ removed: 1 });
-    expect((await get("/files/health").expect(200)).body.untracked.count).toBe(1);
+    expect((await get("/files/health").expect(200)).body.untracked.count).toBe(
+      1,
+    );
   });
 });
 
@@ -177,7 +214,12 @@ describe("cài đặt", () => {
   const inquire = () =>
     http()
       .post("/api/v1/inquiries")
-      .send({ kind: "consulting", companyName: "Công ty A", contactEmail: "a@example.com", contactConsent: true })
+      .send({
+        kind: "consulting",
+        companyName: "Công ty A",
+        contactEmail: "a@example.com",
+        contactConsent: true,
+      })
       .expect(201);
   const recipients = async () =>
     (
@@ -198,14 +240,24 @@ describe("cài đặt", () => {
     await save({ inquiryNotifyEmail: null }).expect(200);
     await inquire();
 
-    expect(await recipients()).toEqual(["env@example.com", "moi@example.com", "env@example.com"]);
+    expect(await recipients()).toEqual([
+      "env@example.com",
+      "moi@example.com",
+      "env@example.com",
+    ]);
   });
 
   it("lưu số ngày mời đánh giá và giới hạn 1 đến 29", async () => {
     await save({ feedbackInviteDelayDays: 0 }).expect(400);
     await save({ feedbackInviteDelayDays: 30 }).expect(400);
     await save({ inquiryNotifyEmail: "khong-phai-email" }).expect(400);
-    expect((await save({ feedbackInviteDelayDays: 2 }).expect(200)).body.feedbackInviteDelayDays).toBe(2);
-    expect((await save({ feedbackInviteDelayDays: null }).expect(200)).body.feedbackInviteDelayDays).toBe(5);
+    expect(
+      (await save({ feedbackInviteDelayDays: 2 }).expect(200)).body
+        .feedbackInviteDelayDays,
+    ).toBe(2);
+    expect(
+      (await save({ feedbackInviteDelayDays: null }).expect(200)).body
+        .feedbackInviteDelayDays,
+    ).toBe(5);
   });
 });

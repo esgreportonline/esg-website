@@ -1,11 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { runMigrations } from "../src/database/migrate.js";
-import { createTemporaryDatabase, type TemporaryDatabase } from "./helpers/test-database.js";
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from "./helpers/test-database.js";
 
 let database: TemporaryDatabase;
 
-async function expectPgError(promise: Promise<unknown>, code: string): Promise<void> {
+async function expectPgError(
+  promise: Promise<unknown>,
+  code: string,
+): Promise<void> {
   await expect(promise).rejects.toMatchObject({ code });
 }
 
@@ -43,7 +49,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
     expect(Number(result.rows[0]?.major)).toBe(18);
   });
 
-  it("tạo đủ 29 bảng và chạy lại không lỗi", async () => {
+  it("tạo đủ 40 bảng và chạy lại không lỗi", async () => {
     await runMigrations(database.pool);
 
     const tables = await database.pool.query<{ table_name: string }>(
@@ -53,8 +59,8 @@ describe("migration đầu tiên trên PostgreSQL", () => {
       "select count(*) from drizzle.__drizzle_migrations",
     );
 
-    expect(tables.rowCount).toBe(29);
-    expect(Number(applied.rows[0]?.count)).toBe(7);
+    expect(tables.rowCount).toBe(40);
+    expect(Number(applied.rows[0]?.count)).toBe(10);
   });
 
   it("hai tiến trình chạy migration cùng lúc không xung đột", async () => {
@@ -64,7 +70,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
       const applied = await other.pool.query<{ count: string }>(
         "select count(*) from drizzle.__drizzle_migrations",
       );
-      expect(Number(applied.rows[0]?.count)).toBe(7);
+      expect(Number(applied.rows[0]?.count)).toBe(10);
     } finally {
       await other.drop();
     }
@@ -73,7 +79,9 @@ describe("migration đầu tiên trên PostgreSQL", () => {
   it("sinh UUIDv7 mặc định cho khóa chính", async () => {
     const id = await insertUser("uuid@example.com");
 
-    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
   });
 });
 
@@ -98,9 +106,10 @@ describe("ràng buộc dữ liệu", () => {
 
     await database.pool.query("delete from users where id = $1", [userId]);
 
-    const sessions = await database.pool.query("select 1 from user_sessions where user_id = $1", [
-      userId,
-    ]);
+    const sessions = await database.pool.query(
+      "select 1 from user_sessions where user_id = $1",
+      [userId],
+    );
     const kept = await database.pool.query<{ user_id: string | null }>(
       "select user_id from companies where id = $1",
       [company.rows[0]?.id],
@@ -160,7 +169,10 @@ describe("ràng buộc dữ liệu", () => {
       "insert into question_groups (bank_id, code, title, position, track) values ($1, 'C-G01', 'Nhóm', 1, 'core') returning id",
       [bankId],
     );
-    const question = await database.pool.query<{ route: unknown; evidence_rule: unknown }>(
+    const question = await database.pool.query<{
+      route: unknown;
+      evidence_rule: unknown;
+    }>(
       "insert into questions (bank_id, group_id, code, source, input_type, text, declaration_level, position) values ($1, $2, 'C-001', 'COMMON', 'PRACTICE', 'Câu hỏi', 'extended', 1) returning route, evidence_rule",
       [bankId, group.rows[0]?.id],
     );
@@ -192,15 +204,28 @@ describe("ràng buộc dữ liệu", () => {
 
     await insertFile("k/ok", "evidence", 10, validSha);
 
-    await expectPgError(insertFile("k/bad-sha", "evidence", 10, "xyz"), "23514");
-    await expectPgError(insertFile("k/bad-kind", "other", 10, validSha), "23514");
-    await expectPgError(insertFile("k/bad-size", "evidence", -1, validSha), "23514");
+    await expectPgError(
+      insertFile("k/bad-sha", "evidence", 10, "xyz"),
+      "23514",
+    );
+    await expectPgError(
+      insertFile("k/bad-kind", "other", 10, validSha),
+      "23514",
+    );
+    await expectPgError(
+      insertFile("k/bad-size", "evidence", -1, validSha),
+      "23514",
+    );
     await expectPgError(insertFile("k/ok", "evidence", 10, validSha), "23505");
   });
 
   it("yêu cầu tư vấn: trạng thái, ưu tiên mặc định và mã duy nhất", async () => {
     const insertInquiry = (code: string, status?: string) =>
-      database.pool.query<{ status: string; priority: string; contact_consent: string }>(
+      database.pool.query<{
+        status: string;
+        priority: string;
+        contact_consent: string;
+      }>(
         `insert into inquiries (code, kind, company_name${status ? ", status" : ""}) values ($1, 'consulting', 'Công ty A'${status ? ", $2" : ""}) returning status, priority, contact_consent`,
         status ? [code, status] : [code],
       );
@@ -213,7 +238,10 @@ describe("ràng buộc dữ liệu", () => {
       contact_consent: "unconfirmed",
     });
     await expectPgError(insertInquiry("TV-TEST-0001"), "23505");
-    await expectPgError(insertInquiry("TV-TEST-0002", "Mới tiếp nhận"), "23514");
+    await expectPgError(
+      insertInquiry("TV-TEST-0002", "Mới tiếp nhận"),
+      "23514",
+    );
   });
 
   it("bản dịch: khóa (source_hash, locale), băm 16 ký tự hex", async () => {
@@ -236,9 +264,10 @@ describe("ràng buộc dữ liệu", () => {
     );
     const postId = post.rows[0]?.id;
     const like = () =>
-      database.pool.query("insert into post_likes (post_id, voter_key_hash) values ($1, 'voter-1')", [
-        postId,
-      ]);
+      database.pool.query(
+        "insert into post_likes (post_id, voter_key_hash) values ($1, 'voter-1')",
+        [postId],
+      );
 
     await like();
 
