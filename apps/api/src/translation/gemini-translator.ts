@@ -37,13 +37,18 @@ const responseSchema = z.object({
 
 const itemSchema = z.object({ id: z.number().int().nonnegative(), text: z.string() });
 
-const errorSchema = z.object({ error: z.object({ status: z.string().regex(/^[A-Z_]+$/) }) });
+const errorSchema = z.object({
+  error: z.object({ status: z.string().regex(/^[A-Z_]+$/), message: z.string().optional() }),
+});
 
 async function describeFailure(response: Response): Promise<string> {
   const body: unknown = await response.json().catch(() => null);
   const parsed = errorSchema.safeParse(body);
   const status = parsed.success ? ` (${parsed.data.error.status})` : "";
-  return `Gemini trả về mã ${response.status}${status}`;
+  const detail = parsed.success && response.status === 400 && parsed.data.error.message !== undefined
+    ? `: ${parsed.data.error.message.replace(/AIza[\w-]+|AQ\.[\w-]+/g, "***").slice(0, 300)}`
+    : "";
+  return `Gemini trả về mã ${response.status}${status}${detail}`;
 }
 
 function instructions(request: TranslationRequest): string {
