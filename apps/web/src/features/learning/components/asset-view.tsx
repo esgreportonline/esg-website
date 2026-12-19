@@ -5,11 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { Container, LoadingRegion, Skeleton } from "@/components/ui";
-import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useT } from "@/features/locale";
 
 import { MY_COURSES_PATH, assetPath } from "../constants";
 import { fetchAsset, fetchMyCourses } from "../services/learning.service";
+import { SessionLostCard } from "./session-lost-card";
 import type { AssetMeta, AssetProgress, CourseView } from "../types";
 import { ImageReader } from "./image-reader";
 import { VideoPlayer } from "./video-player";
@@ -164,7 +164,7 @@ export function AssetView({ code }: { code: string }) {
           </LoadingRegion>
         ) : null}
         {state.kind === "signed-out" ? (
-          <EmailOtpForm idPrefix="learning-asset" required onVerified={load} />
+          <SessionLostCard idPrefix="learning-asset" onVerified={load} />
         ) : null}
         {state.kind === "failed" ? (
           <p role="alert" className="text-sm text-danger-600">

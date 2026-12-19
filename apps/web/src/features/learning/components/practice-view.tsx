@@ -4,12 +4,12 @@ import { FileText, Link2, Paperclip, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, Card, Container, Input, LoadingRegion, Skeleton, Textarea } from "@/components/ui";
-import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { ApiError } from "@/lib/api-client";
 
 import { levelLabel } from "../certificate/copy";
 import { CERTIFICATES_PATH, INDUSTRY_LABELS, MY_COURSES_PATH } from "../constants";
+import { SessionLostCard } from "./session-lost-card";
 import {
   fetchPractice,
   fetchSignedIn,
@@ -79,7 +79,7 @@ export function PracticeView({ enrollmentId }: { enrollmentId: string }) {
             <Skeleton className="h-48 w-full" />
           </LoadingRegion>
         ) : null}
-        {state.kind === "signed-out" ? <EmailOtpForm idPrefix="practice" required onVerified={load} /> : null}
+        {state.kind === "signed-out" ? <SessionLostCard idPrefix="practice" onVerified={load} /> : null}
         {state.kind === "missing" ? (
           <p role="alert" className="text-sm text-danger-600">
             {t("Không tìm thấy bài thực hành này.")}

@@ -4,7 +4,6 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Card, Container, LoadingRegion, Modal, Skeleton } from "@/components/ui";
-import { EmailOtpForm } from "@/features/account";
 import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { ApiError } from "@/lib/api-client";
 
@@ -12,6 +11,7 @@ import { gradeLabel } from "../certificate/copy";
 import { localizedFileUrl } from "../lib/asset-url";
 import { CATALOG_PATH, CERTIFICATES_PATH, DOMAIN_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
 import { fetchAttempt, fetchSignedIn, saveAnswers, submitAttempt } from "../services/learning.service";
+import { SessionLostCard } from "./session-lost-card";
 import { ZoomableImage } from "./zoomable-image";
 import type { AttemptView, ResultView } from "../types";
 
@@ -69,7 +69,7 @@ export function ExamView({ attemptId }: { attemptId: string }) {
             <Skeleton className="h-64 w-full" />
           </LoadingRegion>
         ) : null}
-        {state.kind === "signed-out" ? <EmailOtpForm idPrefix="exam" required onVerified={load} /> : null}
+        {state.kind === "signed-out" ? <SessionLostCard idPrefix="exam" onVerified={load} /> : null}
         {state.kind === "missing" ? (
           <Card className="p-6 text-center">
             <p className="text-sm font-medium">{t("Không tìm thấy bài thi này.")}</p>
