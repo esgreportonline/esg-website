@@ -40,12 +40,6 @@ const CERTIFICATION_ITEMS: readonly {
     Icon: Award,
   },
   {
-    href: "/chung-chi-esg-ca-nhan/chung-nhan",
-    title: msg("Chứng nhận của tôi"),
-    description: msg("Xem và tải chứng nhận đã cấp"),
-    Icon: BadgeCheck,
-  },
-  {
     href: "/dao-tao-esg-doanh-nghiep",
     title: msg("Đào tạo ESG cho doanh nghiệp"),
     description: msg("Chương trình đào tạo theo nhu cầu"),
