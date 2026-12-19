@@ -259,3 +259,10 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Khách không nhận thư kết quả thực hành; quản trị thấy nhãn "(chưa xác nhận email)".
 - **Dọn dẹp:** job `cleanup-guests` (mỗi ngày) xóa khách quá 45 ngày và hết phiên; chứng nhận đã cấp vẫn tra cứu công khai.
 - **Bỏ điều kiện học xong mới thi:** `POST /learning/exams/attempts` không còn trả `study_incomplete`; học liệu vẫn hiển thị tiến độ nhưng không bắt buộc. Thực hành vẫn yêu cầu đã đạt lý thuyết.
+
+### 15.14 Chứng nhận PDF khớp file mẫu (19/12/2026)
+
+- Bố cục 2 trang A4 ngang dựng bằng `@react-pdf/renderer` trong trình duyệt (`apps/web/src/features/learning/certificate/`), căn theo file mẫu chính thức: đường vàng bên trái, logo thật, ấn vàng thật, panel xanh bên phải (vòng tròn đồng tâm, cấp, tagline, 5 chấm tiến trình, mã QR), trang 2 gồm vòng điểm, biểu đồ tỷ trọng, biểu đồ năng lực, thanh xếp loại và 5 thẻ lộ trình.
+- Tài nguyên: `public/cert-logo.png`, `public/cert-seal.png`, phông Noto Sans (400/600/700) và Noto Serif (400/700) trong `public/fonts/`; chữ Hán dùng Noto Sans SC. Mã chứng nhận và host luôn dùng Noto Sans để tránh lỗi tách dấu gạch nối của phông CJK.
+- Nội dung đa ngôn ngữ nằm trong `copy.ts` (vi/en/fr/zh), mỗi cấp có thêm `tagline`.
+- Lưu ý react-pdf: Svg phủ cả trang phải cao `PAGE_H - 1`, nếu không sẽ sinh trang thứ 3.
