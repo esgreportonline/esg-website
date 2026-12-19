@@ -70,7 +70,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
       const applied = await other.pool.query<{ count: string }>(
         "select count(*) from drizzle.__drizzle_migrations",
       );
-      expect(Number(applied.rows[0]?.count)).toBe(10);
+      expect(Number(applied.rows[0]?.count)).toBe(12);
     } finally {
       await other.drop();
     }
