@@ -23,8 +23,8 @@ export function GeneralStandardsLine() {
             key={standard.id}
             standard={standard}
             onOpen={() => open(config.general, standard.id)}
-            className="w-16 sm:w-20"
-            boxClassName="h-9"
+            className="w-24 sm:w-36"
+            boxClassName="h-14"
           />
         ))}
       </div>

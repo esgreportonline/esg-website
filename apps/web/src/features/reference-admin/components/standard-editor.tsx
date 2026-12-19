@@ -101,7 +101,7 @@ export function StandardEditor({ standard, index, total, onChange, onMove, onRem
               ) : null}
             </div>
             <p className="text-xs text-muted">
-              PNG, JPG hoặc WEBP, tối đa 3 MB; nên dùng nền trắng hoặc trong suốt. Logo chưa lưu tự xóa sau{" "}
+              PNG, JPG hoặc WEBP, tối đa 3 MB. Không cần đúng kích thước hay tỉ lệ: logo tự co vừa khung, không bị cắt hay méo. Nên dùng ảnh ngang, cắt sát viền, nền trắng hoặc trong suốt để logo hiện to rõ. Logo chưa lưu tự xóa sau{" "}
               {RETENTION.unusedFileHours} giờ.
             </p>
             {error ? (

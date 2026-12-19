@@ -91,7 +91,7 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
                 setTab("overview");
               }}
               className={cn(
-                "flex h-11 w-16 items-center justify-center rounded-control border bg-white p-1.5",
+                "flex h-12 w-24 items-center justify-center rounded-control border bg-white p-1.5",
                 option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-border hover:border-border-strong",
               )}
             >
@@ -104,10 +104,10 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
           ))}
         </div>
       ) : null}
-      <div className="grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">
+      <div className="grid gap-5 sm:grid-cols-[16rem_minmax(0,1fr)] sm:gap-8">
         <div className="flex flex-col items-center justify-center gap-2 text-center sm:border-r sm:border-border sm:pr-8">
           {standard.logoUrl !== "" ? (
-            <img src={standard.logoUrl} alt={standard.name} className="h-28 w-full object-contain sm:h-36" />
+            <img src={standard.logoUrl} alt={standard.name} className="h-32 w-full object-contain sm:h-44" />
           ) : null}
           <p className="font-semibold">{standard.name}</p>
           {standard.subtitle !== "" ? <p className="text-xs text-muted">{standard.subtitle}</p> : null}

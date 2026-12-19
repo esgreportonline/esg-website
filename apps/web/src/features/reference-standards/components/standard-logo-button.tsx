@@ -32,7 +32,7 @@ export function StandardLogoButton({
     >
       <span
         className={cn(
-          "flex w-full items-center justify-center rounded-control border border-border bg-white p-1.5 transition-colors group-hover:border-primary-700 group-focus-visible:border-primary-700",
+          "flex w-full items-center justify-center rounded-control border border-border bg-white p-1 transition-colors group-hover:border-primary-700 group-focus-visible:border-primary-700",
           boxClassName,
         )}
       >
@@ -44,9 +44,9 @@ export function StandardLogoButton({
       </span>
       {showText !== "none" ? (
         <span className="block w-full">
-          <span className="block text-[0.6875rem] font-semibold leading-tight">{standard.name}</span>
+          <span className="block text-xs font-semibold leading-tight">{standard.name}</span>
           {text !== "" ? (
-            <span className="mt-0.5 line-clamp-3 block text-[0.625rem] leading-tight text-muted">{text}</span>
+            <span className="mt-0.5 line-clamp-3 block text-[0.6875rem] leading-tight text-muted">{text}</span>
           ) : null}
         </span>
       ) : null}
