@@ -129,9 +129,9 @@ describe("đổi mật khẩu", () => {
 });
 
 describe("việc nền", () => {
-  it("liệt kê 14 việc và chạy ngay được", async () => {
+  it("liệt kê 15 việc và chạy ngay được", async () => {
     const list = await get("/jobs").expect(200);
-    expect(list.body.jobs).toHaveLength(14);
+    expect(list.body.jobs).toHaveLength(15);
 
     const run = await http()
       .post("/api/v1/admin/jobs/cleanup-sessions/run")
