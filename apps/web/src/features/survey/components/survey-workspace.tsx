@@ -24,7 +24,7 @@ import { FeedbackCard } from "@/features/contact";
 import { useT } from "@/features/locale";
 import { GuidancePanel } from "@/features/guidance";
 import { LeaveDialog, useLeaveGuard } from "@/features/leave-guard";
-import { GroupReferences, StandardsStrip, isReferenceGroupCode } from "@/features/reference-standards";
+import { StandardsStrip, isReferenceGroupCode } from "@/features/reference-standards";
 
 import { useSessionEmail } from "@/features/account";
 import { getClaimToken, getReportCode } from "@/features/company";
@@ -433,7 +433,7 @@ function LoadedSurveyWorkspace({
               </h2>
             </div>
 
-            <StandardsStrip />
+            {isReferenceGroupCode(activePillarId) ? <StandardsStrip pillarId={activePillarId} /> : null}
 
             {isNoticeVisible && initial.savedAt !== null ? (
               <div className="mt-4 px-5">
@@ -452,8 +452,6 @@ function LoadedSurveyWorkspace({
                 onSelectPillar={selectPillar}
               />
             </div>
-
-            {isReferenceGroupCode(activePillarId) ? <GroupReferences pillarId={activePillarId} /> : null}
 
             <div
               id="survey-panel"

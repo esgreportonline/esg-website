@@ -2,10 +2,8 @@
 
 import {
   REFERENCE_GROUP_CODES,
-  REFERENCE_MAX_GENERAL,
   REFERENCE_MAX_GROUP,
   REFERENCE_MAX_STANDARDS,
-  REFERENCE_MAX_STRIP,
   referenceStandardsInputSchema,
   type ReferenceGroupCode,
   type ReferenceStandard,
@@ -14,7 +12,7 @@ import {
 import { Loader2, Plus } from "lucide-react";
 import { useState } from "react";
 
-import { Button, Card, Field, Input } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { useNotify } from "@/features/backoffice/components/toast";
 import { errorMessage, sendJson } from "@/features/backoffice/lib/api";
 import { useUnsavedWarning } from "@/features/backoffice/lib/use-unsaved-warning";
@@ -208,27 +206,11 @@ export function ReferenceStandardsEditor({ initial, onSaved }: ReferenceStandard
           2. Vị trí hiển thị
         </h2>
         <Card className="space-y-6 p-5">
-          <PlacementEditor
-            title="Dòng dưới phần giới thiệu"
-            hint="Chỉ có logo, nhỏ gọn (thường 3 logo: GRI, OECD, UN Global Compact)."
-            standards={config.standards}
-            ids={config.general}
-            max={REFERENCE_MAX_GENERAL}
-            onChange={(ids) => setConfig((current) => ({ ...current, general: ids }))}
-          />
-          <PlacementEditor
-            title="Dải Chuẩn & khung tham chiếu ESG"
-            hint="Logo kèm tên đầy đủ, nằm đầu thẻ Bộ câu hỏi đánh giá ESG. Nút Tìm hiểu chi tiết các chuẩn mở khung thông tin của các chuẩn này."
-            standards={config.standards}
-            ids={config.strip}
-            max={REFERENCE_MAX_STRIP}
-            onChange={(ids) => setConfig((current) => ({ ...current, strip: ids }))}
-          />
           {REFERENCE_GROUP_CODES.map((code) => (
-            <div key={code} className="space-y-3">
+            <div key={code}>
               <PlacementEditor
                 title={GROUP_LABELS[code]}
-                hint="Hiện khi người dùng chọn tab này; mỗi hàng 5 logo, hàng thiếu tự căn giữa."
+                hint="Hiện ngay dưới tiêu đề Bộ câu hỏi đánh giá ESG khi người dùng chọn tab này; tối đa 5 logo mỗi hàng, hàng thiếu tự căn giữa."
                 standards={config.standards}
                 ids={config.groups[code].ids}
                 max={REFERENCE_MAX_GROUP}
@@ -239,19 +221,6 @@ export function ReferenceStandardsEditor({ initial, onSaved }: ReferenceStandard
                   }))
                 }
               />
-              <Field label={`Tham chiếu bổ sung (${GROUP_LABELS[code]})`} htmlFor={`ref-extra-${code}`}>
-                <Input
-                  id={`ref-extra-${code}`}
-                  value={config.groups[code].extra}
-                  onChange={(event) =>
-                    setConfig((current) => ({
-                      ...current,
-                      groups: { ...current.groups, [code]: { ...current.groups[code], extra: event.target.value } },
-                    }))
-                  }
-                  placeholder="Ví dụ: ISO 14001, ISO 14064"
-                />
-              </Field>
             </div>
           ))}
         </Card>
