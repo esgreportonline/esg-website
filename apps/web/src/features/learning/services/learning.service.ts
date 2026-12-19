@@ -20,17 +20,15 @@ export async function fetchCatalog(): Promise<{ released: boolean; levels: Catal
   return (await apiJson("/learning/catalog")) as { released: boolean; levels: CatalogLevel[] };
 }
 
-export async function fetchSignedIn(): Promise<boolean> {
+export async function fetchHasLearnerSession(): Promise<boolean> {
   try {
-    const payload = await apiJson("/auth/me", { cache: "no-store" });
-    return (
-      typeof payload === "object" &&
-      payload !== null &&
-      "email" in payload &&
-      typeof (payload as { email: unknown }).email === "string"
-    );
-  } catch {
-    return false;
+    await apiJson("/learning/my-courses", { cache: "no-store" });
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      return false;
+    }
+    throw error;
   }
 }
 

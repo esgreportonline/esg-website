@@ -12,7 +12,7 @@ import { CERTIFICATES_PATH, INDUSTRY_LABELS, MY_COURSES_PATH } from "../constant
 import { SessionLostCard } from "./session-lost-card";
 import {
   fetchPractice,
-  fetchSignedIn,
+  fetchHasLearnerSession,
   practiceFileUrl,
   submitPractice,
   uploadPracticeFile,
@@ -45,7 +45,7 @@ export function PracticeView({ enrollmentId }: { enrollmentId: string }) {
       if (data !== null) {
         return { kind: "ready", data };
       }
-      return (await fetchSignedIn()) ? { kind: "missing" } : { kind: "signed-out" };
+      return (await fetchHasLearnerSession()) ? { kind: "missing" } : { kind: "signed-out" };
     } catch {
       return { kind: "failed" };
     }

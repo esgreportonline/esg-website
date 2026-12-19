@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api-client";
 import { gradeLabel } from "../certificate/copy";
 import { localizedFileUrl } from "../lib/asset-url";
 import { CATALOG_PATH, CERTIFICATES_PATH, DOMAIN_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
-import { fetchAttempt, fetchSignedIn, saveAnswers, submitAttempt } from "../services/learning.service";
+import { fetchAttempt, fetchHasLearnerSession, saveAnswers, submitAttempt } from "../services/learning.service";
 import { SessionLostCard } from "./session-lost-card";
 import { ZoomableImage } from "./zoomable-image";
 import type { AttemptView, ResultView } from "../types";
@@ -34,7 +34,7 @@ export function ExamView({ attemptId }: { attemptId: string }) {
 
   const fetchState = useCallback(async (): Promise<State> => {
     try {
-      if (!(await fetchSignedIn())) {
+      if (!(await fetchHasLearnerSession())) {
         return { kind: "signed-out" };
       }
       const attempt = await fetchAttempt(attemptId);
