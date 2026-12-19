@@ -4,6 +4,7 @@ export interface AuthUser {
   userId: string;
   email: string;
   sessionId: string;
+  guest: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {

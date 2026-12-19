@@ -250,3 +250,12 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Vòng đời tệp: nhập xlsx và "Tạo bản nháp để sửa" mang theo tệp riêng (nhập xlsx chỉ mang khi mã học liệu và loại không đổi); xóa học liệu, xóa bản nháp, thay hoặc xóa tệp riêng thì tệp không còn ai dùng bị đánh dấu xóa; bản lưu trữ cũ hơn 2 bản bị gỡ tệp riêng cùng lúc với tệp chung.
 - Chưa làm: xem trước tệp riêng ngay trong trang quản trị; đổi tệp riêng ở bản đã xuất bản (phải tạo bản nháp).
 
+### 15.13 Học không cần email và thi không cần học xong (19/12/2026, migration `0011`)
+
+- **Email chỉ hỏi khi tải chứng nhận.** Ghi danh không còn bước email: web gọi `POST /auth/guest` (tạo tài khoản khách và cookie `esg-user` nếu chưa có phiên) rồi mới ghi danh. Tài khoản khách là dòng `users` có `guest = true`, email giả `guest-<uuid>@guest.invalid`.
+- Khách dùng được các API học, thi, thực hành, chứng nhận (`LearnerSessionGuard`); báo cáo, nháp, minh chứng, đăng xuất vẫn cần email đã xác minh (`UserSessionGuard` từ chối khách bằng 401). `GET /auth/me` trả `email: null` cho khách.
+- **Tải chứng nhận:** khách bấm tải thì hiện hộp thoại nhập email và mã OTP. Xác minh xong: email chưa có tài khoản thì tài khoản khách được nâng thành tài khoản thường (giữ nguyên dữ liệu); email đã có tài khoản thì dữ liệu học của khách được gộp vào đó (`apps/api/src/auth/guest-merge.ts`). Trùng cấp và ngành: ưu tiên bên đã có chứng nhận, nếu không thì giữ tài khoản cũ.
+- Trang Khóa học và Chứng nhận khi chưa có phiên vẫn có form email để người đã học trước đây xem lại.
+- Khách không nhận thư kết quả thực hành; quản trị thấy nhãn "(chưa xác nhận email)".
+- **Dọn dẹp:** job `cleanup-guests` (mỗi ngày) xóa khách quá 45 ngày và hết phiên; chứng nhận đã cấp vẫn tra cứu công khai.
+- **Bỏ điều kiện học xong mới thi:** `POST /learning/exams/attempts` không còn trả `study_incomplete`; học liệu vẫn hiển thị tiến độ nhưng không bắt buộc. Thực hành vẫn yêu cầu đã đạt lý thuyết.

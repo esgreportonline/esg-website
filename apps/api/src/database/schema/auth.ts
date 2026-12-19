@@ -19,6 +19,7 @@ export const users = pgTable(
     id: uuidPk(),
     email: text().notNull().unique("users_email_key"),
     emailVerifiedAt: timestamptz(),
+    guest: boolean().notNull().default(false),
     lastLoginAt: timestamptz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

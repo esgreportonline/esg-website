@@ -4,7 +4,7 @@ import { CheckCircle2, Circle, PlayCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
-import { EmailOtpForm } from "@/features/account";
+import { EmailOtpForm, useSessionEmail } from "@/features/account";
 import { LocaleLink, useT } from "@/features/locale";
 
 import {
@@ -28,6 +28,7 @@ type State =
 
 export function MyCoursesView() {
   const t = useT();
+  const session = useSessionEmail();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [starting, setStarting] = useState<CourseView | null>(null);
 
@@ -74,6 +75,11 @@ export function MyCoursesView() {
           <LoadingRegion label={t("Đang tải...")}>
             <Skeleton className="h-40 w-full" />
           </LoadingRegion>
+        ) : null}
+        {state.kind === "ready" && session.email === null && !session.isChecking && state.courses.length > 0 ? (
+          <p className="rounded-control bg-surface-muted p-3 text-sm text-muted">
+            {t("Bạn chưa cần đăng nhập. Tiến độ đang lưu trên trình duyệt này; hãy xác nhận email khi tải chứng nhận để không bị mất.")}
+          </p>
         ) : null}
         {state.kind === "signed-out" ? <EmailOtpForm idPrefix="my-courses" required onVerified={load} /> : null}
         {state.kind === "failed" ? (
@@ -177,9 +183,6 @@ function ExamAction({
         </LocaleLink>
       </div>
     );
-  }
-  if (!course.studyDone) {
-    return <p className="text-sm text-muted">{t("Hoàn thành các học liệu bắt buộc để mở bài thi.")}</p>;
   }
   return (
     <div className="space-y-2">

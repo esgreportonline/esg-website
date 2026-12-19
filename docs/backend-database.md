@@ -14,7 +14,7 @@ Quy ước chung:
 
 | Bảng | Cột chính | Ràng buộc / ghi chú |
 | --- | --- | --- |
-| `users` | `id`, `email`, `email_verified_at`, `last_login_at` | `email` duy nhất |
+| `users` | `id`, `email`, `email_verified_at`, `guest` (migration `0011`), `last_login_at` | `email` duy nhất; `guest = true` là tài khoản khách chưa xác nhận email (email giả `@guest.invalid`) |
 | `user_sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `user_agent`, `ip_hash` | `token_hash` duy nhất; xóa theo `user_id` cascade; hết hạn sau 30 ngày |
 | `otp_challenges` | `id`, `email`, `code_hash`, `purpose`, `expires_at`, `attempts`, `consumed_at` | Mã 6 số chỉ lưu băm; hạn 600 giây; tối đa 5 lần thử; gửi lại cách 60 giây; 3 lần/giờ/email |
 | `rate_limits` | `key`, `window_start`, `hits` | Khóa chính `(key, window_start)`; thay cho `createRateWindow` trong RAM |
@@ -137,7 +137,7 @@ Mọi thời hạn ở bảng trên lấy từ `RETENTION` trong `packages/share
 ### 8.1 Cơ chế việc nền (đã làm ở GĐ 2)
 
 - `JobScheduler` chạy trong tiến trình `api` (tắt bằng `JOBS_ENABLED=false`). Mỗi lần chạy một việc, `api` giữ khóa advisory `job:<tên>` nên chạy nhiều bản `api` cũng không chạy trùng; việc có `track` ghi `job_runs` (running, succeeded, failed, kèm `detail`).
-- Các việc: `deliver-outbox` (30 giây, không ghi `job_runs`), `cleanup-otp-challenges` và `cleanup-sessions` (1 giờ), `cleanup-rate-limits` (1 ngày), `cleanup-sent-emails` (7 ngày); từ GĐ 4 thêm các việc dọn dẹp tệp, bản xuất và nháp, từ GĐ 5 thêm `send-feedback-invites` (1 giờ), từ GĐ 6 thêm `cleanup-post-images` (1 ngày), `translate-content` (15 phút, mỗi lượt tối đa khoảng 60 giây) và `prune-translations` (1 ngày). Tổng cộng 12 việc, mỗi việc chạy lần đầu sau 10 giây tới 9 phút kể từ lúc khởi động.
+- Các việc: `deliver-outbox` (30 giây, không ghi `job_runs`), `cleanup-otp-challenges` và `cleanup-sessions` (1 giờ), `cleanup-rate-limits` và `cleanup-guests` (1 ngày; xóa tài khoản khách quá 45 ngày, từ 19/12/2026), `cleanup-sent-emails` (7 ngày); từ GĐ 4 thêm các việc dọn dẹp tệp, bản xuất và nháp, từ GĐ 5 thêm `send-feedback-invites` (1 giờ), từ GĐ 6 thêm `cleanup-post-images` (1 ngày), `translate-content` (15 phút, mỗi lượt tối đa khoảng 60 giây) và `prune-translations` (1 ngày). Tổng cộng 12 việc, mỗi việc chạy lần đầu sau 10 giây tới 9 phút kể từ lúc khởi động.
 - `translate-content` và dọn bản dịch dùng chung khóa advisory `translation:run`, nên việc nền và nút bấm trong quản trị không chạy chồng nhau.
 - Hộp thư đi: thư được ghi vào `email_outbox` rồi gửi ngay; việc `deliver-outbox` gửi lại thư còn `pending` đến hạn. Mỗi lần lấy thư, `attempts` tăng và `next_attempt_at` lùi 120 giây (thuê tạm) để hai tiến trình không gửi trùng. Thử lại sau 30 giây, 2 phút, 10 phút, 1 giờ; quá số lần của mẫu thư hoặc gặp lỗi không thử lại được (ví dụ sai khóa API) thì `failed`. Mẫu `otp` chỉ thử một lần (mã quá hạn nhanh) và xóa mã khỏi `payload` sau khi gửi xong hoặc thất bại.
 - Hạn mức thư: đếm thư `sent` trong 24 giờ gần nhất so với `MAIL_DAILY_LIMIT`. Hết hạn mức thì không tạo thêm OTP (`503 mail_daily_limit`); thư không phải OTP chỉ được gửi khi còn lại nhiều hơn 20% hạn mức dành cho OTP.

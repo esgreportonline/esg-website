@@ -197,7 +197,7 @@ function Content({ data, onChanged }: { data: PracticeOverview; onChanged: () =>
       ) : null}
       {data.state === "waiting" ? (
         <Card className="p-5">
-          <p className="text-sm font-medium">{t("Bài của bạn đã được nộp và đang chờ chấm. Kết quả sẽ được gửi qua email.")}</p>
+          <p className="text-sm font-medium">{t("Bài của bạn đã được nộp và đang chờ chấm. Kết quả sẽ hiển thị tại trang này và gửi qua email nếu bạn đã xác nhận email.")}</p>
         </Card>
       ) : null}
       {data.state === "can_submit" && task ? <SubmitForm data={data} onDone={onChanged} /> : null}

@@ -2,6 +2,7 @@ import { RETENTION } from "@esg/shared/node";
 import { Inject, Injectable } from "@nestjs/common";
 import { sql } from "drizzle-orm";
 
+import { GUEST_RETENTION_DAYS } from "../auth/auth.constants.js";
 import { FilesService } from "../files/files.service.js";
 import { ReportLifecycleService } from "../reports/report-lifecycle.service.js";
 import { DRAFT_MAX_AGE_MONTHS } from "../drafts/drafts.constants.js";
@@ -29,6 +30,15 @@ export class CleanupService {
     const users = await this.count(sql`delete from user_sessions where expires_at < now()`);
     const admins = await this.count(sql`delete from admin_sessions where expires_at < now()`);
     return users + admins;
+  }
+
+  async guests(): Promise<number> {
+    return this.count(sql`
+      delete from users u
+      where u.guest = true
+        and u.created_at < now() - make_interval(days => ${GUEST_RETENTION_DAYS})
+        and not exists (select 1 from user_sessions s where s.user_id = u.id and s.expires_at > now())
+    `);
   }
 
   async rateLimits(): Promise<number> {

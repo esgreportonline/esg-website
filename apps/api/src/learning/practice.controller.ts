@@ -22,7 +22,7 @@ import { AdminSessionGuard, CurrentAdmin, Roles } from "../admin/admin-session.g
 import { uuidParamSchema } from "../admin/admin.schemas.js";
 import type { AdminIdentity } from "../admin/admin.types.js";
 import type { AuthUser } from "../auth/auth.types.js";
-import { CurrentUser, UserSessionGuard } from "../auth/user-session.guard.js";
+import { CurrentUser, LearnerSessionGuard } from "../auth/user-session.guard.js";
 import { AppError } from "../common/app-error.js";
 import { clientIp } from "../common/client-ip.js";
 import { enforceRate } from "../common/enforce-rate.js";
@@ -60,7 +60,7 @@ function attachment(file: OpenedFile, response: Response): StreamableFile {
 }
 
 @Controller("learning/practice")
-@UseGuards(UserSessionGuard)
+@UseGuards(LearnerSessionGuard)
 @UseInterceptors(LearningLocaleInterceptor)
 export class PracticeController {
   constructor(

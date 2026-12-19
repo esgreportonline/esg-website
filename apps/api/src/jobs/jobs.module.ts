@@ -62,6 +62,13 @@ export function buildJobDefinitions(
       run: async () => ({ deleted: await cleanup.sessions() }),
     },
     {
+      name: "cleanup-guests",
+      intervalMs: DAY,
+      initialDelayMs: 3 * MINUTE,
+      track: true,
+      run: async () => ({ deleted: await cleanup.guests() }),
+    },
+    {
       name: "cleanup-rate-limits",
       intervalMs: DAY,
       initialDelayMs: 2 * MINUTE,

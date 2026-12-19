@@ -301,7 +301,7 @@ export class PracticeService {
     const rows = await this.db
       .select({
         sub: learningPracticeSubmissions,
-        email: users.email,
+        email: sql<string>`case when ${users.guest} then '(chưa xác nhận email)' else ${users.email} end`,
         recipientName: learningEnrollments.displayName,
         scorePercent: learningPracticeReviews.scorePercent,
         reviewerName: learningPracticeReviews.reviewerName,
@@ -347,7 +347,7 @@ export class PracticeService {
 
   async detail(id: string): Promise<PracticeDetail> {
     const [row] = await this.db
-      .select({ sub: learningPracticeSubmissions, email: users.email, recipientName: learningEnrollments.displayName })
+      .select({ sub: learningPracticeSubmissions, email: sql<string>`case when ${users.guest} then '(chưa xác nhận email)' else ${users.email} end`, recipientName: learningEnrollments.displayName })
       .from(learningPracticeSubmissions)
       .innerJoin(users, eq(users.id, learningPracticeSubmissions.userId))
       .innerJoin(learningEnrollments, eq(learningEnrollments.id, learningPracticeSubmissions.enrollmentId))
@@ -487,8 +487,12 @@ export class PracticeService {
         },
         tx,
       );
-      const [owner] = await tx.select({ email: users.email }).from(users).where(eq(users.id, locked.userId)).limit(1);
-      if (owner !== undefined) {
+      const [owner] = await tx
+        .select({ email: users.email, guest: users.guest })
+        .from(users)
+        .where(eq(users.id, locked.userId))
+        .limit(1);
+      if (owner !== undefined && !owner.guest) {
         const prefix = locked.locale === "vi" ? "" : `/${locked.locale}`;
         const path =
           input.decision === "approved"

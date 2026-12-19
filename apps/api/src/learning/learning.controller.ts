@@ -17,7 +17,7 @@ import {
 import type { Response } from "express";
 
 import type { AuthUser } from "../auth/auth.types.js";
-import { CurrentUser, UserSessionGuard } from "../auth/user-session.guard.js";
+import { CurrentUser, LearnerSessionGuard } from "../auth/user-session.guard.js";
 import { AppError } from "../common/app-error.js";
 import { enforceRate } from "../common/enforce-rate.js";
 import { parseBody } from "../common/parse-body.js";
@@ -65,7 +65,7 @@ export class LearningController {
   }
 
   @Post("enrollments")
-  @UseGuards(UserSessionGuard)
+  @UseGuards(LearnerSessionGuard)
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")
   async enroll(@Body() body: unknown, @CurrentUser() user: AuthUser): Promise<CourseView> {
@@ -74,7 +74,7 @@ export class LearningController {
   }
 
   @Get("my-courses")
-  @UseGuards(UserSessionGuard)
+  @UseGuards(LearnerSessionGuard)
   @Header("Cache-Control", "private, no-store")
   async myCourses(@CurrentUser() user: AuthUser): Promise<{ released: boolean; courses: CourseView[] }> {
     await this.limit(user);
@@ -82,7 +82,7 @@ export class LearningController {
   }
 
   @Get("assets/:code")
-  @UseGuards(UserSessionGuard)
+  @UseGuards(LearnerSessionGuard)
   @Header("Cache-Control", "private, no-store")
   async asset(
     @Param("code") code: string,
@@ -94,7 +94,7 @@ export class LearningController {
   }
 
   @Get("assets/:code/file")
-  @UseGuards(UserSessionGuard)
+  @UseGuards(LearnerSessionGuard)
   async file(
     @Param("code") code: string,
     @Headers("range") range: string | undefined,
@@ -127,7 +127,7 @@ export class LearningController {
   }
 
   @Post("progress")
-  @UseGuards(UserSessionGuard)
+  @UseGuards(LearnerSessionGuard)
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")
   async progress(

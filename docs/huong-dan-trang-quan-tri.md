@@ -394,3 +394,6 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 5. Video riêng nên cùng nội dung và độ dài tương đương với video chung.
 6. Chỉ làm được trên bản nháp. Bản đã xuất bản cần bấm **Tạo bản nháp để sửa** trước; các tệp riêng được mang sang bản nháp.
 
+### 5.5 Học viên chưa xác nhận email (19/12/2026)
+
+Học viên có thể học, thi và nộp thực hành mà chưa nhập email; email chỉ được hỏi khi họ tải chứng nhận. Trong hàng đợi chấm thực hành, người chưa xác nhận hiện "(chưa xác nhận email)" và không nhận thư kết quả (kết quả xem tại trang thực hành). Học viên cũng được thi mà chưa học xong học liệu. Công việc hệ thống `cleanup-guests` tự xóa tài khoản khách quá 45 ngày và hết phiên.

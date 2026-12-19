@@ -34,6 +34,10 @@ export async function fetchSignedIn(): Promise<boolean> {
   }
 }
 
+export async function ensureLearnerSession(): Promise<void> {
+  await apiSend("/auth/guest", "POST");
+}
+
 export async function fetchMyCourses(): Promise<{ released: boolean; courses: CourseView[] } | null> {
   try {
     return (await apiJson("/learning/my-courses", { cache: "no-store" })) as {

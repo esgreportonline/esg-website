@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Put, UseGuards, UseInterceptors } from "@nestjs/common";
 
 import type { AuthUser } from "../auth/auth.types.js";
-import { CurrentUser, UserSessionGuard } from "../auth/user-session.guard.js";
+import { CurrentUser, LearnerSessionGuard } from "../auth/user-session.guard.js";
 import { enforceRate } from "../common/enforce-rate.js";
 import { parseBody } from "../common/parse-body.js";
 import { uuidParamSchema } from "../admin/admin.schemas.js";
@@ -27,7 +27,7 @@ import {
 import { LearningLocaleInterceptor } from "./learning-locale.interceptor.js";
 
 @Controller("learning")
-@UseGuards(UserSessionGuard)
+@UseGuards(LearnerSessionGuard)
 @UseInterceptors(LearningLocaleInterceptor)
 export class ExamController {
   constructor(

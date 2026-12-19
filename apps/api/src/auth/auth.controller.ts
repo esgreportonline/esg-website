@@ -49,13 +49,26 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ email: string }> {
     const input = parseBody(emailOtpVerifySchema, body);
+    const current = await this.auth.userFromRequest(request);
     const result = await this.auth.verifyOtp({
       ...input,
       ip: clientIp(request),
       userAgent: request.headers["user-agent"],
+      guestUserId: current?.guest === true ? current.userId : undefined,
     });
     response.cookie(USER_COOKIE_NAME, result.token, sessionCookieOptions(this.isSecure()));
     return { email: result.email };
+  }
+
+  @Post("guest")
+  @HttpCode(204)
+  @Header("Cache-Control", "private, no-store")
+  async guest(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<void> {
+    if ((await this.auth.userFromRequest(request)) !== null) {
+      return;
+    }
+    const token = await this.auth.createGuest({ ip: clientIp(request), userAgent: request.headers["user-agent"] });
+    response.cookie(USER_COOKIE_NAME, token, sessionCookieOptions(this.isSecure()));
   }
 
   @Get("me")
@@ -63,7 +76,7 @@ export class AuthController {
   async me(@Req() request: Request): Promise<{ email: string | null }> {
     const token = readCookie(request.headers.cookie, USER_COOKIE_NAME);
     const user = token === null ? null : await this.auth.resolveSession(token);
-    return { email: user?.email ?? null };
+    return { email: user === null || user.guest ? null : user.email };
   }
 
   @Post("logout")

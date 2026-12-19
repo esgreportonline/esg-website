@@ -7,6 +7,7 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   "send-feedback-invites": "Gửi thư mời đánh giá sau khi xuất báo cáo.",
   "cleanup-otp-challenges": `Xóa mã xác nhận email đã hết hạn hoặc đã dùng quá ${RETENTION.expiredCodeDays} ngày.`,
   "cleanup-sessions": "Xóa phiên đăng nhập đã hết hạn.",
+  "cleanup-guests": "Xóa tài khoản khách (học chưa xác nhận email) quá 45 ngày và đã hết phiên. Chứng nhận đã cấp vẫn tra cứu công khai được.",
   "cleanup-rate-limits": `Xóa bộ đếm chống thao tác dồn dập cũ hơn ${RETENTION.rateLimitDays} ngày.`,
   "cleanup-sent-emails": `Xóa khỏi danh sách thư đã gửi quá ${RETENTION.sentEmailDays} ngày.`,
   "cleanup-unattached-exports": `Xóa bản xuất và báo cáo chưa xác minh email quá ${RETENTION.unverifiedExportDays} ngày. Hồ sơ doanh nghiệp không còn báo cáo cũng bị xóa, trừ hồ sơ đã xác minh email hoặc có dữ liệu chăm sóc. Doanh nghiệp đang được bấm Giữ lại thì không bị dọn gì.`,
@@ -24,6 +25,7 @@ type Part = readonly [key: string, noun: string];
 const RESULT_PARTS: Readonly<Record<string, readonly Part[]>> = {
   "cleanup-otp-challenges": [["deleted", "mã xác nhận"]],
   "cleanup-sessions": [["deleted", "phiên đăng nhập"]],
+  "cleanup-guests": [["deleted", "tài khoản khách"]],
   "cleanup-rate-limits": [["deleted", "bộ đếm"]],
   "cleanup-sent-emails": [["deleted", "thư đã gửi"]],
   "cleanup-unattached-exports": [

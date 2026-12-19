@@ -12,19 +12,36 @@ import { AuthService } from "./auth.service.js";
 import type { AuthUser, AuthenticatedRequest } from "./auth.types.js";
 import { readCookie } from "./cookies.js";
 
+async function authenticate(
+  auth: AuthService,
+  context: ExecutionContext,
+  allowGuest: boolean,
+): Promise<boolean> {
+  const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+  const token = readCookie(request.headers.cookie, USER_COOKIE_NAME);
+  const user = token === null ? null : await auth.resolveSession(token);
+  if (user === null || (user.guest && !allowGuest)) {
+    throw new AppError(401, "unauthorized", "Bạn cần xác nhận email để tiếp tục.");
+  }
+  request.authUser = user;
+  return true;
+}
+
 @Injectable()
 export class UserSessionGuard implements CanActivate {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const token = readCookie(request.headers.cookie, USER_COOKIE_NAME);
-    const user = token === null ? null : await this.auth.resolveSession(token);
-    if (user === null) {
-      throw new AppError(401, "unauthorized", "Bạn cần xác nhận email để tiếp tục.");
-    }
-    request.authUser = user;
-    return true;
+  canActivate(context: ExecutionContext): Promise<boolean> {
+    return authenticate(this.auth, context, false);
+  }
+}
+
+@Injectable()
+export class LearnerSessionGuard implements CanActivate {
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  canActivate(context: ExecutionContext): Promise<boolean> {
+    return authenticate(this.auth, context, true);
   }
 }
 

@@ -283,10 +283,6 @@ export class ExamService {
     if (credential !== undefined) {
       throw new AppError(409, "already_certified", "Bạn đã có chứng nhận cho cấp này.");
     }
-    const course = await this.learning.courseOf(user.userId, enrollment.id);
-    if (course === null || !course.studyDone) {
-      throw new AppError(409, "study_incomplete", "Bạn cần hoàn thành các học liệu bắt buộc trước khi thi.");
-    }
     const [last] = await this.db
       .select()
       .from(learningAttempts)

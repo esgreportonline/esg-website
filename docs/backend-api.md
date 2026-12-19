@@ -12,6 +12,7 @@ Ký hiệu quyền: **Public** (không cần đăng nhập), **User** (cookie `e
 | `POST /auth/email/verify` | Public | Xác minh OTP, tạo phiên 30 ngày | `/api/auth/email/verify` |
 | `GET /auth/me` | Public | Trả về người dùng hiện tại hoặc `null` | `/api/auth/me` |
 | `POST /auth/logout` | User | Hủy phiên | `/api/auth/logout` |
+| `POST /auth/guest` | Public | Tạo tài khoản khách và cookie `esg-user` cho người học chưa nhập email; có phiên rồi thì không làm gì. `204`; 20 lượt/giờ/IP. `POST /auth/email/verify` khi đang là khách sẽ nâng cấp hoặc gộp vào tài khoản email (xem `hoc-va-chung-nhan.md` 15.13). Khách chỉ dùng được API `/learning/*` | (mới) |
 
 Giới hạn (giữ như demo): yêu cầu OTP 6 lần/IP/10 phút và 300/ngày; xác minh 20 và 3.000; mỗi email 3 lần/giờ, cách nhau 60 giây; sai tối đa 5 lần mỗi mã. Hạn mức thư theo nhà cung cấp (`MAIL_DAILY_LIMIT`, Brevo free 300/24 giờ): xem QĐ-07. Đã làm ở Giai đoạn 2.
 
@@ -262,7 +263,7 @@ Thi và chứng nhận (GĐ B), người học, `Cache-Control: private, no-stor
 | Đường dẫn | Việc |
 | --- | --- |
 | `GET /learning/exams/overview` | Trạng thái thi từng cấp: chưa mở, đang làm, chờ thi lại, đã có chứng nhận, chờ thực hành, sẵn sàng |
-| `POST /learning/exams/attempts` | `{ level, industry?, displayName }`: tạo đề hoặc tiếp tục lượt đang làm. Lỗi 409: chưa học đủ, đã có chứng nhận, đang chờ thi lại; 422 thiếu câu |
+| `POST /learning/exams/attempts` | `{ level, industry?, displayName }`: tạo đề hoặc tiếp tục lượt đang làm (không cần học xong học liệu từ 19/12). Lỗi 409: đã có chứng nhận, đang chờ thi lại; 422 thiếu câu |
 | `GET /learning/exams/attempts/{id}` | Đề (không có đáp án đúng), câu đã lưu, giờ máy chủ; sau nộp: kết quả |
 | `PUT /learning/exams/attempts/{id}/answers` | Lưu đáp án (chỉ số hiển thị); từ chối sau khi nộp |
 | `POST /learning/exams/attempts/{id}/submit` | Chấm ở máy chủ, nộp lại trả đúng kết quả cũ; đạt Level 1 thì cấp chứng nhận |

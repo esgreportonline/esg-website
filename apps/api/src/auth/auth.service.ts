@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { Inject, Injectable } from "@nestjs/common";
 import type { Request } from "express";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
@@ -20,6 +22,7 @@ import {
 } from "./auth.constants.js";
 import type { AuthUser } from "./auth.types.js";
 import { readCookie } from "./cookies.js";
+import { mergeGuestIntoUser } from "./guest-merge.js";
 import { generateOtpCode, hmacHex, newSessionToken, safeEqualHex, sha256Hex } from "./crypto.js";
 
 const USER_AGENT_MAX_LENGTH = 255;
@@ -41,6 +44,7 @@ export interface VerifyOtpInput {
   code: string;
   ip: string;
   userAgent: string | undefined;
+  guestUserId?: string | undefined;
 }
 
 export interface VerifyOtpResult {
@@ -178,18 +182,48 @@ export class AuthService {
         .set({ consumedAt: now })
         .where(eq(otpChallenges.id, challenge.id));
 
-      const [user] = await tx
-        .insert(users)
-        .values({ email: input.email, emailVerifiedAt: now, lastLoginAt: now })
-        .onConflictDoUpdate({
-          target: users.email,
-          set: {
-            emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${now.toISOString()}::timestamptz)`,
-            lastLoginAt: now,
-            updatedAt: now,
-          },
-        })
-        .returning({ id: users.id });
+      let userId: string | null = null;
+      if (input.guestUserId !== undefined) {
+        const [existing] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, input.email))
+          .limit(1);
+        if (existing === undefined) {
+          const [upgraded] = await tx
+            .update(users)
+            .set({ email: input.email, guest: false, emailVerifiedAt: now, lastLoginAt: now, updatedAt: now })
+            .where(and(eq(users.id, input.guestUserId), eq(users.guest, true)))
+            .returning({ id: users.id });
+          userId = upgraded?.id ?? null;
+        } else {
+          const [guest] = await tx
+            .select({ id: users.id })
+            .from(users)
+            .where(and(eq(users.id, input.guestUserId), eq(users.guest, true)))
+            .limit(1);
+          if (guest !== undefined) {
+            await mergeGuestIntoUser(tx, guest.id, existing.id);
+            await tx.delete(users).where(eq(users.id, guest.id));
+          }
+        }
+      }
+
+      const [user] =
+        userId !== null
+          ? [{ id: userId }]
+          : await tx
+              .insert(users)
+              .values({ email: input.email, emailVerifiedAt: now, lastLoginAt: now })
+              .onConflictDoUpdate({
+                target: users.email,
+                set: {
+                  emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${now.toISOString()}::timestamptz)`,
+                  lastLoginAt: now,
+                  updatedAt: now,
+                },
+              })
+              .returning({ id: users.id });
       if (user === undefined) {
         throw new Error("Không tạo được người dùng");
       }
@@ -225,7 +259,7 @@ export class AuthService {
 
   async resolveSession(token: string): Promise<AuthUser | null> {
     const [row] = await this.db
-      .select({ sessionId: userSessions.id, userId: users.id, email: users.email })
+      .select({ sessionId: userSessions.id, userId: users.id, email: users.email, guest: users.guest })
       .from(userSessions)
       .innerJoin(users, eq(users.id, userSessions.userId))
       .where(
@@ -236,6 +270,37 @@ export class AuthService {
       )
       .limit(1);
     return row ?? null;
+  }
+
+  async createGuest(input: { ip: string; userAgent: string | undefined }): Promise<string> {
+    const limits = AUTH_LIMITS.guest;
+    const result = await this.rateLimit.hitAll([
+      { key: `auth:guest:ip:${this.hashIp(input.ip)}`, limit: limits.perIp, windowSeconds: limits.ipWindowSeconds },
+      { key: "auth:guest:day", limit: limits.perDay, windowSeconds: AUTH_LIMITS.dayWindowSeconds },
+    ]);
+    if (!result.allowed) {
+      throw new AppError(429, "rate_limited", "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.", {
+        retryAfter: result.retryAfter,
+      });
+    }
+    const token = newSessionToken();
+    await this.db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(users)
+        .values({ email: `guest-${randomUUID()}@guest.invalid`, guest: true })
+        .returning({ id: users.id });
+      if (user === undefined) {
+        throw new Error("Không tạo được người dùng khách");
+      }
+      await tx.insert(userSessions).values({
+        userId: user.id,
+        tokenHash: sha256Hex(token),
+        expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS),
+        userAgent: input.userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
+        ipHash: this.hashIp(input.ip),
+      });
+    });
+    return token;
   }
 
   async userFromRequest(request: Pick<Request, "headers">): Promise<AuthUser | null> {

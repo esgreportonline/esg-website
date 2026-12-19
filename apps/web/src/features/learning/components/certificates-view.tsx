@@ -3,8 +3,8 @@
 import { Copy, Download, ExternalLink, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { Button, Card, Container, LoadingRegion, Skeleton } from "@/components/ui";
-import { EmailOtpForm } from "@/features/account";
+import { Button, Card, Container, LoadingRegion, Modal, Skeleton } from "@/components/ui";
+import { EmailOtpForm, useSessionEmail } from "@/features/account";
 import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { HTML_LANG } from "@/features/locale/constants";
 
@@ -45,6 +45,8 @@ export function CertificatesView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const session = useSessionEmail();
+  const [pending, setPending] = useState<CredentialView | null>(null);
 
   async function copyLink(credential: CredentialView) {
     try {
@@ -82,6 +84,14 @@ export function CertificatesView() {
     };
   }, [fetchState]);
 
+  async function requestDownload(credential: CredentialView) {
+    if (session.email === null) {
+      setPending(credential);
+      return;
+    }
+    await download(credential);
+  }
+
   async function download(credential: CredentialView) {
     setBusy(credential.credentialId);
     setError(null);
@@ -103,7 +113,12 @@ export function CertificatesView() {
             <Skeleton className="h-32 w-full" />
           </LoadingRegion>
         ) : null}
-        {state.kind === "signed-out" ? <EmailOtpForm idPrefix="certificates" required onVerified={load} /> : null}
+        {state.kind === "signed-out" ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">{t("Đã học trước đây? Xác nhận email để xem lại chứng nhận.")}</p>
+            <EmailOtpForm idPrefix="certificates" required onVerified={load} />
+          </div>
+        ) : null}
         {state.kind === "failed" ? (
           <p role="alert" className="text-sm text-danger-600">
             {t("Không tải được chứng nhận. Vui lòng thử lại.")}
@@ -171,7 +186,7 @@ export function CertificatesView() {
                 <div className="flex flex-wrap gap-2">
                   {credential.status === "issued" ? (
                     <Button
-                      onClick={() => void download(credential)}
+                      onClick={() => void requestDownload(credential)}
                       loading={busy === credential.credentialId}
                       leadingIcon={<Download aria-hidden className="size-4" />}
                     >
@@ -211,6 +226,25 @@ export function CertificatesView() {
             ))
           : null}
       </Container>
+      {pending !== null ? (
+        <Modal title={t("Nhập email để tải chứng nhận")} onClose={() => setPending(null)} size="sm">
+          <div className="space-y-3">
+            <p className="text-sm text-muted">
+              {t("Chúng tôi dùng email để lưu chứng nhận của bạn, giúp bạn xem và tải lại trên mọi thiết bị.")}
+            </p>
+            <EmailOtpForm
+              idPrefix="certificate-download"
+              required
+              onVerified={async () => {
+                const credential = pending;
+                setPending(null);
+                await session.refresh();
+                await download(credential);
+              }}
+            />
+          </div>
+        </Modal>
+      ) : null}
     </main>
   );
 }
