@@ -81,7 +81,14 @@ export function MyCoursesView() {
             {t("Bạn chưa cần đăng nhập. Tiến độ đang lưu trên trình duyệt này; hãy xác nhận email khi tải chứng nhận để không bị mất.")}
           </p>
         ) : null}
-        {state.kind === "signed-out" ? <EmailOtpForm idPrefix="my-courses" required onVerified={load} /> : null}
+        {state.kind === "signed-out" ? <EmailOtpForm
+            idPrefix="my-courses"
+            required
+            onVerified={async () => {
+              await session.refresh();
+              await load();
+            }}
+          /> : null}
         {state.kind === "failed" ? (
           <p role="alert" className="text-sm text-danger-600">
             {t("Không tải được khóa học. Vui lòng thử lại.")}

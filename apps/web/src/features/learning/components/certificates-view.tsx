@@ -116,7 +116,14 @@ export function CertificatesView() {
         {state.kind === "signed-out" ? (
           <div className="space-y-3">
             <p className="text-sm text-muted">{t("Đã học trước đây? Xác nhận email để xem lại chứng nhận.")}</p>
-            <EmailOtpForm idPrefix="certificates" required onVerified={load} />
+            <EmailOtpForm
+              idPrefix="certificates"
+              required
+              onVerified={async () => {
+                await session.refresh();
+                await load();
+              }}
+            />
           </div>
         ) : null}
         {state.kind === "failed" ? (
