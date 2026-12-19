@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { sanitizeRichDoc, statItemSchema } from "@esg/shared/node";
+import {
+  collectReferenceTexts,
+  referenceStandardsInputSchema,
+  sanitizeRichDoc,
+  statItemSchema,
+} from "@esg/shared/node";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
@@ -17,6 +22,7 @@ import {
 import { collectReleaseTexts } from "../learning/learning-texts.js";
 import { loadBankRecords } from "../question-bank/load-bank-records.js";
 import { buildSurveyContent } from "../question-bank/survey-bank.builder.js";
+import { REFERENCE_STANDARDS_KEY } from "../reference-standards/reference-standards.constants.js";
 import { ACHIEVEMENT_STATS_KEY } from "../stats/stats.constants.js";
 import { uniqueTranslatable } from "./hash.js";
 import { collectRichTexts } from "./rich-texts.js";
@@ -61,6 +67,11 @@ export class ContentSourcesService {
     for (const label of await this.statLabels()) {
       live.push(label);
       all.push(label);
+    }
+
+    for (const text of await this.referenceTexts()) {
+      live.push(text);
+      all.push(text);
     }
 
     for (const text of await this.learningTexts()) {
@@ -116,6 +127,16 @@ export class ContentSourcesService {
       }
     }
     return texts;
+  }
+
+  private async referenceTexts(): Promise<string[]> {
+    const [row] = await this.db
+      .select({ value: siteStats.value })
+      .from(siteStats)
+      .where(eq(siteStats.key, REFERENCE_STANDARDS_KEY))
+      .limit(1);
+    const parsed = referenceStandardsInputSchema.safeParse(row?.value);
+    return parsed.success ? collectReferenceTexts(parsed.data) : [];
   }
 
   private async statLabels(): Promise<string[]> {

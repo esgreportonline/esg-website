@@ -33,6 +33,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       { href: "/quan-tri/bai-viet", label: "Bài viết" },
       { href: "/quan-tri/so-lieu", label: "Số liệu thành tựu" },
+      { href: "/quan-tri/chuan-tham-chieu", label: "Chuẩn tham chiếu" },
       { href: "/quan-tri/ban-dich", label: "Bản dịch" },
     ],
   },
@@ -80,6 +81,7 @@ export const AUDIT_SCOPE_BY_HREF: Readonly<Record<string, string>> = {
   "/quan-tri/phan-hoi": "phan-hoi",
   "/quan-tri/bai-viet": "bai-viet",
   "/quan-tri/so-lieu": "so-lieu",
+  "/quan-tri/chuan-tham-chieu": "chuan-tham-chieu",
   "/quan-tri/ban-dich": "ban-dich",
   "/quan-tri/bo-cau-hoi": "bo-cau-hoi",
   "/quan-tri/hoc-tap": "hoc-tap",

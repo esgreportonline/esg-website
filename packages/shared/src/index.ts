@@ -14,6 +14,7 @@ export * from "./my-reports";
 export * from "./pillars";
 export * from "./post-image";
 export * from "./profile";
+export * from "./reference-standards";
 export * from "./question-bank-admin";
 export * from "./rich-text";
 export * from "./report-archive";

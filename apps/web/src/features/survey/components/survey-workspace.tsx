@@ -24,6 +24,7 @@ import { FeedbackCard } from "@/features/contact";
 import { useT } from "@/features/locale";
 import { GuidancePanel } from "@/features/guidance";
 import { LeaveDialog, useLeaveGuard } from "@/features/leave-guard";
+import { GroupReferences, StandardsStrip, isReferenceGroupCode } from "@/features/reference-standards";
 
 import { useSessionEmail } from "@/features/account";
 import { getClaimToken, getReportCode } from "@/features/company";
@@ -405,7 +406,12 @@ function LoadedSurveyWorkspace({
         </div>
       ) : null}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
-        <aside aria-label={t("Thông tin doanh nghiệp")} className="min-w-0">
+        <aside aria-label={t("Thông tin doanh nghiệp")} className="min-w-0 space-y-4">
+          <ServerDraftPanel
+            isVerified={isVerified}
+            state={serverDraft}
+            onRequestVerify={() => setReminder("draft")}
+          />
           <CompanyProfileForm
             values={company}
             onFieldChange={updateCompany}
@@ -427,11 +433,7 @@ function LoadedSurveyWorkspace({
               </h2>
             </div>
 
-            <ServerDraftPanel
-              isVerified={isVerified}
-              state={serverDraft}
-              onRequestVerify={() => setReminder("draft")}
-            />
+            <StandardsStrip />
 
             {isNoticeVisible && initial.savedAt !== null ? (
               <div className="mt-4 px-5">
@@ -442,14 +444,6 @@ function LoadedSurveyWorkspace({
               </div>
             ) : null}
 
-            {company.industry === "" || company.headcount === "" ? (
-              <p className="mt-4 px-5 text-[0.8125rem] text-muted">
-                {t(
-                  "Chọn lĩnh vực hoạt động và quy mô nhân sự ở cột bên trái để xem đầy đủ câu hỏi phù hợp với doanh nghiệp.",
-                )}
-              </p>
-            ) : null}
-
             <div className="mt-4 px-5">
               <PillarTabs
                 survey={survey}
@@ -458,6 +452,8 @@ function LoadedSurveyWorkspace({
                 onSelectPillar={selectPillar}
               />
             </div>
+
+            {isReferenceGroupCode(activePillarId) ? <GroupReferences pillarId={activePillarId} /> : null}
 
             <div
               id="survey-panel"

@@ -135,10 +135,6 @@ export function CompanyProfileForm({
         noValidate
         className="max-h-[75vh] space-y-4 overflow-y-auto p-4"
       >
-        <p className="text-[0.8125rem] leading-relaxed text-muted">
-          {t("Các mục có dấu * là bắt buộc.")}
-        </p>
-
         <Field
           label={t("Tên doanh nghiệp")}
           htmlFor="company-name"

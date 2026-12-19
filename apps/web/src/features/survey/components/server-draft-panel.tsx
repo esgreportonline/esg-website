@@ -19,27 +19,29 @@ export function ServerDraftPanel({ isVerified, state, onRequestVerify }: ServerD
   const locale = useLocale();
   const { remote } = state;
   return (
-    <div className="border-t border-border px-5 py-3">
+    <div className="rounded-card border border-border bg-surface-muted px-3 py-2.5">
       {isVerified ? (
-        <p role="status" className="flex items-center gap-2 text-xs text-muted">
-          <Cloud aria-hidden className="size-4" />
-          {state.status === "synced" && state.syncedAt !== null
-            ? t("Đã lưu trên máy chủ lúc {time}", {
-                time: formatSavedAt(state.syncedAt, locale),
-              })
-            : state.status === "syncing"
-              ? t("Đang lưu trên máy chủ...")
-              : state.status === "error"
-                ? t("Chưa lưu được trên máy chủ. Bản nháp vẫn nằm trong trình duyệt.")
-                : t("Bản nháp được lưu trên máy chủ khi bạn lưu.")}
+        <p role="status" className="flex items-start gap-2 text-xs text-muted">
+          <Cloud aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            {state.status === "synced" && state.syncedAt !== null
+              ? t("Đã lưu trên máy chủ lúc {time}", {
+                  time: formatSavedAt(state.syncedAt, locale),
+                })
+              : state.status === "syncing"
+                ? t("Đang lưu trên máy chủ...")
+                : state.status === "error"
+                  ? t("Chưa lưu được trên máy chủ. Bản nháp vẫn nằm trong trình duyệt.")
+                  : t("Bản nháp được lưu trên máy chủ khi bạn lưu.")}
+          </span>
         </p>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-xs text-muted">
-            <CloudOff aria-hidden className="size-4" />
-            {t("Bản nháp và tệp minh chứng đang chỉ lưu trong trình duyệt này.")}
+        <div className="space-y-2">
+          <p className="flex items-start gap-2 text-xs text-muted">
+            <CloudOff aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            <span>{t("Bản nháp và tệp minh chứng đang chỉ lưu trong trình duyệt này.")}</span>
           </p>
-          <Button variant="secondary" onClick={onRequestVerify}>
+          <Button variant="secondary" size="sm" className="w-full" onClick={onRequestVerify}>
             {t("Xác nhận email để lưu trên máy chủ")}
           </Button>
         </div>

@@ -397,3 +397,13 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 ### 5.5 Học viên chưa xác nhận email (19/12/2026)
 
 Học viên có thể học, thi và nộp thực hành mà chưa nhập email; email chỉ được hỏi khi họ tải chứng nhận. Trong hàng đợi chấm thực hành, người chưa xác nhận hiện "(chưa xác nhận email)" và không nhận thư kết quả (kết quả xem tại trang thực hành). Học viên cũng được thi mà chưa học xong học liệu. Công việc hệ thống `cleanup-guests` tự xóa tài khoản khách quá 45 ngày và hết phiên.
+
+
+### 5.6 Chuẩn tham chiếu (19/12/2026)
+
+Menu Nội dung → **Chuẩn tham chiếu** quản lý logo và thông tin các chuẩn (GRI, OECD, UNGC, GHG Protocol, ILO, COSO...) hiện ở trang Tạo báo cáo.
+
+- **Danh sách chuẩn:** mỗi chuẩn có logo (PNG/JPG/WEBP, tối đa 3 MB), tên, tên đầy đủ, mô tả ngắn, ba tab chữ (Tổng quan, Phạm vi áp dụng, Lợi ích; dòng trống tách đoạn, dòng bắt đầu bằng "- " thành gạch đầu dòng) và tối đa 6 liên kết https cho tab Tài liệu tham khảo.
+- **Vị trí hiển thị:** dòng dưới phần giới thiệu (chỉ logo, thường 3 logo), dải "Chuẩn & khung tham chiếu ESG" (đầu thẻ Bộ câu hỏi), và ba khung Môi trường, Xã hội, Quản trị (hiện theo tab đang chọn, mỗi hàng 5 logo, hàng thiếu tự căn giữa) kèm dòng "Tham chiếu bổ sung".
+- Một chuẩn dùng được ở nhiều vị trí. Xóa chuẩn thì tự bỏ khỏi mọi vị trí. Logo bị thay hoặc bỏ được dọn tự động; logo tải lên mà chưa lưu bị xóa sau thời gian giữ file chưa dùng.
+- Chữ nhập ở đây được dịch ở mục Bản dịch như các nội dung khác; chữ cố định (tiêu đề, tên tab) nằm trong code.

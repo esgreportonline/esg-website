@@ -21,6 +21,7 @@ import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 import { PostsModule } from "./posts/posts.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
+import { ReferenceStandardsModule } from "./reference-standards/reference-standards.module.js";
 import { StatsModule } from "./stats/stats.module.js";
 import { SystemModule } from "./system/system.module.js";
 import { TranslationModule } from "./translation/translation.module.js";
@@ -42,6 +43,7 @@ import { TranslationModule } from "./translation/translation.module.js";
     TranslationModule,
     PostsModule,
     StatsModule,
+    ReferenceStandardsModule,
     JobsModule,
     QuestionBankModule,
     LearningModule,
