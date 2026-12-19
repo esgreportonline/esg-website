@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { HTML_LANG } from "@/features/locale/constants";
 import { localizePath } from "@/features/locale/lib/path";
 import { getLocale, getT } from "@/features/locale/server";
-import { ReferenceStandardsProvider } from "@/features/reference-standards";
+import { GeneralStandardsLine, ReferenceStandardsProvider } from "@/features/reference-standards";
 import { getReferenceStandards } from "@/features/reference-standards/lib/get-reference-standards";
 import { SurveyWorkspace } from "@/features/survey";
 import { msg } from "@/features/locale";
@@ -104,7 +104,7 @@ export default async function HomePage() {
                         "Nền tảng tạo báo cáo ESG nội bộ miễn phí cho doanh nghiệp chuẩn EU. Điền thông tin, thêm minh chứng và tải về báo cáo của bạn. Chứng nhận chuẩn ESG ngay hôm nay!",
                       )}
                     </p>
-                    
+                    <GeneralStandardsLine />
                   </>
                 }
               />

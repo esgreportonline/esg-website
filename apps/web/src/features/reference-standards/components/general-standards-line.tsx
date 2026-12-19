@@ -10,20 +10,21 @@ export function GeneralStandardsLine() {
   const t = useT();
   const { config, open } = useReferenceStandards();
   const standards = pickStandards(config, config.general);
-  if (standards.length === 0) {
+  const first = standards[0];
+  if (first === undefined) {
     return null;
   }
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="text-[0.8125rem] font-semibold text-primary-800">{t("Chuẩn và khung tham chiếu")}</p>
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="text-sm text-muted">{t("Chuẩn và khung tham chiếu")}</span>
       <div className="flex flex-wrap items-center gap-2">
         {standards.map((standard) => (
           <StandardLogoButton
             key={standard.id}
             standard={standard}
             onOpen={() => open(config.general, standard.id)}
-            className="w-14"
-            boxClassName="h-8"
+            className="w-16 sm:w-20"
+            boxClassName="h-9"
           />
         ))}
       </div>

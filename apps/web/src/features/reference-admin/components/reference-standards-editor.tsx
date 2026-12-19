@@ -2,6 +2,7 @@
 
 import {
   REFERENCE_GROUP_CODES,
+  REFERENCE_MAX_GENERAL,
   REFERENCE_MAX_GROUP,
   REFERENCE_MAX_STANDARDS,
   referenceStandardsInputSchema,
@@ -206,6 +207,14 @@ export function ReferenceStandardsEditor({ initial, onSaved }: ReferenceStandard
           2. Vị trí hiển thị
         </h2>
         <Card className="space-y-6 p-5">
+          <PlacementEditor
+            title="Dòng dưới phần giới thiệu"
+            hint="Chỉ có logo, nằm sau chữ Chuẩn và khung tham chiếu ở dòng thứ 3 của phần giới thiệu. Bấm logo mở khung thông tin."
+            standards={config.standards}
+            ids={config.general}
+            max={REFERENCE_MAX_GENERAL}
+            onChange={(ids) => setConfig((current) => ({ ...current, general: ids }))}
+          />
           {REFERENCE_GROUP_CODES.map((code) => (
             <div key={code}>
               <PlacementEditor
