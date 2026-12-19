@@ -88,6 +88,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | --- | --- |
 | `learning_releases` | Phiên bản nội dung học: `version` duy nhất, `status` (draft/published/archived, chỉ một bản published), `config` jsonb (ngưỡng, ma trận đề, giây đọc, video bắt buộc, cấp đang mở), `content_version` |
 | `learning_assets` | Học liệu theo release: `code` (IMG-/VID-), `kind`, `duration_seconds`, `file_id` → `files` (kind `learning_media`), `asset_version` (tăng khi tệp đổi, tính lúc xuất bản) |
+| `learning_asset_files` | Tệp riêng theo ngôn ngữ của một học liệu (migration `0010`): `asset_id` → `learning_assets` (xóa theo), `locale` (`en`, `fr`, `zh`), `file_id` → `files`, `duration_seconds` (video); duy nhất theo (`asset_id`, `locale`). Không có dòng = dùng `learning_assets.file_id` chung |
 | `learning_questions` | Câu hỏi theo release: cấp, ngành, cụm (esg/platform), `domain` (5 nhóm năng lực, có thể rỗng ở môi trường thử), `options`, `answer_key` (chỉ số 0 đến 3), `approval`, mã học liệu và điều kiện học |
 | `learning_enrollments` | Ghi danh: `user_id`, `level`, `industry`, `display_name` đã xác nhận; duy nhất theo (user, level, industry) |
 | `learning_asset_progress` | Tiến độ: `user_id`, `asset_code`, `asset_version`, đoạn đã xem gộp `intervals`, `coverage_seconds`, `active_seconds`, mốc phiên, `completed_at`; duy nhất theo (user, code, version) |
@@ -125,6 +126,7 @@ Migration `0009_learning_practice`. Bài thực hành và rubric nằm trong `le
 | `evidence_files` | Báo cáo bị xóa → xóa theo, `files` tương ứng thành mồ côi | Cascade, rồi job tệp |
 | `learning_releases` bản nháp | Nhập file mới thay bản nháp cũ; xóa bản nháp xóa luôn câu hỏi, học liệu (cascade) và đánh dấu xóa tệp không còn bản nào dùng | Ngay khi thao tác (GĐ A) |
 | `learning_attempts` | Lượt đang làm quá hạn: việc nền `submit-expired-attempts` tự nộp (2 phút/lần); lượt chưa trả lời câu nào quá 30 ngày xóa (`cleanup-empty-attempts`). Kết quả đã chấm và chứng nhận không tự xóa | 2 phút / hằng ngày (GĐ B) |
+| `learning_asset_files` của release lưu trữ | Xóa cùng lúc với liên kết tệp chung khi release bị gỡ khỏi 2 bản lưu trữ gần nhất; tệp không còn dùng bị đánh dấu xóa | Khi xuất bản |
 | `learning_assets.file_id` của release lưu trữ | Chỉ giữ 2 bản lưu trữ gần nhất; các bản cũ hơn bỏ liên kết tệp và đánh dấu xóa tệp không còn dùng | Khi xuất bản (GĐ A) |
 | `files` kind `practice_file` | Tệp tải lên nhưng không gắn vào lượt nộp nào: đánh dấu xóa | Hằng ngày (`cleanup-empty-attempts`) |
 | `email_outbox` | `sent` quá 30 ngày (thư `failed` được giữ để quản trị xem) | Hằng tuần (đã làm GĐ 2) |

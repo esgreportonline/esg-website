@@ -35,6 +35,8 @@ import { TranslationService } from "../translation/translation.service.js";
 import { LEARNING_IMPORT_MAX_BYTES } from "./learning.constants.js";
 import {
   assetCodeSchema,
+  assetLocaleBodySchema,
+  assetLocaleSchema,
   bulkQuestionsSchema,
   cloneReleaseSchema,
   createAssetSchema,
@@ -338,6 +340,55 @@ export class LearningAdminController {
       parseBody(uuidParamSchema, id),
       parseBody(assetCodeSchema, code),
       file,
+      admin,
+      clientIp(request),
+    );
+  }
+
+  @Post(":id/assets/:code/file/:locale")
+  @HttpCode(200)
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: "file", maxCount: 1 }], {
+      limits: { fileSize: FILE_RULES.learning_media.maxBytes + 1, files: 1, fields: 2 },
+    }),
+  )
+  uploadLocale(
+    @Param("id") id: string,
+    @Param("code") code: string,
+    @Param("locale") locale: string,
+    @Body() body: unknown,
+    @Uploads() files: UploadedFiles | undefined,
+    @CurrentAdmin() admin: AdminIdentity,
+    @Req() request: Request,
+  ) {
+    const file = firstFile(files, "file");
+    if (file === null) {
+      throw new AppError(400, "invalid_file", "Hãy chọn tệp ảnh hoặc video.");
+    }
+    return this.service.uploadAssetLocale(
+      parseBody(uuidParamSchema, id),
+      parseBody(assetCodeSchema, code),
+      parseBody(assetLocaleSchema, locale),
+      file,
+      parseBody(assetLocaleBodySchema, body ?? {}).durationSeconds,
+      admin,
+      clientIp(request),
+    );
+  }
+
+  @Delete(":id/assets/:code/file/:locale")
+  @HttpCode(204)
+  removeLocale(
+    @Param("id") id: string,
+    @Param("code") code: string,
+    @Param("locale") locale: string,
+    @CurrentAdmin() admin: AdminIdentity,
+    @Req() request: Request,
+  ): Promise<void> {
+    return this.service.removeAssetLocale(
+      parseBody(uuidParamSchema, id),
+      parseBody(assetCodeSchema, code),
+      parseBody(assetLocaleSchema, locale),
       admin,
       clientIp(request),
     );

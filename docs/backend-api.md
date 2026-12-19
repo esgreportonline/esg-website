@@ -233,7 +233,7 @@ Người học (cookie `esg-user`, giới hạn 240 lần đọc/phút và 120 l
 | `POST /learning/enrollments` | `{ level, industry, displayName }`: ghi danh, tên NFC, 2 đến 80 ký tự chữ Unicode; Level 4 bắt buộc chọn ngành |
 | `GET /learning/my-courses` | Khóa đã ghi danh kèm tiến độ từng học liệu bắt buộc |
 | `GET /learning/assets/{code}` | Thông tin học liệu và tiến độ; mở một phiên đo mới |
-| `GET /learning/assets/{code}/file` | Luồng tệp, hỗ trợ `Range` (206), `Cache-Control: private, no-store` |
+| `GET /learning/assets/{code}/file?lang=en\|fr\|zh` | Luồng tệp, hỗ trợ `Range` (206), `ETag` theo tệp thực trả về. `lang` chọn tệp riêng của ngôn ngữ, không có thì trả tệp chung |
 | `POST /learning/progress` | `{ assetCode, segments:[{start,end,rate}] }` cho video hoặc `{ assetCode, activeSeconds }` cho ảnh |
 
 Quy tắc đo: mỗi lần gửi chỉ cộng tối đa bằng thời gian thực đã trôi từ lần gửi trước cộng 2 giây (trần 60 giây); đoạn có tốc độ trên mức tối đa hoặc vượt thời lượng bị bỏ; đoạn xem lại không tăng độ phủ; video hoàn thành khi độ phủ duy nhất đạt thời lượng trừ 1,5 giây; ảnh hoàn thành khi đủ giây hoạt động cấu hình. Câu kiểm tra hiểu của học liệu đọc là câu nền tảng gắn học liệu đó trong bài thi (giai đoạn B).
@@ -245,6 +245,8 @@ Quản trị (`admin` hoặc `content`):
 | `GET /admin/learning/releases`, `GET /admin/learning/releases/{id}` | Danh sách và chi tiết kèm kiểm tra điều kiện xuất bản |
 | `POST /admin/learning/releases/import` | Nhập xlsx (multipart `file`, tùy chọn `version`, `note`); chỉ nhập khi không còn lỗi, thay bản nháp hiện có |
 | `POST /admin/learning/releases/{id}/assets/{code}/file` | Tải ảnh/video (tối đa 50 MB) lên bản nháp |
+| `POST /admin/learning/releases/{id}/assets/{code}/file/{locale}` | Tải tệp riêng cho `en`, `fr`, `zh` (multipart `file`, thêm `durationSeconds` cho video); chỉ bản nháp; ghi `learning.asset_locale_upload` |
+| `DELETE /admin/learning/releases/{id}/assets/{code}/file/{locale}` | Xóa tệp riêng, ngôn ngữ đó dùng lại tệp chung; ghi `learning.asset_locale_remove` |
 | `POST /admin/learning/releases/{id}/publish`, `DELETE /admin/learning/releases/{id}` | Xuất bản; xóa bản nháp |
 | `GET /admin/learning/releases/template`, `GET /admin/learning/releases/{id}/export` | Tải file xlsx mẫu; xuất một phiên bản ra xlsx (nhập lại được nguyên vẹn, kể cả `open_levels`) |
 | `POST /admin/learning/releases/{id}/clone` | Sao chép phiên bản đã xuất bản hoặc lưu trữ thành bản nháp (`version` tùy chọn); 409 `draft_exists` nếu đã có bản nháp. Tệp học liệu dùng chung, không nhân đôi |

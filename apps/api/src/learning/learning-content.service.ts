@@ -8,6 +8,7 @@ import { AppError } from "../common/app-error.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
+  learningAssetFiles,
   learningAssets,
   learningQuestions,
   learningReleases,
@@ -185,7 +186,7 @@ export class LearningContentService {
         throw new Error("Không tạo được bản nháp");
       }
       if (assets.length > 0) {
-        await tx.insert(learningAssets).values(
+        const inserted = await tx.insert(learningAssets).values(
           assets.map((asset) => ({
             releaseId: release.id,
             code: asset.code,
@@ -198,7 +199,22 @@ export class LearningContentService {
             fileId: asset.fileId,
             assetVersion: asset.assetVersion,
           })),
-        );
+        ).returning({ id: learningAssets.id, code: learningAssets.code });
+        const newIds = new Map(inserted.map((row) => [row.code, row.id]));
+        const sourceCodes = new Map(assets.map((asset) => [asset.id, asset.code]));
+        const localeFiles = await tx
+          .select()
+          .from(learningAssetFiles)
+          .where(inArray(learningAssetFiles.assetId, assets.map((asset) => asset.id)));
+        const copies = localeFiles.flatMap((row) => {
+          const assetId = newIds.get(sourceCodes.get(row.assetId) ?? "");
+          return assetId === undefined
+            ? []
+            : [{ assetId, locale: row.locale, fileId: row.fileId, durationSeconds: row.durationSeconds }];
+        });
+        if (copies.length > 0) {
+          await tx.insert(learningAssetFiles).values(copies);
+        }
       }
       for (let index = 0; index < questions.length; index += 100) {
         await tx.insert(learningQuestions).values(
@@ -616,10 +632,14 @@ export class LearningContentService {
       throw new AppError(409, "asset_in_use", "Không xóa được video đang là học liệu bắt buộc. Hãy bỏ bắt buộc trước.");
     }
     await this.db.transaction(async (tx) => {
+      const localeFileIds = (
+        await tx
+          .select({ fileId: learningAssetFiles.fileId })
+          .from(learningAssetFiles)
+          .where(eq(learningAssetFiles.assetId, asset.id))
+      ).map((row) => row.fileId);
       await tx.delete(learningAssets).where(eq(learningAssets.id, asset.id));
-      if (asset.fileId !== null) {
-        await this.releases.freeUnusedFiles(tx, [asset.fileId]);
-      }
+      await this.releases.freeUnusedFiles(tx, [...(asset.fileId === null ? [] : [asset.fileId]), ...localeFileIds]);
       await this.touch(tx, id);
       await this.audit.record(
         {

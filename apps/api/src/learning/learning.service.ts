@@ -9,6 +9,7 @@ import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
   learningAssetProgress,
+  learningAssetFiles,
   learningAssets,
   learningEnrollments,
   learningQuestions,
@@ -17,6 +18,7 @@ import {
   type LearningIndustry,
 } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
+import type { ContentLocale } from "./content-locale.js";
 import { requiredAssetCodes, type PublishQuestion } from "./check-publish.js";
 import {
   creditActive,
@@ -183,9 +185,10 @@ export class LearningService {
     return (await this.buildCourses(userId, published, [row]))[0] ?? null;
   }
 
-  async openAsset(user: AuthUser, code: string): Promise<AssetMeta> {
+  async openAsset(user: AuthUser, code: string, locale: ContentLocale | null = null): Promise<AssetMeta> {
     const published = await this.requirePublished();
     const asset = await this.requireAsset(published.release.id, code);
+    const variant = await this.localeVariant(asset.id, locale);
     const now = new Date();
     await this.db
       .insert(learningAssetProgress)
@@ -209,7 +212,7 @@ export class LearningService {
       code,
       kind: asset.kind,
       title: asset.title,
-      durationSeconds: asset.durationSeconds,
+      durationSeconds: asset.kind === "video" && variant !== null ? variant.durationSeconds : asset.durationSeconds,
       description: asset.description,
       required,
       readSeconds: published.release.config.readActiveSeconds,
@@ -226,9 +229,12 @@ export class LearningService {
       segments?: { start: number; end: number; rate: number }[] | undefined;
       activeSeconds?: number | undefined;
     },
+    locale: ContentLocale | null = null,
   ): Promise<AssetProgress> {
     const published = await this.requirePublished();
     const asset = await this.requireAsset(published.release.id, input.assetCode);
+    const variant = await this.localeVariant(asset.id, locale);
+    const duration = asset.kind === "video" && variant !== null ? variant.durationSeconds : asset.durationSeconds;
     const config = published.release.config;
     const now = new Date();
     await this.db.transaction(async (tx) => {
@@ -256,7 +262,7 @@ export class LearningService {
       let active = row.activeSeconds;
       let intervals: Interval[] = row.intervals.map(([start, end]) => [start ?? 0, end ?? 0] as const);
       if (asset.kind === "video" && input.segments !== undefined) {
-        const credit = creditVideo(intervals, input.segments, asset.durationSeconds, config.videoMaxSpeed, budget);
+        const credit = creditVideo(intervals, input.segments, duration, config.videoMaxSpeed, budget);
         intervals = mergeIntervals(credit.intervals);
         coverage = intervalsLength(intervals);
       }
@@ -266,7 +272,7 @@ export class LearningService {
       const done =
         row.completedAt !== null ||
         (asset.kind === "video"
-          ? videoCompleted(coverage, asset.durationSeconds, config.videoCoverageRatio)
+          ? videoCompleted(coverage, duration, config.videoCoverageRatio)
           : readCompleted(active, config.readActiveSeconds));
       await tx
         .update(learningAssetProgress)
@@ -283,22 +289,43 @@ export class LearningService {
     return progress.get(asset.code) ?? emptyProgress(asset.code);
   }
 
-  async fileVersion(code: string): Promise<string> {
-    const published = await this.requirePublished();
-    const asset = await this.requireAsset(published.release.id, code);
-    if (asset.fileId === null) {
-      throw new AppError(404, "not_found", "Học liệu chưa có tệp.");
+  private async localeVariant(
+    assetId: string,
+    locale: ContentLocale | null,
+  ): Promise<{ fileId: string; durationSeconds: number } | null> {
+    if (locale === null) {
+      return null;
     }
-    return asset.fileId;
+    const [row] = await this.db
+      .select({ fileId: learningAssetFiles.fileId, durationSeconds: learningAssetFiles.durationSeconds })
+      .from(learningAssetFiles)
+      .where(and(eq(learningAssetFiles.assetId, assetId), eq(learningAssetFiles.locale, locale)))
+      .limit(1);
+    return row ?? null;
   }
 
-  async openFile(code: string, range: { start: number; end: number } | null): Promise<OpenedFile & { start: number; end: number }> {
+  private async resolveFileId(code: string, locale: ContentLocale | null): Promise<string> {
     const published = await this.requirePublished();
     const asset = await this.requireAsset(published.release.id, code);
-    if (asset.fileId === null) {
+    const variant = await this.localeVariant(asset.id, locale);
+    const fileId = variant?.fileId ?? asset.fileId;
+    if (fileId === null) {
       throw new AppError(404, "not_found", "Học liệu chưa có tệp.");
     }
-    const probe = await this.filesService.open(asset.fileId);
+    return fileId;
+  }
+
+  async fileVersion(code: string, locale: ContentLocale | null = null): Promise<string> {
+    return this.resolveFileId(code, locale);
+  }
+
+  async openFile(
+    code: string,
+    range: { start: number; end: number } | null,
+    locale: ContentLocale | null = null,
+  ): Promise<OpenedFile & { start: number; end: number }> {
+    const fileId = await this.resolveFileId(code, locale);
+    const probe = await this.filesService.open(fileId);
     if (probe === null) {
       throw new AppError(404, "not_found", "Học liệu chưa có tệp.");
     }
@@ -309,7 +336,7 @@ export class LearningService {
     if (start > end || start >= size) {
       throw new AppError(416, "range_not_satisfiable", "Khoảng dữ liệu yêu cầu không hợp lệ.");
     }
-    const opened = await this.filesService.openRange(asset.fileId, start, end);
+    const opened = await this.filesService.openRange(fileId, start, end);
     if (opened === null) {
       throw new AppError(404, "not_found", "Học liệu chưa có tệp.");
     }

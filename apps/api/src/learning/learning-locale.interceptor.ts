@@ -3,15 +3,8 @@ import type { Request, Response } from "express";
 import { mergeMap, type Observable } from "rxjs";
 
 import { TranslationMemoryService } from "../translation/translation-memory.service.js";
+import { parseContentLocale } from "./content-locale.js";
 import { applyResponseTexts, collectResponseTexts, isTranslatableResponse } from "./learning-texts.js";
-
-const LOCALES = ["en", "fr", "zh"] as const;
-type ContentLocale = (typeof LOCALES)[number];
-
-function contentLocale(raw: string | string[] | undefined): ContentLocale | null {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return LOCALES.find((locale) => locale === value) ?? null;
-}
 
 @Injectable()
 export class LearningLocaleInterceptor implements NestInterceptor {
@@ -20,7 +13,7 @@ export class LearningLocaleInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const http = context.switchToHttp();
     http.getResponse<Response>().vary("X-Content-Locale");
-    const locale = contentLocale(http.getRequest<Request>().headers["x-content-locale"]);
+    const locale = parseContentLocale(http.getRequest<Request>().headers["x-content-locale"]);
     if (locale === null) {
       return next.handle();
     }

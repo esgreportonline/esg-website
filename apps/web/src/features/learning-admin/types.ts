@@ -116,6 +116,16 @@ export interface ReleaseAsset {
   size: number | null;
   studyLevels: number[];
   questionCount: number;
+  localeFiles: AssetLocaleFile[];
+}
+
+export type AssetLocale = "en" | "fr" | "zh";
+
+export interface AssetLocaleFile {
+  locale: AssetLocale;
+  mime: string;
+  size: number;
+  durationSeconds: number;
 }
 
 export interface ReleaseDetail {

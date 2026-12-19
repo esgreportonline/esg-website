@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { useT } from "@/features/locale";
+import { useLocale, useT } from "@/features/locale";
 
 import { PROGRESS_FLUSH_MS } from "../constants";
+import { localizedFileUrl } from "../lib/asset-url";
 import { sendProgress } from "../services/learning.service";
 import type { AssetMeta, AssetProgress } from "../types";
 import { ZoomableImage } from "./zoomable-image";
@@ -17,6 +18,7 @@ export function ImageReader({
   onProgress: (progress: AssetProgress) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const unsent = useRef(0);
   const sending = useRef(false);
   const [seconds, setSeconds] = useState(asset.progress.activeSeconds);
@@ -58,7 +60,7 @@ export function ImageReader({
 
   return (
     <div className="space-y-3">
-      <ZoomableImage src={asset.fileUrl} alt={asset.description || asset.title} />
+      <ZoomableImage src={localizedFileUrl(asset.fileUrl, locale)} alt={asset.description || asset.title} />
       <p className="text-sm text-muted" aria-live="polite">
         {asset.progress.completed || left === 0
           ? t("Bạn đã đọc đủ thời gian yêu cầu.")

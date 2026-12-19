@@ -26,6 +26,8 @@ import {
   LEARNING_PRACTICE_DECISIONS,
   LEARNING_PRACTICE_STATUSES,
   LEARNING_RELEASE_STATUSES,
+  TRANSLATION_LOCALES,
+  type TranslationLocale,
   type LearningApproval,
   type LearningAssetKind,
   type LearningAttemptStatus,
@@ -127,6 +129,28 @@ export const learningAssets = pgTable(
     check("learning_assets_duration_check", sql`${t.durationSeconds} >= 0`),
     uniqueIndex("learning_assets_release_code_key").on(t.releaseId, t.code),
     index("learning_assets_file_id_idx").on(t.fileId),
+  ],
+);
+
+export const learningAssetFiles = pgTable(
+  "learning_asset_files",
+  {
+    id: uuidPk(),
+    assetId: uuid()
+      .notNull()
+      .references(() => learningAssets.id, { onDelete: "cascade" }),
+    locale: text().$type<TranslationLocale>().notNull(),
+    fileId: uuid()
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+    durationSeconds: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("learning_asset_files_locale_check", oneOf(t.locale, TRANSLATION_LOCALES)),
+    check("learning_asset_files_duration_check", sql`${t.durationSeconds} >= 0`),
+    uniqueIndex("learning_asset_files_asset_locale_key").on(t.assetId, t.locale),
+    index("learning_asset_files_file_id_idx").on(t.fileId),
   ],
 );
 

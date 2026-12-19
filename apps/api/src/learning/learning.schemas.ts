@@ -21,6 +21,9 @@ export const importReleaseSchema = z.object({
   note: z.string().trim().max(500).optional(),
 });
 
+export const assetLocaleSchema = z.enum(["en", "fr", "zh"]);
+export const assetLocaleBodySchema = z.object({ durationSeconds: z.coerce.number().int().min(0).max(36000).default(0) });
+
 export const assetCodeSchema = z.string().regex(/^(IMG|VID)-[A-Z0-9-]{1,40}$/);
 
 export const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\p{N} .'’-]*$/u;

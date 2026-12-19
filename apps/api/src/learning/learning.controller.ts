@@ -8,6 +8,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Res,
   StreamableFile,
   UseGuards,
@@ -30,6 +31,7 @@ import {
   type CatalogLevel,
   type CourseView,
 } from "./learning.service.js";
+import { parseContentLocale } from "./content-locale.js";
 import { LearningLocaleInterceptor } from "./learning-locale.interceptor.js";
 
 function parseRange(header: string | undefined): { start: number; end: number } | null {
@@ -82,9 +84,13 @@ export class LearningController {
   @Get("assets/:code")
   @UseGuards(UserSessionGuard)
   @Header("Cache-Control", "private, no-store")
-  async asset(@Param("code") code: string, @CurrentUser() user: AuthUser): Promise<AssetMeta> {
+  async asset(
+    @Param("code") code: string,
+    @Headers("x-content-locale") locale: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ): Promise<AssetMeta> {
     await this.limit(user);
-    return this.learning.openAsset(user, parseBody(assetCodeSchema, code));
+    return this.learning.openAsset(user, parseBody(assetCodeSchema, code), parseContentLocale(locale));
   }
 
   @Get("assets/:code/file")
@@ -93,12 +99,14 @@ export class LearningController {
     @Param("code") code: string,
     @Headers("range") range: string | undefined,
     @Headers("if-none-match") ifNoneMatch: string | undefined,
+    @Query("lang") lang: string | undefined,
     @CurrentUser() user: AuthUser,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile | undefined> {
     await this.limit(user);
     const assetCode = parseBody(assetCodeSchema, code);
-    const etag = `"${await this.learning.fileVersion(assetCode)}"`;
+    const locale = parseContentLocale(lang);
+    const etag = `"${await this.learning.fileVersion(assetCode, locale)}"`;
     response.setHeader("ETag", etag);
     response.setHeader("Cache-Control", "private, no-cache");
     response.setHeader("Vary", "Cookie");
@@ -107,7 +115,7 @@ export class LearningController {
       return undefined;
     }
     const parsedRange = parseRange(range);
-    const opened = await this.learning.openFile(assetCode, parsedRange);
+    const opened = await this.learning.openFile(assetCode, parsedRange, locale);
     const length = opened.end - opened.start + 1;
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Accept-Ranges", "bytes");
@@ -122,9 +130,13 @@ export class LearningController {
   @UseGuards(UserSessionGuard)
   @HttpCode(200)
   @Header("Cache-Control", "private, no-store")
-  async progress(@Body() body: unknown, @CurrentUser() user: AuthUser): Promise<AssetProgress> {
+  async progress(
+    @Body() body: unknown,
+    @Headers("x-content-locale") locale: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ): Promise<AssetProgress> {
     await enforceRate(this.rateLimit, `learning-progress:${user.userId}`, PROGRESS_RATE_LIMIT);
-    return this.learning.recordProgress(user, parseBody(progressSchema, body));
+    return this.learning.recordProgress(user, parseBody(progressSchema, body), parseContentLocale(locale));
   }
 
   private limit(user: AuthUser): Promise<void> {

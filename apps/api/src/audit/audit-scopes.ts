@@ -86,6 +86,8 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "learning.asset_create": "Thêm học liệu",
   "learning.asset_update": "Sửa học liệu",
   "learning.asset_upload": "Tải tệp học liệu",
+  "learning.asset_locale_upload": "Tải tệp học liệu riêng cho một ngôn ngữ",
+  "learning.asset_locale_remove": "Xóa tệp học liệu riêng của một ngôn ngữ",
   "learning.asset_delete": "Xóa học liệu",
   "learning.practice_save": "Lưu bài thực hành",
   "learning.practice_delete": "Xóa bài thực hành",

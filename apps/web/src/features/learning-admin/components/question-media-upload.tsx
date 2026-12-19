@@ -6,25 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { errorMessage, sendForm, sendJson } from "@/features/backoffice/lib/api";
 
+import { readDuration } from "../lib/read-duration";
 import type { ReleaseAsset } from "../types";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const VIDEO_TYPES = ["video/mp4", "video/webm"];
-
-function readDuration(file: File): Promise<number> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    const done = (seconds: number) => {
-      URL.revokeObjectURL(url);
-      resolve(seconds);
-    };
-    video.preload = "metadata";
-    video.onloadedmetadata = () => done(Number.isFinite(video.duration) ? Math.round(video.duration) : 0);
-    video.onerror = () => done(0);
-    video.src = url;
-  });
-}
 
 function pickCode(prefix: string, base: string, taken: ReadonlySet<string>): string {
   const clean = base.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 30) || Date.now().toString(36).toUpperCase();
@@ -107,6 +93,7 @@ export function QuestionMediaUpload({
         mandatory: false,
         mandatoryPlatform: false,
         studyLevels: [],
+        localeFiles: [],
         questionCount: 0,
         hasFile: true,
         mime: result.mime,

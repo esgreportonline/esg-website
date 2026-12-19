@@ -71,6 +71,13 @@
       "when": 1797302530757,
       "tag": "0009_learning_practice",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797577925553,
+      "tag": "0010_learning_asset_files",
+      "breakpoints": true
     }
   ]
 }

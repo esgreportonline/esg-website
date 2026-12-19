@@ -9,6 +9,7 @@ import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
   files,
+  learningAssetFiles,
   learningAssets,
   learningQuestions,
   learningReleases,
@@ -21,7 +22,7 @@ import type { AdminTranslationsQuery } from "../translation/translation.schemas.
 import { collectReleaseTexts } from "./learning-texts.js";
 import { checkPublishable, requiredAssetCodes } from "./check-publish.js";
 import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
-import type { LearningConfig, PracticeTask } from "../database/schema/index.js";
+import type { LearningConfig, PracticeTask, TranslationLocale } from "../database/schema/index.js";
 import type { LearningIssue } from "./learning.types.js";
 import { parseLearningWorkbook } from "./parse-learning-workbook.js";
 
@@ -87,9 +88,17 @@ export interface ReleaseDetail {
     size: number | null;
     studyLevels: number[];
     questionCount: number;
+    localeFiles: AssetLocaleFile[];
   }[];
   studyByLevel: { level: number; codes: string[] }[];
   issues: LearningIssue[];
+}
+
+export interface AssetLocaleFile {
+  locale: TranslationLocale;
+  mime: string;
+  size: number;
+  durationSeconds: number;
 }
 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -189,6 +198,7 @@ export class LearningAdminService {
 
     const releaseId = await this.db.transaction(async (tx) => {
       const carried = await this.carriedFiles(tx);
+      const carriedLocales = await this.carriedLocaleFiles(tx);
       const drafts = await tx
         .select({ id: learningReleases.id })
         .from(learningReleases)
@@ -225,6 +235,23 @@ export class LearningAdminService {
       }));
       for (let index = 0; index < assetRows.length; index += INSERT_BATCH) {
         await tx.insert(learningAssets).values(assetRows.slice(index, index + INSERT_BATCH));
+      }
+      const created = await tx
+        .select({ id: learningAssets.id, code: learningAssets.code, kind: learningAssets.kind })
+        .from(learningAssets)
+        .where(eq(learningAssets.releaseId, release.id));
+      const localeRows = created.flatMap((asset) =>
+        (carriedLocales.get(asset.code) ?? [])
+          .filter((item) => item.kind === asset.kind)
+          .map((item) => ({
+            assetId: asset.id,
+            locale: item.locale,
+            fileId: item.fileId,
+            durationSeconds: item.durationSeconds,
+          })),
+      );
+      if (localeRows.length > 0) {
+        await tx.insert(learningAssetFiles).values(localeRows);
       }
       for (let index = 0; index < parsed.questions.length; index += INSERT_BATCH) {
         await tx.insert(learningQuestions).values(
@@ -376,6 +403,119 @@ export class LearningAdminService {
     return { hasFile: true, mime: stored.mime, size: stored.size };
   }
 
+  async uploadAssetLocale(
+    releaseId: string,
+    code: string,
+    locale: TranslationLocale,
+    file: UploadedFile,
+    durationSeconds: number,
+    admin: AdminIdentity,
+    ip: string | null,
+  ): Promise<{ locale: TranslationLocale; mime: string; size: number }> {
+    const release = await this.requireRelease(releaseId);
+    if (release.status !== "draft") {
+      throw new AppError(409, "not_draft", "Chỉ tải học liệu lên bản nháp.");
+    }
+    const [asset] = await this.db
+      .select()
+      .from(learningAssets)
+      .where(and(eq(learningAssets.releaseId, releaseId), eq(learningAssets.code, code)))
+      .limit(1);
+    if (asset === undefined) {
+      throw new AppError(404, "not_found", "Không có mã học liệu này trong bản nháp.");
+    }
+    const stored = await this.filesService.upload({
+      buffer: file.buffer,
+      kind: "learning_media",
+      ownerUserId: null,
+      originalName: file.originalname,
+    });
+    const isVideo = stored.mime.startsWith("video/");
+    if ((asset.kind === "video") !== isVideo) {
+      await this.db.transaction((tx) => this.filesService.markDeleted(tx, [stored.id]));
+      throw new AppError(
+        400,
+        "invalid_file",
+        asset.kind === "video" ? "Mã này cần tệp video MP4 hoặc WEBM." : "Mã này cần tệp ảnh PNG, JPG hoặc WEBP.",
+      );
+    }
+    const duration = asset.kind === "video" ? Math.max(1, durationSeconds) : 0;
+    await this.db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select({ fileId: learningAssetFiles.fileId })
+        .from(learningAssetFiles)
+        .where(and(eq(learningAssetFiles.assetId, asset.id), eq(learningAssetFiles.locale, locale)))
+        .limit(1);
+      await tx
+        .insert(learningAssetFiles)
+        .values({ assetId: asset.id, locale, fileId: stored.id, durationSeconds: duration })
+        .onConflictDoUpdate({
+          target: [learningAssetFiles.assetId, learningAssetFiles.locale],
+          set: { fileId: stored.id, durationSeconds: duration },
+        });
+      await this.filesService.markReferenced(tx, [stored.id]);
+      if (previous !== undefined) {
+        await this.freeUnusedFiles(tx, [previous.fileId]);
+      }
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: admin.adminId,
+          action: "learning.asset_locale_upload",
+          entity: "learning_release",
+          entityId: releaseId,
+          meta: { code, locale, size: stored.size, mime: stored.mime },
+          ip,
+        },
+        tx,
+      );
+    });
+    return { locale, mime: stored.mime, size: stored.size };
+  }
+
+  async removeAssetLocale(
+    releaseId: string,
+    code: string,
+    locale: TranslationLocale,
+    admin: AdminIdentity,
+    ip: string | null,
+  ): Promise<void> {
+    const release = await this.requireRelease(releaseId);
+    if (release.status !== "draft") {
+      throw new AppError(409, "not_draft", "Chỉ sửa học liệu của bản nháp.");
+    }
+    const [asset] = await this.db
+      .select({ id: learningAssets.id })
+      .from(learningAssets)
+      .where(and(eq(learningAssets.releaseId, releaseId), eq(learningAssets.code, code)))
+      .limit(1);
+    if (asset === undefined) {
+      throw new AppError(404, "not_found", "Không có mã học liệu này trong bản nháp.");
+    }
+    await this.db.transaction(async (tx) => {
+      const [previous] = await tx
+        .delete(learningAssetFiles)
+        .where(and(eq(learningAssetFiles.assetId, asset.id), eq(learningAssetFiles.locale, locale)))
+        .returning({ fileId: learningAssetFiles.fileId });
+      if (previous === undefined) {
+        throw new AppError(404, "not_found", "Học liệu chưa có tệp riêng cho ngôn ngữ này.");
+      }
+      await this.freeUnusedFiles(tx, [previous.fileId]);
+      await this.audit.record(
+        {
+          actorType: "admin",
+          actorId: admin.adminId,
+          action: "learning.asset_locale_remove",
+          entity: "learning_release",
+          entityId: releaseId,
+          meta: { code, locale },
+          ip,
+        },
+        tx,
+      );
+    });
+  }
+
   async publish(id: string, admin: AdminIdentity, ip: string | null): Promise<{ version: string }> {
     const detail = await this.detail(id);
     if (detail.release.status !== "draft") {
@@ -476,6 +616,18 @@ export class LearningAdminService {
   }
 
   private async assetsWithFiles(releaseId: string): Promise<Omit<ReleaseDetail["assets"][number], "studyLevels" | "questionCount">[]> {
+    const localeRows = await this.db
+      .select({
+        code: learningAssets.code,
+        locale: learningAssetFiles.locale,
+        durationSeconds: learningAssetFiles.durationSeconds,
+        mime: files.mime,
+        size: files.size,
+      })
+      .from(learningAssetFiles)
+      .innerJoin(learningAssets, eq(learningAssets.id, learningAssetFiles.assetId))
+      .innerJoin(files, eq(files.id, learningAssetFiles.fileId))
+      .where(eq(learningAssets.releaseId, releaseId));
     const config = (await this.requireRelease(releaseId)).config;
     const rows = await this.db
       .select({
@@ -506,6 +658,10 @@ export class LearningAdminService {
       hasFile: row.fileId !== null,
       mime: row.mime,
       size: row.size,
+      localeFiles: localeRows
+        .filter((item) => item.code === row.code)
+        .map((item) => ({ locale: item.locale, mime: item.mime, size: item.size, durationSeconds: item.durationSeconds }))
+        .sort((a, b) => a.locale.localeCompare(b.locale)),
     }));
   }
 
@@ -532,6 +688,36 @@ export class LearningAdminService {
     return map;
   }
 
+  private async carriedLocaleFiles(
+    tx: Tx,
+  ): Promise<Map<string, { locale: TranslationLocale; fileId: string; durationSeconds: number; kind: string }[]>> {
+    const [source] = await tx
+      .select({ id: learningReleases.id })
+      .from(learningReleases)
+      .where(ne(learningReleases.status, "archived"))
+      .orderBy(sql`case when ${learningReleases.status} = 'draft' then 0 else 1 end`, desc(learningReleases.createdAt))
+      .limit(1);
+    const map = new Map<string, { locale: TranslationLocale; fileId: string; durationSeconds: number; kind: string }[]>();
+    if (source === undefined) {
+      return map;
+    }
+    const rows = await tx
+      .select({
+        code: learningAssets.code,
+        kind: learningAssets.kind,
+        locale: learningAssetFiles.locale,
+        fileId: learningAssetFiles.fileId,
+        durationSeconds: learningAssetFiles.durationSeconds,
+      })
+      .from(learningAssetFiles)
+      .innerJoin(learningAssets, eq(learningAssets.id, learningAssetFiles.assetId))
+      .where(eq(learningAssets.releaseId, source.id));
+    for (const row of rows) {
+      map.set(row.code, [...(map.get(row.code) ?? []), row]);
+    }
+    return map;
+  }
+
   private async fileIdsOf(tx: Tx, releaseIds: readonly string[]): Promise<string[]> {
     if (releaseIds.length === 0) {
       return [];
@@ -540,7 +726,14 @@ export class LearningAdminService {
       .select({ fileId: learningAssets.fileId })
       .from(learningAssets)
       .where(inArray(learningAssets.releaseId, [...releaseIds]));
-    return rows.flatMap((row) => (row.fileId === null ? [] : [row.fileId]));
+    const localized = await tx
+      .select({ fileId: learningAssetFiles.fileId })
+      .from(learningAssetFiles)
+      .innerJoin(learningAssets, eq(learningAssets.id, learningAssetFiles.assetId))
+      .where(inArray(learningAssets.releaseId, [...releaseIds]));
+    return [...rows.map((row) => row.fileId), ...localized.map((row) => row.fileId)].filter(
+      (fileId): fileId is string => fileId !== null,
+    );
   }
 
   async freeUnusedFiles(tx: Tx, fileIds: readonly string[]): Promise<void> {
@@ -551,7 +744,11 @@ export class LearningAdminService {
       .select({ fileId: learningAssets.fileId })
       .from(learningAssets)
       .where(inArray(learningAssets.fileId, [...fileIds]));
-    const usedSet = new Set(used.map((row) => row.fileId));
+    const usedLocalized = await tx
+      .select({ fileId: learningAssetFiles.fileId })
+      .from(learningAssetFiles)
+      .where(inArray(learningAssetFiles.fileId, [...fileIds]));
+    const usedSet = new Set([...used, ...usedLocalized].map((row) => row.fileId));
     await this.filesService.markDeleted(
       tx,
       fileIds.filter((fileId) => !usedSet.has(fileId)),
@@ -569,6 +766,14 @@ export class LearningAdminService {
       return;
     }
     const fileIds = await this.fileIdsOf(tx, old);
+    await tx
+      .delete(learningAssetFiles)
+      .where(
+        inArray(
+          learningAssetFiles.assetId,
+          tx.select({ id: learningAssets.id }).from(learningAssets).where(inArray(learningAssets.releaseId, old)),
+        ),
+      );
     await tx.update(learningAssets).set({ fileId: null }).where(inArray(learningAssets.releaseId, old));
     await this.freeUnusedFiles(tx, fileIds);
   }

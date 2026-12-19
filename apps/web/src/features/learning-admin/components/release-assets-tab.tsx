@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Globe, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -12,6 +12,7 @@ import { useNotify } from "@/features/backoffice/components/toast";
 import { errorMessage, sendForm, sendJson } from "@/features/backoffice/lib/api";
 
 import { APPROVAL_LABELS, APPROVAL_TONES, options, type Approval, type ReleaseAsset } from "../types";
+import { AssetLocaleDialog } from "./asset-locale-dialog";
 
 function formatSize(bytes: number | null): string {
   if (bytes === null) {
@@ -223,6 +224,8 @@ export function ReleaseAssetsTab({
   const notify = useNotify();
   const [editor, setEditor] = useState<AssetEditor | null>(null);
   const [removing, setRemoving] = useState<ReleaseAsset | null>(null);
+  const [localeCode, setLocaleCode] = useState<string | null>(null);
+  const localeAsset = assets.find((item) => item.code === localeCode) ?? null;
 
   async function remove(asset: ReleaseAsset) {
     await sendJson("DELETE", `/admin/learning/releases/${releaseId}/assets/${asset.code}`);
@@ -234,7 +237,7 @@ export function ReleaseAssetsTab({
   return (
     <div className="space-y-3">
       <p className="rounded-card border border-border bg-surface-muted p-3 text-sm text-muted">
-        Học liệu của mỗi cấp được tính tự động từ câu hỏi của cấp đó, cộng thêm các video bắt buộc chung cho mọi cấp. Muốn học liệu xuất hiện ở một cấp, hãy chọn nó trong câu hỏi của cấp đó (mục “Video phải xem trước khi thi”, hoặc bật “Học viên phải học xong học liệu của câu này trước khi được thi”). Cột “Dùng ở cấp nào” cho biết kết quả hiện tại.
+        Hình hoặc video có chữ cần đổi theo ngôn ngữ thì bấm biểu tượng quả địa cầu ở cuối dòng để tải tệp riêng cho Anh, Pháp, Trung; chưa tải thì mọi ngôn ngữ dùng tệp chung. Học liệu của mỗi cấp được tính tự động từ câu hỏi của cấp đó, cộng thêm các video bắt buộc chung cho mọi cấp. Muốn học liệu xuất hiện ở một cấp, hãy chọn nó trong câu hỏi của cấp đó (mục “Video phải xem trước khi thi”, hoặc bật “Học viên phải học xong học liệu của câu này trước khi được thi”). Cột “Dùng ở cấp nào” cho biết kết quả hiện tại.
       </p>
       {editable ? (
         <div className="flex justify-end">
@@ -290,10 +293,28 @@ export function ReleaseAssetsTab({
               ),
           },
           {
+            header: "Theo ngôn ngữ",
+            cell: (row) =>
+              row.localeFiles.length === 0 ? (
+                <span className="text-sm text-muted">Dùng chung</span>
+              ) : (
+                <div className="flex flex-wrap gap-1">
+                  {row.localeFiles.map((item) => (
+                    <Badge key={item.locale} tone="green">
+                      {item.locale.toUpperCase()}
+                    </Badge>
+                  ))}
+                </div>
+              ),
+          },
+          {
             header: <span className="sr-only">Thao tác</span>,
             cell: (row) => (
               <div className="flex items-center justify-end gap-1">
                 <UploadButton asset={row} releaseId={releaseId} disabled={!editable} onDone={onChanged} />
+                <IconButton label={`Tệp theo ngôn ngữ của ${row.code}`} onClick={() => setLocaleCode(row.code)}>
+                  <Globe aria-hidden className="size-4" />
+                </IconButton>
                 {editable ? (
                   <>
                     <IconButton label={`Sửa ${row.code}`} onClick={() => setEditor({ kind: "edit", asset: row })}>
@@ -319,6 +340,15 @@ export function ReleaseAssetsTab({
             setEditor(null);
             onChanged();
           }}
+        />
+      ) : null}
+      {localeAsset ? (
+        <AssetLocaleDialog
+          releaseId={releaseId}
+          asset={localeAsset}
+          editable={editable}
+          onChanged={onChanged}
+          onClose={() => setLocaleCode(null)}
         />
       ) : null}
       {removing ? (

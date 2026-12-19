@@ -9,6 +9,7 @@ import { LocaleLink, useLocale, useT } from "@/features/locale";
 import { ApiError } from "@/lib/api-client";
 
 import { gradeLabel } from "../certificate/copy";
+import { localizedFileUrl } from "../lib/asset-url";
 import { CATALOG_PATH, CERTIFICATES_PATH, DOMAIN_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
 import { fetchAttempt, fetchSignedIn, saveAnswers, submitAttempt } from "../services/learning.service";
 import { ZoomableImage } from "./zoomable-image";
@@ -94,6 +95,7 @@ export function ExamView({ attemptId }: { attemptId: string }) {
 }
 
 function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: AttemptView) => void }) {
+  const locale = useLocale();
   const t = useT();
   const [answers, setAnswers] = useState<Record<string, number[]>>(initial.answers);
   const [index, setIndex] = useState(0);
@@ -197,9 +199,9 @@ function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: A
   useEffect(() => {
     if (upcoming !== null && upcoming.kind === "image") {
       const preload = new window.Image();
-      preload.src = upcoming.fileUrl;
+      preload.src = localizedFileUrl(upcoming.fileUrl, locale);
     }
-  }, [upcoming]);
+  }, [upcoming, locale]);
 
   const question = initial.questions[index];
   const answered = initial.questions.filter((item) => (answers[item.code]?.length ?? 0) > 0).length;
@@ -253,13 +255,13 @@ function Runner({ initial, onDone }: { initial: AttemptView; onDone: (attempt: A
         {question.asset !== null ? (
           question.asset.kind === "image" ? (
             <ZoomableImage
-              key={question.asset.fileUrl}
-              src={question.asset.fileUrl}
+              key={localizedFileUrl(question.asset.fileUrl, locale)}
+              src={localizedFileUrl(question.asset.fileUrl, locale)}
               alt={t("Hình của câu hỏi")}
               frameClass="h-[45vh] sm:h-[50vh]"
             />
           ) : (
-            <video key={question.asset.fileUrl} src={question.asset.fileUrl} controls controlsList="nodownload" preload="auto" className="max-h-80 w-full rounded-control bg-black" />
+            <video key={localizedFileUrl(question.asset.fileUrl, locale)} src={localizedFileUrl(question.asset.fileUrl, locale)} controls controlsList="nodownload" preload="auto" className="max-h-80 w-full rounded-control bg-black" />
           )
         ) : null}
         <h1 className="text-lg font-semibold leading-snug">{question.prompt}</h1>

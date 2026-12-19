@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useT } from "@/features/locale";
+import { useLocale, useT } from "@/features/locale";
 
 import { PROGRESS_FLUSH_MS, SEGMENT_GAP_SECONDS } from "../constants";
+import { localizedFileUrl } from "../lib/asset-url";
 import { sendProgress } from "../services/learning.service";
 import type { AssetMeta, AssetProgress, PlayedSegment } from "../types";
 
@@ -16,6 +17,7 @@ export function VideoPlayer({
   onProgress: (progress: AssetProgress) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const video = useRef<HTMLVideoElement>(null);
   const [buffering, setBuffering] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -131,7 +133,7 @@ export function VideoPlayer({
     <video
       key={attempt}
       ref={video}
-      src={asset.fileUrl}
+      src={localizedFileUrl(asset.fileUrl, locale)}
       controls
       controlsList="nodownload noplaybackrate"
       disablePictureInPicture

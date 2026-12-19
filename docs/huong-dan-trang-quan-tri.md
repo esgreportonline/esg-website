@@ -384,3 +384,13 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 
 - Nhận xét bạn viết khi chấm bài thực hành sẽ xuất hiện ở trang **Bản dịch** (hệ thống) để dịch máy hoặc sửa tay; học viên chọn en, fr, zh sẽ thấy bản dịch, chưa dịch thì thấy tiếng Việt. Viết nhận xét ngắn, rõ ý để dịch chính xác.
 - File PDF chứng nhận tự đổi theo ngôn ngữ học viên đang chọn, không cần cấu hình gì ở trang quản trị.
+
+### 5.4 Ảnh và video riêng cho từng ngôn ngữ
+
+1. Vào bản nháp, thẻ **Học liệu**, bấm biểu tượng quả địa cầu ở dòng học liệu (ảnh chụp màn hình hoặc video có chữ).
+2. Với Tiếng Anh, Tiếng Pháp hoặc Tiếng Trung, bấm **Tải tệp riêng** và chọn tệp cùng loại (ảnh PNG, JPG, WEBP hoặc video MP4, WEBM).
+3. Cột **Theo ngôn ngữ** hiện EN, FR, ZH cho ngôn ngữ đã có tệp riêng. Ngôn ngữ chưa có và tiếng Việt dùng tệp chung.
+4. Muốn quay về tệp chung, bấm biểu tượng thùng rác ở ngôn ngữ đó.
+5. Video riêng nên cùng nội dung và độ dài tương đương với video chung.
+6. Chỉ làm được trên bản nháp. Bản đã xuất bản cần bấm **Tạo bản nháp để sửa** trước; các tệp riêng được mang sang bản nháp.
+

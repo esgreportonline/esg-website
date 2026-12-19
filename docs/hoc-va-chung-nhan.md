@@ -239,3 +239,14 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Tiếng Trung dùng font NotoSansSC cho mọi chữ; mã chứng nhận và địa chỉ xác thực luôn dùng DejaVu (NotoSansSC bị hàm tách từ bỏ dấu gạch nối). Khoảng điểm tiếng Trung dùng gạch "–".
 - Màn hình "Chứng nhận của tôi", trang xác minh, trang thực hành và kết quả thi: tên cấp, hạng điểm và ngày hiển thị theo ngôn ngữ; chuỗi mới "Cấp {level}: {name}" đã có trong en/fr/zh.
 - Nhận xét của người chấm (`review.comment`) vào kho bản dịch chung (`ContentSourcesService`) và khóa `comment` được thay trong phản hồi học viên. Dịch máy hoặc sửa tay ở trang Bản dịch như các chữ khác. Nội dung email kết quả thực hành vẫn là nhận xét gốc.
+
+### 15.12 Ảnh và video riêng cho từng ngôn ngữ (18/12/2026, migration `0010`)
+
+- Lỗi trước đó: mọi ngôn ngữ dùng chung một tệp của học liệu nên ảnh chụp màn hình hoặc video có chữ tiếng Việt vẫn hiện ở bản en, fr, zh.
+- Bảng `learning_asset_files` giữ tệp riêng theo (học liệu, ngôn ngữ). Chưa tải thì mọi ngôn ngữ dùng tệp chung; tiếng Việt luôn dùng tệp chung.
+- Quản trị (chỉ bản nháp): thẻ Học liệu có cột "Theo ngôn ngữ" (EN, FR, ZH đã có tệp riêng) và nút quả địa cầu ở mỗi dòng mở hộp "Tệp theo ngôn ngữ": tải, thay hoặc xóa tệp của từng ngôn ngữ. Loại tệp phải cùng loại với học liệu (ảnh hoặc video). Video riêng được đọc thời lượng từ chính tệp và lưu theo ngôn ngữ.
+- Học viên: trình duyệt gọi `GET /learning/assets/{code}/file?lang={en|fr|zh}` (thẻ `img` và `video` không gửi được header nên dùng tham số `lang`); máy chủ chọn tệp của ngôn ngữ đó, không có thì trả tệp chung. `ETag` là mã của tệp thực sự trả về nên bộ nhớ đệm không lẫn giữa các ngôn ngữ. Áp dụng cho trang học liệu (ảnh, video), ảnh và video trong câu hỏi thi, và tải trước ảnh câu kế tiếp.
+- Thời lượng và tiến độ: `GET /learning/assets/{code}` và `POST /learning/progress` đọc header `X-Content-Locale`; với video có tệp riêng, thời lượng dùng để tính độ phủ là của tệp đó. Tiến độ đã hoàn thành lưu theo học liệu nên đổi ngôn ngữ không bắt xem lại.
+- Vòng đời tệp: nhập xlsx và "Tạo bản nháp để sửa" mang theo tệp riêng (nhập xlsx chỉ mang khi mã học liệu và loại không đổi); xóa học liệu, xóa bản nháp, thay hoặc xóa tệp riêng thì tệp không còn ai dùng bị đánh dấu xóa; bản lưu trữ cũ hơn 2 bản bị gỡ tệp riêng cùng lúc với tệp chung.
+- Chưa làm: xem trước tệp riêng ngay trong trang quản trị; đổi tệp riêng ở bản đã xuất bản (phải tạo bản nháp).
+

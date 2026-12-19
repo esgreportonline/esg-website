@@ -23,6 +23,7 @@ const EXPECTED_TABLES = [
   "inquiries",
   "inquiry_notes",
   "job_runs",
+  "learning_asset_files",
   "learning_asset_progress",
   "learning_assets",
   "learning_attempts",
