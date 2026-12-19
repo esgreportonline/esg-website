@@ -83,7 +83,7 @@ export function StandardEditor({ standard, index, total, onChange, onMove, onRem
             <p className="text-sm font-medium">Logo</p>
             <div className="flex flex-wrap items-center gap-3">
               {standard.logoUrl ? (
-                <img src={standard.logoUrl} alt={standard.name} className="h-16 w-28 rounded-control border border-border bg-white object-contain p-1" />
+                <img src={standard.logoUrl} alt={standard.name} className="max-h-16 max-w-44 rounded-control border border-border bg-white object-contain" />
               ) : null}
               <Button
                 variant="secondary"
@@ -101,7 +101,7 @@ export function StandardEditor({ standard, index, total, onChange, onMove, onRem
               ) : null}
             </div>
             <p className="text-xs text-muted">
-              PNG, JPG hoặc WEBP, tối đa 3 MB. Không cần đúng kích thước hay tỉ lệ: logo tự co vừa khung, không bị cắt hay méo. Nên dùng ảnh ngang, cắt sát viền, nền trắng hoặc trong suốt để logo hiện to rõ. Logo chưa lưu tự xóa sau{" "}
+              PNG, JPG hoặc WEBP, tối đa 3 MB. Tỉ lệ khuyến nghị 2:1 (ví dụ 800 × 400 px), tối thiểu rộng 400 px, cắt sát viền logo, nền trắng hoặc trong suốt. Không cần đúng chính xác: logo luôn hiện nguyên vẹn, không bị cắt hay méo, và khung ôm sát ảnh nên không có viền trắng thừa. Ảnh quá vuông hoặc quá dài sẽ hiện nhỏ hơn. Logo chưa lưu tự xóa sau{" "}
               {RETENTION.unusedFileHours} giờ.
             </p>
             {error ? (

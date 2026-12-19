@@ -403,7 +403,7 @@ Học viên có thể học, thi và nộp thực hành mà chưa nhập email; 
 
 Menu Nội dung → **Chuẩn tham chiếu** quản lý logo và thông tin các chuẩn (GRI, OECD, UNGC, GHG Protocol, ILO, COSO...) hiện ở trang Tạo báo cáo.
 
-- **Danh sách chuẩn:** mỗi chuẩn có logo (PNG/JPG/WEBP, tối đa 3 MB, không cần đúng kích thước hay tỉ lệ vì logo tự co vừa khung), tên, tên đầy đủ, mô tả ngắn, ba tab chữ (Tổng quan, Phạm vi áp dụng, Lợi ích; dòng trống tách đoạn, dòng bắt đầu bằng "- " thành gạch đầu dòng) và tối đa 6 liên kết https cho tab Tài liệu tham khảo.
+- **Danh sách chuẩn:** mỗi chuẩn có logo (PNG/JPG/WEBP, tối đa 3 MB, tỉ lệ khuyến nghị 2:1, ví dụ 800 × 400 px, cắt sát viền, nền trắng hoặc trong suốt; sai tỉ lệ vẫn hiện nguyên vẹn, khung ôm sát ảnh nên không có viền trắng thừa), tên, tên đầy đủ, mô tả ngắn, ba tab chữ (Tổng quan, Phạm vi áp dụng, Lợi ích; dòng trống tách đoạn, dòng bắt đầu bằng "- " thành gạch đầu dòng) và tối đa 6 liên kết https cho tab Tài liệu tham khảo.
 - **Vị trí hiển thị:** hai lớp logo. Lớp 1 ("Dòng dưới phần giới thiệu", tối đa 6 logo): chỉ logo, nằm sau chữ "Chuẩn và khung tham chiếu" ở dòng thứ 3 của phần giới thiệu trang Tạo báo cáo. Lớp 2: ba khung Môi trường, Xã hội, Quản trị, hiện ngay dưới tiêu đề "Bộ câu hỏi đánh giá ESG" và đổi theo tab đang chọn (tối đa 5 logo mỗi hàng, hàng thiếu tự căn giữa, có tên và mô tả dưới logo). Bấm logo hoặc "Tìm hiểu chi tiết các chuẩn" mở khung thông tin 4 tab. "Tham chiếu bổ sung" chưa hiển thị.
 - Một chuẩn dùng được ở nhiều vị trí. Xóa chuẩn thì tự bỏ khỏi mọi vị trí. Logo bị thay hoặc bỏ được dọn tự động; logo tải lên mà chưa lưu bị xóa sau thời gian giữ file chưa dùng.
 - Chữ nhập ở đây được dịch ở mục Bản dịch như các nội dung khác; chữ cố định (tiêu đề, tên tab) nằm trong code.

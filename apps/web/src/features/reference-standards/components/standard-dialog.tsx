@@ -91,28 +91,34 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
                 setTab("overview");
               }}
               className={cn(
-                "flex h-12 w-24 items-center justify-center rounded-control border bg-white p-1.5",
-                option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-border hover:border-border-strong",
+                "flex h-12 w-24 items-center justify-center",
               )}
             >
               {option.logoUrl !== "" ? (
-                <img src={option.logoUrl} alt="" className="max-h-full max-w-full object-contain" />
+                <img
+                  src={option.logoUrl}
+                  alt=""
+                  className={cn(
+                    "max-h-full max-w-full rounded-control border bg-white object-contain",
+                    option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-border hover:border-border-strong",
+                  )}
+                />
               ) : (
-                <span className="text-[0.625rem] font-semibold">{option.name}</span>
+                <span className="rounded-control border border-border bg-white px-2 py-1 text-[0.625rem] font-semibold">{option.name}</span>
               )}
             </button>
           ))}
         </div>
       ) : null}
-      <div className="grid gap-5 sm:grid-cols-[16rem_minmax(0,1fr)] sm:gap-8">
-        <div className="flex flex-col items-center justify-center gap-2 text-center sm:border-r sm:border-border sm:pr-8">
+      <div className="flex flex-col gap-5 sm:flex-row sm:gap-8">
+        <div className="flex flex-col items-center justify-center gap-2 text-center sm:w-64 sm:shrink-0 sm:border-r sm:border-border sm:pr-8">
           {standard.logoUrl !== "" ? (
-            <img src={standard.logoUrl} alt={standard.name} className="h-32 w-full object-contain sm:h-44" />
+            <img src={standard.logoUrl} alt={standard.name} className="max-h-32 w-full object-contain sm:max-h-44" />
           ) : null}
           <p className="font-semibold">{standard.name}</p>
           {standard.subtitle !== "" ? <p className="text-xs text-muted">{standard.subtitle}</p> : null}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div role="tablist" aria-label={standard.name} className="flex flex-wrap gap-x-5 border-b border-border">
             {TABS.map((item) => (
               <button
