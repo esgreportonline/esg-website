@@ -77,7 +77,7 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
   }
   const content = tab === "overview" ? standard.overview : tab === "scope" ? standard.scope : tab === "benefits" ? standard.benefits : "";
   return (
-    <Modal title={standard.name} onClose={onClose} size="md">
+    <Modal title={t("Thông tin chuẩn tham chiếu")} onClose={onClose} size="wide">
       {options.length > 1 ? (
         <div role="group" aria-label={t("Chọn chuẩn")} className="mb-4 flex flex-wrap gap-2 border-b border-border pb-4">
           {options.map((option) => (
@@ -104,10 +104,10 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
           ))}
         </div>
       ) : null}
-      <div className="grid gap-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <div className="flex flex-col items-center gap-2 text-center">
+      <div className="grid gap-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">
+        <div className="flex flex-col items-center justify-center gap-2 text-center sm:border-r sm:border-border sm:pr-8">
           {standard.logoUrl !== "" ? (
-            <img src={standard.logoUrl} alt={standard.name} className="h-24 w-full object-contain" />
+            <img src={standard.logoUrl} alt={standard.name} className="h-28 w-full object-contain sm:h-36" />
           ) : null}
           <p className="font-semibold">{standard.name}</p>
           {standard.subtitle !== "" ? <p className="text-xs text-muted">{standard.subtitle}</p> : null}
@@ -130,7 +130,7 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
               </button>
             ))}
           </div>
-          <div role="tabpanel" className="pt-4">
+          <div role="tabpanel" className="pt-4 sm:min-h-56">
             {tab === "links" ? (
               standard.links.length === 0 ? (
                 <p className="text-sm text-muted">{t("Nội dung đang được cập nhật.")}</p>

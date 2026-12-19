@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { useT } from "@/features/locale";
 
-type ModalSize = "sm" | "md" | "lg";
+type ModalSize = "sm" | "md" | "wide" | "lg";
 
 interface ModalProps {
   title: string;
@@ -19,18 +19,21 @@ interface ModalProps {
 const dialogSizeClassNames: Record<ModalSize, string> = {
   sm: "max-w-md",
   md: "max-w-2xl",
+  wide: "max-w-4xl",
   lg: "max-w-5xl",
 };
 
 const panelSizeClassNames: Record<ModalSize, string> = {
   sm: "max-h-[85vh]",
   md: "max-h-[85vh]",
+  wide: "max-h-[85vh]",
   lg: "h-[90vh]",
 };
 
 const bodySizeClassNames: Record<ModalSize, string> = {
   sm: "overflow-y-auto p-6",
   md: "overflow-y-auto p-6",
+  wide: "overflow-y-auto p-6",
   lg: "flex min-h-0 flex-1 flex-col p-4",
 };
 
