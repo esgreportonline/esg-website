@@ -1,12 +1,12 @@
 "use client";
 
-import { Copy, Download, ExternalLink, Share2 } from "lucide-react";
+import { Copy, Download, ExternalLink, Languages, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button, Card, Container, LoadingRegion, Modal, Skeleton } from "@/components/ui";
 import { EmailOtpForm, useSessionEmail } from "@/features/account";
 import { LocaleLink, useLocale, useT } from "@/features/locale";
-import { HTML_LANG } from "@/features/locale/constants";
+import { HTML_LANG, LOCALE_LABELS, type Locale } from "@/features/locale/constants";
 
 import { CATALOG_PATH, INDUSTRY_LABELS, MY_COURSES_PATH, verifyPath } from "../constants";
 import { gradeLabel, levelLabel } from "../certificate/copy";
@@ -46,7 +46,7 @@ export function CertificatesView() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const session = useSessionEmail();
-  const [pending, setPending] = useState<CredentialView | null>(null);
+  const [pending, setPending] = useState<{ credential: CredentialView; language: Locale } | null>(null);
 
   async function copyLink(credential: CredentialView) {
     try {
@@ -84,19 +84,19 @@ export function CertificatesView() {
     };
   }, [fetchState]);
 
-  async function requestDownload(credential: CredentialView) {
+  async function requestDownload(credential: CredentialView, language: Locale) {
     if (session.email === null) {
-      setPending(credential);
+      setPending({ credential, language });
       return;
     }
-    await download(credential);
+    await download(credential, language);
   }
 
-  async function download(credential: CredentialView) {
+  async function download(credential: CredentialView, language: Locale) {
     setBusy(credential.credentialId);
     setError(null);
     try {
-      await downloadCertificate(credential, locale);
+      await downloadCertificate(credential, language);
     } catch {
       setError(t("Không tạo được file PDF. Vui lòng thử lại."));
     } finally {
@@ -108,6 +108,11 @@ export function CertificatesView() {
     <main>
       <Container className="max-w-4xl space-y-6 py-8">
         <h1 className="text-3xl font-bold text-primary-800">{t("Chứng nhận của tôi")}</h1>
+        {state.kind === "ready" && state.credentials.length > 0 && locale !== "en" ? (
+          <p className="text-sm text-muted">
+            {t("File PDF mặc định bằng tiếng Anh để dùng thống nhất khi xác minh và chia sẻ. Bản dịch theo ngôn ngữ của bạn chỉ để tham khảo.")}
+          </p>
+        ) : null}
         {state.kind === "loading" ? (
           <LoadingRegion label={t("Đang tải...")}>
             <Skeleton className="h-32 w-full" />
@@ -193,12 +198,23 @@ export function CertificatesView() {
                 <div className="flex flex-wrap gap-2">
                   {credential.status === "issued" ? (
                     <Button
-                      onClick={() => void requestDownload(credential)}
+                      onClick={() => void requestDownload(credential, "en")}
                       loading={busy === credential.credentialId}
                       leadingIcon={<Download aria-hidden className="size-4" />}
                     >
                       {t("Tải PDF")}
                     </Button>
+                  ) : null}
+                  {credential.status === "issued" && locale !== "en" ? (
+                    <button
+                      type="button"
+                      disabled={busy === credential.credentialId}
+                      onClick={() => void requestDownload(credential, locale)}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-control px-2 text-sm font-medium text-primary-700 underline-offset-2 hover:underline disabled:opacity-60"
+                    >
+                      <Languages aria-hidden className="size-4" />
+                      {t("Tải bản {language}", { language: LOCALE_LABELS[locale] })}
+                    </button>
                   ) : null}
                   {credential.status === "issued" ? (
                     <a
@@ -243,10 +259,10 @@ export function CertificatesView() {
               idPrefix="certificate-download"
               required
               onVerified={async () => {
-                const credential = pending;
+                const request = pending;
                 setPending(null);
                 await session.refresh();
-                await download(credential);
+                await download(request.credential, request.language);
               }}
             />
           </div>

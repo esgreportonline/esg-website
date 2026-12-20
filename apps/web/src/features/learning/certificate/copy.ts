@@ -98,7 +98,7 @@ const VI: CertificateCopy = {
   eyebrow: "HỌC TẬP & CHỨNG NHẬN ESG",
   title: "CHỨNG NHẬN",
   subtitle: "HOÀN THÀNH",
-  certify: "Chứng nhận rằng",
+  certify: "Chứng nhận năng lực cho Anh/Chị:",
   levelWord: "CẤP",
   credentialId: "MÃ CHỨNG NHẬN",
   issueDate: "NGÀY CẤP",

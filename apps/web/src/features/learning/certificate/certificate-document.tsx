@@ -291,8 +291,8 @@ function CoverPage({ credential, origin, logoSrc, sealSrc, c }: PageProps) {
       <View style={{ position: "absolute", left: 698.4, top: 363.3, width: 107.4, height: 107.4, backgroundColor: "#FFFFFF", borderRadius: 5, alignItems: "center", justifyContent: "center" }}>
         <QrCode url={url} size={98} />
       </View>
-      <TextAt x={PANEL_CX} cy={483} size={9.1} font={c.sans} weight={700} color="#FFFFFF" ls={1.6} w={172} align="center">{copy.scanLine1}</TextAt>
-      <TextAt x={PANEL_CX} cy={496} size={9.1} font={c.sans} weight={700} color="#FFFFFF" ls={1.6} w={172} align="center">{copy.scanLine2}</TextAt>
+      <TextAt x={PANEL_CX} cy={483} size={9.1} font={c.sans} weight={700} color="#FFFFFF" ls={0.6} w={172} align="center">{copy.scanLine1}</TextAt>
+      <TextAt x={PANEL_CX} cy={496} size={9.1} font={c.sans} weight={700} color="#FFFFFF" ls={0.6} w={172} align="center">{copy.scanLine2}</TextAt>
       <TextAt x={PANEL_CX} cy={512.4} size={10} font={CERT_SANS} color="#FFFFFF" w={172} align="center">{displayHost(origin)}</TextAt>
       <TextAt x={PANEL_CX} cy={560.5} size={8.6} font={c.sans} color="#E6EFEA" ls={1.5} w={172} align="center">01 / 02</TextAt>
     </Page>

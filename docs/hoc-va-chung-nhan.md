@@ -266,3 +266,9 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 - Tài nguyên: `public/cert-logo.png`, `public/cert-seal.png`, phông Noto Sans (400/600/700) và Noto Serif (400/700) trong `public/fonts/`; chữ Hán dùng Noto Sans SC. Mã chứng nhận và host luôn dùng Noto Sans để tránh lỗi tách dấu gạch nối của phông CJK.
 - Nội dung đa ngôn ngữ nằm trong `copy.ts` (vi/en/fr/zh), mỗi cấp có thêm `tagline`.
 - Lưu ý react-pdf: Svg phủ cả trang phải cao `PAGE_H - 1`, nếu không sẽ sinh trang thứ 3.
+
+### Ngôn ngữ file PDF chứng nhận (20/12/2026)
+
+- Nút **Tải PDF** luôn xuất bản tiếng Anh, để chứng nhận thống nhất khi xác minh và chia sẻ (LinkedIn, nhà tuyển dụng). Người học đang dùng ngôn ngữ khác tiếng Anh thấy thêm nút nhỏ **Tải bản <ngôn ngữ>** (vi, fr, zh) và một dòng giải thích bản dịch chỉ để tham khảo.
+- File PDF tạo ngay trên trình duyệt, không gửi kèm email; email chỉ gửi thông báo kết quả và liên kết.
+- Bản tiếng Việt ghi "Chứng nhận năng lực cho Anh/Chị:" trước tên. Dòng "Quét mã để xác thực chứng nhận" đã giảm giãn chữ.
