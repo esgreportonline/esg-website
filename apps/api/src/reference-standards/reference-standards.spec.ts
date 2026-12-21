@@ -30,6 +30,17 @@ describe("referenceStandardsInputSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("does not cap the number of standards or placed logos", () => {
+    const ids = Array.from({ length: 60 }, (_, index) => `std-${index}`);
+    const result = referenceStandardsInputSchema.safeParse({
+      standards: ids.map((id) => standard(id)),
+      general: ids,
+      strip: ids,
+      groups: { ...groups, E: { ids, extra: "" } },
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("rejects placements that point to a missing standard", () => {
     const result = referenceStandardsInputSchema.safeParse({
       standards: [standard("gri")],

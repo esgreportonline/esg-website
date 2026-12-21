@@ -5,10 +5,6 @@ import { isPostImageUrl, postImageId } from "./post-image";
 export const REFERENCE_GROUP_CODES = ["E", "S", "G"] as const;
 export type ReferenceGroupCode = (typeof REFERENCE_GROUP_CODES)[number];
 
-export const REFERENCE_MAX_STANDARDS = 40;
-export const REFERENCE_MAX_STRIP = 12;
-export const REFERENCE_MAX_GENERAL = 6;
-export const REFERENCE_MAX_GROUP = 15;
 export const REFERENCE_MAX_LINKS = 6;
 
 const HTTPS_URL = /^https:\/\/[^\s"'<>\\]+$/;
@@ -41,18 +37,18 @@ export const referenceStandardSchema = z.object({
   links: z.array(referenceLinkSchema).max(REFERENCE_MAX_LINKS, `Tối đa ${REFERENCE_MAX_LINKS} liên kết`),
 });
 
-const idList = (max: number) => z.array(idSchema).max(max, `Tối đa ${max} logo`);
+const idList = () => z.array(idSchema);
 
 export const referenceGroupSchema = z.object({
-  ids: idList(REFERENCE_MAX_GROUP),
+  ids: idList(),
   extra: z.string().trim().max(160, "Tham chiếu bổ sung tối đa 160 ký tự"),
 });
 
 export const referenceStandardsInputSchema = z
   .object({
-    standards: z.array(referenceStandardSchema).max(REFERENCE_MAX_STANDARDS, `Tối đa ${REFERENCE_MAX_STANDARDS} chuẩn`),
-    general: idList(REFERENCE_MAX_GENERAL),
-    strip: idList(REFERENCE_MAX_STRIP),
+    standards: z.array(referenceStandardSchema),
+    general: idList(),
+    strip: idList(),
     groups: z.object({
       E: referenceGroupSchema,
       S: referenceGroupSchema,

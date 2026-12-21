@@ -48,7 +48,7 @@ export function StandardsStrip({ pillarId }: { pillarId: ReferenceGroupCode }) {
             standard={standard}
             onOpen={() => open(ids, standard.id)}
             className="w-[calc(33.333%-0.5rem)] sm:w-[calc(20%-0.5rem)]"
-            boxClassName="h-16"
+            boxClassName="h-14 sm:h-16"
             showText="description"
           />
         ))}

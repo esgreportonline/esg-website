@@ -36,7 +36,7 @@ export function GroupReferences({ pillarId }: { pillarId: ReferenceGroupCode }) 
             standard={standard}
             onOpen={() => open(group.ids, standard.id)}
             className="w-[calc(33.333%-0.5rem)] sm:w-[calc(20%-0.6rem)]"
-            boxClassName="h-14"
+            boxClassName="h-14 sm:h-16"
             showText="description"
           />
         ))}

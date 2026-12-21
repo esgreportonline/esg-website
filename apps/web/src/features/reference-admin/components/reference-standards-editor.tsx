@@ -2,9 +2,6 @@
 
 import {
   REFERENCE_GROUP_CODES,
-  REFERENCE_MAX_GENERAL,
-  REFERENCE_MAX_GROUP,
-  REFERENCE_MAX_STANDARDS,
   referenceStandardsInputSchema,
   type ReferenceGroupCode,
   type ReferenceStandard,
@@ -194,7 +191,6 @@ export function ReferenceStandardsEditor({ initial, onSaved }: ReferenceStandard
         <Button
           variant="secondary"
           size="sm"
-          disabled={config.standards.length >= REFERENCE_MAX_STANDARDS}
           onClick={addStandard}
           leadingIcon={<Plus aria-hidden className="size-4" />}
         >
@@ -212,7 +208,6 @@ export function ReferenceStandardsEditor({ initial, onSaved }: ReferenceStandard
             hint="Chỉ có logo, nằm sau chữ Chuẩn và khung tham chiếu ở dòng thứ 3 của phần giới thiệu. Bấm logo mở khung thông tin."
             standards={config.standards}
             ids={config.general}
-            max={REFERENCE_MAX_GENERAL}
             onChange={(ids) => setConfig((current) => ({ ...current, general: ids }))}
           />
           {REFERENCE_GROUP_CODES.map((code) => (
@@ -222,7 +217,6 @@ export function ReferenceStandardsEditor({ initial, onSaved }: ReferenceStandard
                 hint="Hiện ngay dưới tiêu đề Bộ câu hỏi đánh giá ESG khi người dùng chọn tab này; tối đa 5 logo mỗi hàng, hàng thiếu tự căn giữa."
                 standards={config.standards}
                 ids={config.groups[code].ids}
-                max={REFERENCE_MAX_GROUP}
                 onChange={(ids) =>
                   setConfig((current) => ({
                     ...current,

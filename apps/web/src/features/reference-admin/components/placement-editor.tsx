@@ -10,11 +10,10 @@ interface PlacementEditorProps {
   hint: string;
   standards: readonly ReferenceStandard[];
   ids: readonly string[];
-  max: number;
   onChange: (ids: string[]) => void;
 }
 
-export function PlacementEditor({ title, hint, standards, ids, max, onChange }: PlacementEditorProps) {
+export function PlacementEditor({ title, hint, standards, ids, onChange }: PlacementEditorProps) {
   const byId = new Map(standards.map((standard) => [standard.id, standard]));
   const available = standards.filter((standard) => !ids.includes(standard.id));
 
@@ -66,7 +65,7 @@ export function PlacementEditor({ title, hint, standards, ids, max, onChange }: 
           );
         })}
       </ul>
-      {ids.length < max && available.length > 0 ? (
+      {available.length > 0 ? (
         <Select
           aria-label={`Thêm chuẩn vào ${title}`}
           value=""

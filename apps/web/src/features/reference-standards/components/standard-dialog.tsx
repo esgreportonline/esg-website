@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReferenceStandard } from "@esg/shared";
 
 import { Modal } from "@/components/ui";
@@ -71,7 +71,12 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
   const t = useT();
   const [activeId, setActiveId] = useState(initialId);
   const [tab, setTab] = useState<TabId>("overview");
+  const tabListRef = useRef<HTMLDivElement>(null);
   const standard = options.find((option) => option.id === activeId) ?? options[0];
+  useEffect(() => {
+    const selected = tabListRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
   if (standard === undefined) {
     return null;
   }
@@ -91,20 +96,14 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
                 setTab("overview");
               }}
               className={cn(
-                "flex h-12 w-24 items-center justify-center",
+                "flex h-12 w-24 items-center justify-center rounded-control border bg-white p-1.5",
+                option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-border hover:border-border-strong",
               )}
             >
               {option.logoUrl !== "" ? (
-                <img
-                  src={option.logoUrl}
-                  alt=""
-                  className={cn(
-                    "max-h-full max-w-full rounded-control border bg-white object-contain",
-                    option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-border hover:border-border-strong",
-                  )}
-                />
+                <img src={option.logoUrl} alt="" className="max-h-full max-w-full object-contain" />
               ) : (
-                <span className="rounded-control border border-border bg-white px-2 py-1 text-[0.625rem] font-semibold">{option.name}</span>
+                <span className="text-center text-[0.625rem] font-semibold leading-tight">{option.name}</span>
               )}
             </button>
           ))}
@@ -119,7 +118,12 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
           {standard.subtitle !== "" ? <p className="text-xs text-muted">{standard.subtitle}</p> : null}
         </div>
         <div className="min-w-0 flex-1">
-          <div role="tablist" aria-label={standard.name} className="flex flex-wrap gap-x-5 border-b border-border">
+          <div
+            ref={tabListRef}
+            role="tablist"
+            aria-label={standard.name}
+            className="scrollbar-slim flex gap-x-5 overflow-x-auto overflow-y-hidden border-b border-border"
+          >
             {TABS.map((item) => (
               <button
                 key={item.id}
@@ -128,7 +132,7 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
                 aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  "-mb-px border-b-2 py-2 text-sm",
+                  "-mb-px shrink-0 whitespace-nowrap border-b-2 py-2 text-sm",
                   tab === item.id ? "border-primary-700 font-semibold text-primary-800" : "border-transparent text-muted hover:text-foreground",
                 )}
               >
