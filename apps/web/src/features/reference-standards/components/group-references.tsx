@@ -29,14 +29,14 @@ export function GroupReferences({ pillarId }: { pillarId: ReferenceGroupCode }) 
   return (
     <section aria-label={t(HEADINGS[pillarId])} className="px-5 pt-4">
       <p className="text-[0.8125rem] text-muted">{t(HEADINGS[pillarId])}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-4">
+      <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-4">
         {standards.map((standard) => (
           <StandardLogoButton
             key={standard.id}
             standard={standard}
             onOpen={() => open(group.ids, standard.id)}
             className="w-[calc(33.333%-0.5rem)] sm:w-[calc(20%-0.6rem)]"
-            boxClassName="h-14 sm:h-16"
+            boxClassName="h-14 px-2 sm:h-16"
             showText="description"
           />
         ))}

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { collectReferenceTexts, referenceLogoIds, referenceStandardsInputSchema } from "@esg/shared/node";
+import {
+  collectReferenceTexts,
+  referenceLogoIds,
+  referenceStandardsDisplaySchema,
+  referenceStandardsInputSchema,
+} from "@esg/shared/node";
 
 const standard = (id: string, logoUrl = "") => ({
   id,
@@ -98,5 +103,12 @@ describe("referenceStandardsInputSchema", () => {
     });
     expect(collectReferenceTexts(config)).toEqual(["Mô tả", "ISO 14001"]);
     expect(referenceLogoIds(config)).toEqual(["01a28d1e-7366-7760-a1e4-853ceac84a4e"]);
+  });
+
+  it("keeps translated texts longer than the admin limits readable on the site", () => {
+    const longer = { ...standard("gri"), description: "x".repeat(140), subtitle: "y".repeat(130) };
+    const config = { standards: [longer], general: ["gri"], strip: [], groups: { ...groups, E: { ids: [], extra: "z".repeat(200) } } };
+    expect(referenceStandardsInputSchema.safeParse(config).success).toBe(false);
+    expect(referenceStandardsDisplaySchema.safeParse(config).success).toBe(true);
   });
 });

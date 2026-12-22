@@ -2,7 +2,7 @@ import "server-only";
 
 import {
   EMPTY_REFERENCE_STANDARDS,
-  referenceStandardsInputSchema,
+  referenceStandardsDisplaySchema,
   type ReferenceStandardsInput,
 } from "@esg/shared";
 
@@ -14,7 +14,7 @@ const REVALIDATE_SECONDS = 60;
 export async function getReferenceStandards(locale: Locale): Promise<ReferenceStandardsInput> {
   try {
     const payload = await serverApiJson(`/reference-standards?locale=${locale}`, REVALIDATE_SECONDS);
-    const parsed = referenceStandardsInputSchema.safeParse(payload);
+    const parsed = referenceStandardsDisplaySchema.safeParse(payload);
     return parsed.success ? parsed.data : EMPTY_REFERENCE_STANDARDS;
   } catch (error) {
     console.error(error);

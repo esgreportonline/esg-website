@@ -41,14 +41,14 @@ export function StandardsStrip({ pillarId }: { pillarId: ReferenceGroupCode }) {
           </button>
         ) : null}
       </div>
-      <div className="mt-3 flex flex-wrap justify-center gap-x-2.5 gap-y-3">
+      <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-4">
         {standards.map((standard) => (
           <StandardLogoButton
             key={standard.id}
             standard={standard}
             onOpen={() => open(ids, standard.id)}
-            className="w-[calc(33.333%-0.5rem)] sm:w-[calc(20%-0.5rem)]"
-            boxClassName="h-14 sm:h-16"
+            className="w-[calc((100%-2.1rem)/3)] sm:w-[calc((100%-4.2rem)/5)]"
+            boxClassName="h-14 px-2 sm:h-16"
             showText="description"
           />
         ))}
