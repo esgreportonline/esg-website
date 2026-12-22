@@ -1,10 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, inArray, isNotNull, isNull, lt, notExists, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, isNull, lt, notExists, sql } from "drizzle-orm";
 
 import { AppError } from "../common/app-error.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { files, postFiles, type FileKind } from "../database/schema/index.js";
+import { files, postFiles, siteStats, type FileKind } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
 import type { PostImageRef } from "./post-image-refs.js";
 import { POST_IMAGE_RELEASE_GRACE_HOURS, POST_IMAGE_REVIVE_DAYS } from "./posts.constants.js";
@@ -12,6 +12,14 @@ import { POST_IMAGE_RELEASE_GRACE_HOURS, POST_IMAGE_REVIVE_DAYS } from "./posts.
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const IMAGE_KINDS: FileKind[] = ["post_image", "post_cover"];
+const REFERENCE_STANDARDS_KEY = "reference-standards";
+
+function usedByReferenceStandards(db: Database) {
+  return db
+    .select({ one: sql`1` })
+    .from(siteStats)
+    .where(and(eq(siteStats.key, REFERENCE_STANDARDS_KEY), sql`${siteStats.value}::text like '%' || ${files.id}::text || '%'`));
+}
 
 export interface PostImageFile extends OpenedFile {
   sha256: string;
@@ -94,7 +102,19 @@ export class PostImagesService {
     await this.release(tx, previous);
   }
 
+  async reviveReferenceLogos(): Promise<number> {
+    const rows = await this.db
+      .update(files)
+      .set({ deletedAt: null })
+      .where(
+        and(inArray(files.kind, IMAGE_KINDS), isNotNull(files.deletedAt), exists(usedByReferenceStandards(this.db))),
+      )
+      .returning({ id: files.id });
+    return rows.length;
+  }
+
   async releaseUnused(): Promise<number> {
+    await this.reviveReferenceLogos();
     const rows = await this.db
       .update(files)
       .set({ deletedAt: sql`now()` })
@@ -110,6 +130,7 @@ export class PostImagesService {
               .from(postFiles)
               .where(eq(postFiles.fileId, files.id)),
           ),
+          notExists(usedByReferenceStandards(this.db)),
         ),
       )
       .returning({ id: files.id });

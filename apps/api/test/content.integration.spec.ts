@@ -9,8 +9,15 @@ import { runMigrations } from "../src/database/migrate.js";
 import { FilesService } from "../src/files/files.service.js";
 import { JobScheduler } from "../src/jobs/job-scheduler.js";
 import { adminSession } from "./helpers/admin-session.js";
-import { createTestApp, resetState, type TestApp } from "./helpers/create-test-app.js";
-import { createTemporaryDatabase, type TemporaryDatabase } from "./helpers/test-database.js";
+import {
+  createTestApp,
+  resetState,
+  type TestApp,
+} from "./helpers/create-test-app.js";
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from "./helpers/test-database.js";
 
 let database: TemporaryDatabase;
 let testApp: TestApp;
@@ -26,7 +33,10 @@ function api() {
   return request(testApp.app.getHttpServer());
 }
 
-async function rows<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+async function rows<T extends Record<string, unknown>>(
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
   return (await database.pool.query<T>(sql, params)).rows;
 }
 
@@ -35,7 +45,10 @@ function paragraph(text: string) {
 }
 
 function image(src: string) {
-  return { type: "image", attrs: { src, alt: "Ảnh", caption: "", align: "center", width: 100 } };
+  return {
+    type: "image",
+    attrs: { src, alt: "Ảnh", caption: "", align: "center", width: 100 },
+  };
 }
 
 function postInput(overrides: Record<string, unknown> = {}) {
@@ -85,7 +98,10 @@ async function fileState(id: string) {
 }
 
 async function attachments(postId: string): Promise<string[]> {
-  const result = await rows<{ file_id: string }>("select file_id from post_files where post_id = $1", [postId]);
+  const result = await rows<{ file_id: string }>(
+    "select file_id from post_files where post_id = $1",
+    [postId],
+  );
   return result.map((row) => row.file_id).sort();
 }
 
@@ -112,12 +128,28 @@ describe("quản trị bài viết", () => {
     await api().get("/api/v1/admin/posts").expect(401);
     await api().post("/api/v1/admin/posts").send(postInput()).expect(401);
     const ops = await adminSession(testApp.app, database.pool, "ops");
-    await api().post("/api/v1/admin/posts").set("Cookie", ops).send(postInput()).expect(403);
-    await api().post("/api/v1/admin/upload").set("Cookie", ops).attach("image", PNG, "a.png").expect(403);
-    await api().put("/api/v1/admin/stats").set("Cookie", ops).send({ items: [] }).expect(403);
+    await api()
+      .post("/api/v1/admin/posts")
+      .set("Cookie", ops)
+      .send(postInput())
+      .expect(403);
+    await api()
+      .post("/api/v1/admin/upload")
+      .set("Cookie", ops)
+      .attach("image", PNG, "a.png")
+      .expect(403);
+    await api()
+      .put("/api/v1/admin/stats")
+      .set("Cookie", ops)
+      .send({ items: [] })
+      .expect(403);
 
     const admin = await adminSession(testApp.app, database.pool, "admin");
-    await api().post("/api/v1/admin/posts").set("Cookie", admin).send(postInput()).expect(201);
+    await api()
+      .post("/api/v1/admin/posts")
+      .set("Cookie", admin)
+      .send(postInput())
+      .expect(201);
   });
 
   it("báo lỗi theo từng trường và không tạo bài", async () => {
@@ -127,7 +159,9 @@ describe("quản trị bài viết", () => {
       .send(postInput({ title: "", slug: "Có Dấu" }))
       .expect(400);
     expect(missing.body.error.code).toBe("invalid_post");
-    expect(Object.keys(missing.body.error.fields)).toEqual(expect.arrayContaining(["title", "slug"]));
+    expect(Object.keys(missing.body.error.fields)).toEqual(
+      expect.arrayContaining(["title", "slug"]),
+    );
 
     const date = await api()
       .post("/api/v1/admin/posts")
@@ -155,7 +189,11 @@ describe("quản trị bài viết", () => {
   it("sửa một phần, lọc, xóa và ghi nhật ký", async () => {
     const created = await createPost({ status: "draft" });
 
-    await api().patch(`/api/v1/admin/posts/${created.id}`).set("Cookie", editor).send({}).expect(400);
+    await api()
+      .patch(`/api/v1/admin/posts/${created.id}`)
+      .set("Cookie", editor)
+      .send({})
+      .expect(400);
     const updated = await api()
       .patch(`/api/v1/admin/posts/${created.id}`)
       .set("Cookie", editor)
@@ -176,29 +214,50 @@ describe("quản trị bài viết", () => {
       .expect(200);
     expect(found.body.total).toBe(1);
 
-    await api().delete(`/api/v1/admin/posts/${created.id}`).set("Cookie", editor).expect(204);
-    await api().get(`/api/v1/admin/posts/${created.id}`).set("Cookie", editor).expect(404);
+    await api()
+      .delete(`/api/v1/admin/posts/${created.id}`)
+      .set("Cookie", editor)
+      .expect(204);
+    await api()
+      .get(`/api/v1/admin/posts/${created.id}`)
+      .set("Cookie", editor)
+      .expect(404);
     const actions = await rows<{ action: string }>(
       "select action from audit_logs where entity = 'post' order by created_at",
     );
-    expect(actions.map((row) => row.action)).toEqual(["post.create", "post.update", "post.delete"]);
+    expect(actions.map((row) => row.action)).toEqual([
+      "post.create",
+      "post.update",
+      "post.delete",
+    ]);
   });
 
   it("cho phép thân yêu cầu lớn hơn 1 MB riêng ở bài viết", async () => {
     const padding = "x".repeat(1_300_000);
-    await createPost({ body: { type: "doc", content: [paragraph("Ngắn")], ignored: padding } });
+    await createPost({
+      body: { type: "doc", content: [paragraph("Ngắn")], ignored: padding },
+    });
 
     await api()
       .post("/api/v1/admin/posts")
       .set("Cookie", editor)
       .send(postInput({ slug: "qua-lon", ignored: "x".repeat(2_200_000) }))
       .expect(413);
-    await api().put("/api/v1/admin/stats").set("Cookie", editor).send({ items: [], padding }).expect(413);
+    await api()
+      .put("/api/v1/admin/stats")
+      .set("Cookie", editor)
+      .send({ items: [], padding })
+      .expect(413);
 
     const long = await api()
       .post("/api/v1/admin/posts")
       .set("Cookie", editor)
-      .send(postInput({ slug: "noi-dung-dai", body: { type: "doc", content: [paragraph("a".repeat(420_000))] } }))
+      .send(
+        postInput({
+          slug: "noi-dung-dai",
+          body: { type: "doc", content: [paragraph("a".repeat(420_000))] },
+        }),
+      )
       .expect(400);
     expect(long.body.error.fields.body).toBeDefined();
   });
@@ -213,7 +272,10 @@ describe("bài viết công khai", () => {
 
     const news = await api().get("/api/v1/posts?section=tin-tuc").expect(200);
     expect(news.body.total).toBe(2);
-    expect(news.body.posts.map((post: { slug: string }) => post.slug)).toEqual(["moi", "cu"]);
+    expect(news.body.posts.map((post: { slug: string }) => post.slug)).toEqual([
+      "moi",
+      "cu",
+    ]);
     expect(news.body.posts[0]).not.toHaveProperty("body");
     expect(news.headers["cache-control"]).toContain("max-age=60");
 
@@ -221,7 +283,11 @@ describe("bài viết công khai", () => {
     expect(all.body.total).toBe(3);
 
     const detail = await api().get("/api/v1/posts/tin-tuc/moi").expect(200);
-    expect(detail.body).toMatchObject({ slug: "moi", publishedAt: "2026-10-05", likes: 0 });
+    expect(detail.body).toMatchObject({
+      slug: "moi",
+      publishedAt: "2026-10-05",
+      likes: 0,
+    });
     expect(detail.body.body.type).toBe("doc");
 
     await api().get("/api/v1/posts/tin-tuc/nhap").expect(404);
@@ -233,12 +299,15 @@ describe("bài viết công khai", () => {
   it("mỗi trình duyệt chỉ tính một lượt thích", async () => {
     const post = await createPost();
     const draft = await createPost({ slug: "nhap", status: "draft" });
-    await database.pool.query("update posts set like_base = 10 where id = $1", [post.id]);
+    await database.pool.query("update posts set like_base = 10 where id = $1", [
+      post.id,
+    ]);
     const url = `/api/v1/posts/${post.id}/like`;
 
     const first = await api().post(url).expect(200);
     expect(first.body).toEqual({ liked: true, likes: 11 });
-    const cookie = (first.headers["set-cookie"] as unknown as string[])[0] ?? "";
+    const cookie =
+      (first.headers["set-cookie"] as unknown as string[])[0] ?? "";
     expect(cookie).toContain("esg-viewer=");
     expect(cookie).toContain("HttpOnly");
     const viewer = cookie.split(";")[0] ?? "";
@@ -255,7 +324,9 @@ describe("bài viết công khai", () => {
 
     await api().post(`/api/v1/posts/${draft.id}/like`).expect(404);
     await api().post("/api/v1/posts/khong-phai-uuid/like").expect(400);
-    const keys = await rows<{ voter_key_hash: string }>("select voter_key_hash from post_likes");
+    const keys = await rows<{ voter_key_hash: string }>(
+      "select voter_key_hash from post_likes",
+    );
     expect(keys).toHaveLength(1);
     expect(viewer).not.toContain(keys[0]?.voter_key_hash ?? "-");
   });
@@ -265,14 +336,19 @@ describe("bài viết công khai", () => {
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await api().post(`/api/v1/posts/${post.id}/like`).expect(200);
     }
-    const blocked = await api().post(`/api/v1/posts/${post.id}/like`).expect(429);
+    const blocked = await api()
+      .post(`/api/v1/posts/${post.id}/like`)
+      .expect(429);
     expect(blocked.body.error.code).toBe("rate_limited");
   });
 
   it("xóa bài thì xóa luôn lượt thích", async () => {
     const post = await createPost();
     await api().post(`/api/v1/posts/${post.id}/like`).expect(200);
-    await api().delete(`/api/v1/admin/posts/${post.id}`).set("Cookie", editor).expect(204);
+    await api()
+      .delete(`/api/v1/admin/posts/${post.id}`)
+      .set("Cookie", editor)
+      .expect(204);
     expect(await rows("select 1 from post_likes")).toHaveLength(0);
   });
 });
@@ -282,14 +358,21 @@ describe("ảnh bài viết", () => {
     const wrong = await api()
       .post("/api/v1/admin/upload")
       .set("Cookie", editor)
-      .attach("image", Buffer.from("<svg></svg>"), { filename: "a.png", contentType: "image/png" })
+      .attach("image", Buffer.from("<svg></svg>"), {
+        filename: "a.png",
+        contentType: "image/png",
+      })
       .expect(400);
     expect(wrong.body.error.code).toBe("invalid_file");
 
     await api()
       .post("/api/v1/admin/upload")
       .set("Cookie", editor)
-      .attach("image", Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]), "to.png")
+      .attach(
+        "image",
+        Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]),
+        "to.png",
+      )
       .expect(413);
     await api().post("/api/v1/admin/upload").set("Cookie", editor).expect(400);
     expect(await rows("select 1 from files")).toHaveLength(0);
@@ -304,7 +387,10 @@ describe("ảnh bài viết", () => {
     expect(served.headers["cache-control"]).toContain("immutable");
     expect(served.headers["x-content-type-options"]).toBe("nosniff");
     expect(Buffer.from(served.body as Buffer).equals(PNG)).toBe(true);
-    await api().get(uploaded.url).set("If-None-Match", served.headers["etag"] ?? "").expect(304);
+    await api()
+      .get(uploaded.url)
+      .set("If-None-Match", served.headers["etag"] ?? "")
+      .expect(304);
 
     const evidence = await testApp.app.get(FilesService).upload({
       buffer: PNG,
@@ -325,29 +411,45 @@ describe("ảnh bài viết", () => {
     });
     expect(post.coverUrl).toBe(cover.url);
     expect(await attachments(post.id)).toEqual([cover.id, inline.id].sort());
-    expect(await fileState(inline.id)).toEqual({ deleted: false, referenced: true });
+    expect(await fileState(inline.id)).toEqual({
+      deleted: false,
+      referenced: true,
+    });
 
     const patch = (changes: Record<string, unknown>) =>
-      api().patch(`/api/v1/admin/posts/${post.id}`).set("Cookie", editor).send(changes);
+      api()
+        .patch(`/api/v1/admin/posts/${post.id}`)
+        .set("Cookie", editor)
+        .send(changes);
 
-    await patch({ body: { type: "doc", content: [paragraph("Bỏ ảnh")] } }).expect(200);
+    await patch({
+      body: { type: "doc", content: [paragraph("Bỏ ảnh")] },
+    }).expect(200);
     expect(await attachments(post.id)).toEqual([cover.id]);
     expect((await fileState(inline.id))?.deleted).toBe(true);
     await api().get(inline.url).expect(404);
 
-    await patch({ body: { type: "doc", content: [image(inline.url)] } }).expect(200);
+    await patch({ body: { type: "doc", content: [image(inline.url)] } }).expect(
+      200,
+    );
     expect((await fileState(inline.id))?.deleted).toBe(false);
     await api().get(inline.url).expect(200);
 
     await patch({ coverUrl: "https://example.com/bia.png" }).expect(200);
     expect((await fileState(cover.id))?.deleted).toBe(true);
-    const [stored] = await rows<{ cover_url: string; cover_file_id: string | null }>(
-      "select cover_url, cover_file_id from posts where id = $1",
-      [post.id],
-    );
-    expect(stored).toEqual({ cover_url: "https://example.com/bia.png", cover_file_id: null });
+    const [stored] = await rows<{
+      cover_url: string;
+      cover_file_id: string | null;
+    }>("select cover_url, cover_file_id from posts where id = $1", [post.id]);
+    expect(stored).toEqual({
+      cover_url: "https://example.com/bia.png",
+      cover_file_id: null,
+    });
 
-    await api().delete(`/api/v1/admin/posts/${post.id}`).set("Cookie", editor).expect(204);
+    await api()
+      .delete(`/api/v1/admin/posts/${post.id}`)
+      .set("Cookie", editor)
+      .expect(204);
     expect((await fileState(inline.id))?.deleted).toBe(true);
     expect(await rows("select 1 from post_files")).toHaveLength(0);
   });
@@ -357,7 +459,10 @@ describe("ảnh bài viết", () => {
     const first = await createPost({ slug: "mot", coverUrl: shared.url });
     await createPost({ slug: "hai", coverUrl: shared.url });
 
-    await api().delete(`/api/v1/admin/posts/${first.id}`).set("Cookie", editor).expect(204);
+    await api()
+      .delete(`/api/v1/admin/posts/${first.id}`)
+      .set("Cookie", editor)
+      .expect(204);
     expect((await fileState(shared.id))?.deleted).toBe(false);
     await api().get(shared.url).expect(200);
   });
@@ -366,7 +471,16 @@ describe("ảnh bài viết", () => {
     const missing = await api()
       .post("/api/v1/admin/posts")
       .set("Cookie", editor)
-      .send(postInput({ body: { type: "doc", content: [image("/api/v1/files/0192f3a0-0000-7000-8000-000000000000")] } }))
+      .send(
+        postInput({
+          body: {
+            type: "doc",
+            content: [
+              image("/api/v1/files/0192f3a0-0000-7000-8000-000000000000"),
+            ],
+          },
+        }),
+      )
       .expect(400);
     expect(missing.body.error.code).toBe("invalid_image");
     expect(missing.body.error.fields.body).toBeDefined();
@@ -384,7 +498,10 @@ describe("ảnh bài viết", () => {
       .expect(400);
 
     const old = await uploadImage();
-    await database.pool.query("update files set deleted_at = now() - interval '7 days' where id = $1", [old.id]);
+    await database.pool.query(
+      "update files set deleted_at = now() - interval '7 days' where id = $1",
+      [old.id],
+    );
     await api()
       .post("/api/v1/admin/posts")
       .set("Cookie", editor)
@@ -399,10 +516,21 @@ describe("ảnh bài viết", () => {
     const orphan = await uploadImage();
     const used = await uploadImage();
     const unused = await uploadImage();
-    const post = await createPost({ coverUrl: orphan.url, body: { type: "doc", content: [image(used.url)] } });
-    await database.pool.query("delete from post_files where post_id = $1 and file_id = $2", [post.id, orphan.id]);
-    await database.pool.query("update files set referenced_at = now() - interval '2 hours' where referenced_at is not null");
-    await database.pool.query("update files set created_at = now() - interval '2 days' where id = $1", [unused.id]);
+    const post = await createPost({
+      coverUrl: orphan.url,
+      body: { type: "doc", content: [image(used.url)] },
+    });
+    await database.pool.query(
+      "delete from post_files where post_id = $1 and file_id = $2",
+      [post.id, orphan.id],
+    );
+    await database.pool.query(
+      "update files set referenced_at = now() - interval '2 hours' where referenced_at is not null",
+    );
+    await database.pool.query(
+      "update files set created_at = now() - interval '2 days' where id = $1",
+      [unused.id],
+    );
 
     const scheduler = testApp.app.get(JobScheduler);
     expect(await scheduler.runOnce("cleanup-post-images")).toBe("ran");
@@ -416,19 +544,71 @@ describe("ảnh bài viết", () => {
   });
 });
 
+it("việc nền không dọn logo chuẩn tham chiếu và khôi phục logo đã bị đánh dấu xóa", async () => {
+  const logo = await uploadImage();
+  const standard = {
+    id: "gri",
+    name: "GRI",
+    subtitle: "Global Reporting Initiative",
+    description: "Mô tả",
+    logoUrl: logo.url,
+    overview: "",
+    scope: "",
+    benefits: "",
+    links: [],
+  };
+  const config = {
+    standards: [standard],
+    general: ["gri"],
+    strip: [],
+    groups: {
+      E: { ids: ["gri"], extra: "" },
+      S: { ids: [], extra: "" },
+      G: { ids: [], extra: "" },
+    },
+  };
+  await api()
+    .put("/api/v1/admin/reference-standards")
+    .set("Cookie", editor)
+    .send(config)
+    .expect(200);
+  await database.pool.query(
+    "update files set referenced_at = now() - interval '2 days' where id = $1",
+    [logo.id],
+  );
+
+  const scheduler = testApp.app.get(JobScheduler);
+  expect(await scheduler.runOnce("cleanup-post-images")).toBe("ran");
+  expect((await fileState(logo.id))?.deleted).toBe(false);
+
+  await database.pool.query(
+    "update files set deleted_at = now() - interval '1 day' where id = $1",
+    [logo.id],
+  );
+  expect(await scheduler.runOnce("cleanup-post-images")).toBe("ran");
+  expect((await fileState(logo.id))?.deleted).toBe(false);
+});
+
 describe("số liệu thành tựu", () => {
   it("lưu, đọc công khai và kiểm tra dữ liệu", async () => {
     const empty = await api().get("/api/v1/stats").expect(200);
     expect(empty.body).toEqual({ items: [] });
 
     const items = [{ value: "120+", label: "Doanh nghiệp tham gia" }];
-    const saved = await api().put("/api/v1/admin/stats").set("Cookie", editor).send({ items }).expect(200);
+    const saved = await api()
+      .put("/api/v1/admin/stats")
+      .set("Cookie", editor)
+      .send({ items })
+      .expect(200);
     expect(saved.body.items).toEqual(items);
     expect(saved.body.updatedAt).toEqual(expect.any(String));
 
     const read = await api().get("/api/v1/stats").expect(200);
     expect(read.body).toEqual({ items });
-    const admin = await api().get("/api/v1/admin/stats").set("Cookie", editor).expect(200);
+    const admin = await api()
+      .get("/api/v1/admin/stats")
+      .set("Cookie", editor)
+      .expect(200);
     expect(admin.body.items).toEqual(items);
 
     const invalid = await api()
@@ -437,6 +617,8 @@ describe("số liệu thành tựu", () => {
       .send({ items: Array.from({ length: 9 }, () => items[0]) })
       .expect(400);
     expect(invalid.body.error.code).toBe("invalid_stats");
-    expect(await rows("select 1 from audit_logs where action = 'stats.update'")).toHaveLength(1);
+    expect(
+      await rows("select 1 from audit_logs where action = 'stats.update'"),
+    ).toHaveLength(1);
   });
 });
