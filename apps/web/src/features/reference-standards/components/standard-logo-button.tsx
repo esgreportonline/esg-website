@@ -28,18 +28,13 @@ export function StandardLogoButton({
       type="button"
       onClick={onOpen}
       aria-label={t("Xem thông tin chuẩn {name}", { name: standard.name })}
-      className={cn("group flex flex-col items-center gap-1.5 text-center", className)}
+      className={cn("group flex flex-col items-center gap-1.5 rounded-control text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700", className)}
     >
-      <span
-        className={cn(
-          "flex w-full items-center justify-center rounded-control border border-border bg-white p-2 transition-colors group-hover:border-primary-700 group-focus-visible:border-primary-700",
-          boxClassName,
-        )}
-      >
+      <span className={cn("flex w-full items-center justify-center transition-opacity group-hover:opacity-75", boxClassName)}>
         {standard.logoUrl !== "" ? (
           <img src={standard.logoUrl} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
         ) : (
-          <span className="text-center text-[0.6875rem] font-semibold leading-tight text-primary-800">{standard.name}</span>
+          <span className="text-center text-[0.8125rem] font-semibold leading-tight text-primary-800">{standard.name}</span>
         )}
       </span>
       {showText !== "none" ? (

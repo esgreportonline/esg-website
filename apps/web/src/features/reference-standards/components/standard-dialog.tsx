@@ -96,8 +96,8 @@ export function StandardDialog({ options, initialId, onClose }: StandardDialogPr
                 setTab("overview");
               }}
               className={cn(
-                "flex h-12 w-24 items-center justify-center rounded-control border bg-white p-1.5",
-                option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-border hover:border-border-strong",
+                "flex h-12 w-24 items-center justify-center rounded-control border p-1.5",
+                option.id === standard.id ? "border-primary-700 ring-1 ring-primary-700" : "border-transparent hover:border-border-strong",
               )}
             >
               {option.logoUrl !== "" ? (
