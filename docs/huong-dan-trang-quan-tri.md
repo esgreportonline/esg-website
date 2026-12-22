@@ -407,3 +407,14 @@ Menu Nội dung → **Chuẩn tham chiếu** quản lý logo và thông tin các
 - **Vị trí hiển thị:** hai lớp logo. Lớp 1 ("Dòng dưới phần giới thiệu"): chỉ logo, nằm dưới chữ "Chuẩn và khung tham chiếu" ở phần giới thiệu trang Tạo báo cáo; chỉ hiện logo (không khung viền), mỗi logo trong ô cùng kích thước, nằm cùng dòng với chữ "Chuẩn và khung tham chiếu:" và không rộng hơn đoạn giới thiệu, nhiều logo thì tự xuống dòng. Lớp 2: ba khung Môi trường, Xã hội, Quản trị, hiện ngay dưới tiêu đề "Bộ câu hỏi đánh giá ESG" và đổi theo tab đang chọn (tối đa 5 logo mỗi hàng, hàng thiếu tự căn giữa, có tên và mô tả dưới logo, logo không khung viền, ô cùng kích thước). Bấm logo hoặc "Tìm hiểu chi tiết các chuẩn" mở khung thông tin 4 tab. Không giới hạn số chuẩn và số logo ở mỗi vị trí (bỏ giới hạn 21/12/2026); riêng mỗi chuẩn vẫn tối đa 6 liên kết. Trong khung thông tin, hàng 4 tab cuộn ngang khi màn hình hẹp. Chữ trong khung thông tin ở tiếng Anh, Pháp, Trung dài hơn bản tiếng Việt vẫn hiển thị đầy đủ (giới hạn ký tự chỉ áp dụng khi quản trị viên nhập, từ 22/12/2026). Logo cách đoạn giới thiệu và cách nhau rộng hơn. "Tham chiếu bổ sung" chưa hiển thị.
 - Một chuẩn dùng được ở nhiều vị trí. Xóa chuẩn thì tự bỏ khỏi mọi vị trí. Logo bị thay hoặc bỏ được dọn tự động; logo tải lên mà chưa lưu bị xóa sau thời gian giữ file chưa dùng.
 - Chữ nhập ở đây được dịch ở mục Bản dịch như các nội dung khác; chữ cố định (tiêu đề, tên tab) nằm trong code.
+
+
+### 5.7 Khách hàng và đối tác tiêu biểu (22/12/2026)
+
+Menu Nội dung → **Khách hàng và đối tác** quản lý khối "Khách hàng & đối tác tiêu biểu" hiện ở đầu trang Về ESG Report Online, trên cả hai tab Thành tựu và Tin tức (không hiện ở trang chi tiết bài viết).
+
+- **Tab ngành nghề:** thêm, sửa tên, xóa, đổi thứ tự bằng mũi tên lên, xuống. Không giới hạn số tab. Tên tab tối đa 60 ký tự, nhập tiếng Việt, được dịch ở mục Bản dịch. Tab chưa có logo không hiện trên website; không có tab nào thì cả khối ẩn.
+- **Logo trong tab:** nút **Thêm logo** chọn được nhiều ảnh cùng lúc, mỗi ảnh thành một logo, tên đơn vị lấy từ tên tệp (sửa được). Bấm ảnh nhỏ để đổi ảnh khác; mũi tên đổi thứ tự (trái sang phải, xuống hàng); thùng rác để xóa. Không giới hạn số logo. Tên đơn vị chỉ làm chữ mô tả ảnh, không hiện trên website.
+- **Ảnh:** PNG, JPG hoặc WEBP, tối đa 3 MB. Khuyến nghị ngang tỉ lệ 2:1 (ví dụ 600 × 300 px, rộng tối thiểu 300 px), cắt sát viền, nền trong suốt hoặc trắng. Logo hiện trong ô cố định, tự co vừa, không cắt hay méo; ảnh vuông hoặc quá dài hiện nhỏ hơn.
+- **Hiển thị:** hàng tab cuộn ngang khi hẹp (thanh cuộn mảnh), logo xếp 2, 4, 6, 8 cột tùy bề rộng và tự căn giữa hàng cuối. Tiêu đề khối cố định trong 4 ngôn ngữ; không có dòng tiếng Anh dưới tiếng Việt vì website tự đổi ngôn ngữ.
+- Chỉ lên website sau khi bấm **Lưu** (chậm tối đa khoảng 1 phút). Logo gỡ khỏi cấu hình bị đánh dấu xóa; logo đang dùng không bị việc dọn ảnh tự động đụng tới; logo tải lên mà chưa lưu bị xóa sau 24 giờ.

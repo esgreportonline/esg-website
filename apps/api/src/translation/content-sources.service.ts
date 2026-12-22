@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  collectFeaturedClientTexts,
   collectReferenceTexts,
+  featuredClientsInputSchema,
   referenceStandardsInputSchema,
   sanitizeRichDoc,
   statItemSchema,
@@ -22,6 +24,7 @@ import {
 import { collectReleaseTexts } from "../learning/learning-texts.js";
 import { loadBankRecords } from "../question-bank/load-bank-records.js";
 import { buildSurveyContent } from "../question-bank/survey-bank.builder.js";
+import { FEATURED_CLIENTS_KEY } from "../featured-clients/featured-clients.constants.js";
 import { REFERENCE_STANDARDS_KEY } from "../reference-standards/reference-standards.constants.js";
 import { ACHIEVEMENT_STATS_KEY } from "../stats/stats.constants.js";
 import { uniqueTranslatable } from "./hash.js";
@@ -70,6 +73,11 @@ export class ContentSourcesService {
     }
 
     for (const text of await this.referenceTexts()) {
+      live.push(text);
+      all.push(text);
+    }
+
+    for (const text of await this.featuredClientTexts()) {
       live.push(text);
       all.push(text);
     }
@@ -137,6 +145,16 @@ export class ContentSourcesService {
       .limit(1);
     const parsed = referenceStandardsInputSchema.safeParse(row?.value);
     return parsed.success ? collectReferenceTexts(parsed.data) : [];
+  }
+
+  private async featuredClientTexts(): Promise<string[]> {
+    const [row] = await this.db
+      .select({ value: siteStats.value })
+      .from(siteStats)
+      .where(eq(siteStats.key, FEATURED_CLIENTS_KEY))
+      .limit(1);
+    const parsed = featuredClientsInputSchema.safeParse(row?.value);
+    return parsed.success ? collectFeaturedClientTexts(parsed.data) : [];
   }
 
   private async statLabels(): Promise<string[]> {

@@ -52,8 +52,9 @@ Mã lỗi dùng chung (`error.code`): `invalid_request` (400), `unauthorized` (4
 | `GET /drafts?reportCode=` | User | `{ draft: { data, schemaVersion, updatedAt } \| null }`; không có `reportCode` là nháp chung | (mới) |
 | `PUT /drafts` | User | Body `{ reportCode \| null, schemaVersion: 2, data, baseUpdatedAt?, overwrite? }`; trả `{ updatedAt }`. Đã có nháp mà `baseUpdatedAt` lệch: 409 `draft_conflict` kèm `updatedAt`; gửi lại với `overwrite: true` để ghi đè. 120 lượt/phút/người | (mới) |
 | `DELETE /drafts?reportCode=` | User | Xóa nháp | (mới) |
-| `POST /evidence` | User, chủ báo cáo | Multipart `reportCode`, `questionCode`, `file` (PDF/PNG/JPEG/WEBP ≤ 10 MB); tối đa 10 tệp mỗi câu (409 `evidence_limit`); mã câu không có trong bộ câu hỏi của báo cáo: 400 `invalid_question`. 60 lượt/10 phút/người | (mới) |
-| `GET /evidence?reportCode=` | User | `{ evidence: [{ id, questionCode, name, mime, size, createdAt }] }` | (mới) |
+| `POST /evidence` | User, chủ báo cáo | Trả thêm `review: { status, reason }` (AI kiểm tra, xem `ai-kiem-tra-minh-chung.md`). Multipart `reportCode`, `questionCode`, `file` (PDF/PNG/JPEG/WEBP ≤ 10 MB); tối đa 10 tệp mỗi câu (409 `evidence_limit`); mã câu không có trong bộ câu hỏi của báo cáo: 400 `invalid_question`. 60 lượt/10 phút/người | (mới) |
+| `GET /evidence?reportCode=` | User | `{ evidence: [{ id, questionCode, name, mime, size, createdAt, review: { status, reason } }] }`; `status` là `pending`/`valid`/`invalid`/`unchecked` | (mới) |
+| `POST /evidence/:id/recheck` | User, chủ báo cáo | Kiểm tra lại bằng AI; trả mục minh chứng với `review` mới. 20 lượt/10 phút/người; mỗi tệp tối đa 5 lượt (409 `evidence_review_limit`) | (mới) |
 | `GET /evidence/:id/file` | User | Tải lại tệp minh chứng của chính mình | (mới) |
 | `DELETE /evidence/:id` | User | Gỡ tệp minh chứng | (mới) |
 
@@ -85,6 +86,7 @@ Quy tắc dữ liệu: tối đa 25 MB mỗi tệp; giữ mọi lần xuất, kh
 | `DELETE /posts/:id/like` | Public | Bỏ thích theo cookie, trả `{ liked: false, likes }` | `likes` |
 | `GET /stats?locale=` | Public | `{ items: [{ value, label }] }` | `listStats` |
 | `GET /reference-standards?locale=` | Public | `{ standards, general, strip, groups }` (chữ được dịch theo bản dịch đã có) | `ReferenceStandardsService.read` |
+| `GET /featured-clients?locale=` | Public | `{ tabs: [{ id, name, logos: [{ id, name, logoUrl }] }] }` (tên tab được dịch theo bản dịch đã có) | `FeaturedClientsService.read` |
 | `GET /translations?locale=en` | Public | `{ locale, items: { "<mã băm>": "bản dịch" } }`, đã gộp theo thứ tự chỉnh tay > bảng thuật ngữ > máy dịch; `locale` chỉ nhận `en`, `fr`, `zh` | (thay `listTranslations`) |
 | `GET /files/:id` | Public (chỉ ảnh bài viết) | Phục vụ ảnh bài viết, `Cache-Control: public, max-age=31536000, immutable`, ETag, `nosniff`; loại tệp khác hoặc tệp đã xóa: 404 `file_not_found` | (thay URL Drive) |
 | `GET /health` | Public | Kiểm tra sống và kết nối database. Trả `200 {"status":"ok","database":"up","uptimeSeconds":n}`; khi database không trả lời trong 3 giây trả `503 {"status":"error","database":"down",...}`. Đã làm ở Giai đoạn 1; đường dẫn đầy đủ `/api/v1/health` | (mới) |
@@ -109,6 +111,7 @@ Tất cả dưới `/admin`, cần phiên quản trị; ghi `audit_logs`.
 | Xuất file CRM (đã làm GĐ 5) | `GET /admin/customers/export?format=xlsx|csv`, `GET /admin/inquiries/export?...`, `GET /admin/feedback/export?...` | `admin`, `ops` | Ghi `audit_logs`; mặc định csv (có BOM), theo bộ lọc đang chọn, tối đa 10.000 dòng |
 | Bài viết (đã làm GĐ 6) | `GET/POST /admin/posts`, `GET/PATCH/DELETE /admin/posts/:id`, `POST /admin/upload` (ảnh) | `admin`, `content` | Thay `admin/posts`, `admin/upload`; chi tiết ở mục 6.1 |
 | Chuẩn tham chiếu | `GET/PUT /admin/reference-standards` | `admin`, `content` | Lưu trong `site_stats` khóa `reference-standards`; logo là ảnh `post_image`, logo bị gỡ được đánh dấu xóa |
+| Khách hàng và đối tác | `GET/PUT /admin/featured-clients` | `admin`, `content` | Lưu trong `site_stats` khóa `featured-clients` (thứ tự mảng là thứ tự hiển thị); logo là ảnh `post_image`, logo bị gỡ được đánh dấu xóa; ghi nhật ký `featured_clients.update` |
 | Thống kê (đã làm GĐ 6) | `GET/PUT /admin/stats` | `admin`, `content` | Thay `admin/stats`; tối đa 8 số liệu |
 | Bản dịch (đã làm GĐ 6) | `GET/PUT /admin/translations`, `POST /admin/translations/run` | `admin`, `content` | Thay `admin/translations`, `cron/translations`; chi tiết ở mục 6.1 |
 | Hệ thống (đã làm GĐ 7) | `/admin/jobs`, `/admin/outbox`, `/admin/files/...` | `admin` | Chi tiết ở mục 6.3 |
@@ -126,7 +129,7 @@ Tất cả dưới `/admin`, cần phiên quản trị; ghi `audit_logs`.
 | `POST /admin/upload` | Multipart, trường `image` (PNG/JPEG/WEBP ≤ 3 MB, kiểm tra chữ ký); 120 lượt/10 phút/người | `201 { id, url }` | 400 `invalid_file`, 413 `file_too_large` |
 | `GET /admin/stats`, `PUT /admin/stats` | `{ items }` theo `statsInputSchema` | `{ items, updatedAt }` | 400 `invalid_stats` (kèm `fields`) |
 | `GET /admin/learning/releases/:id/translations` | `locale` (`en`, `fr`, `zh`), `status`, `q`, `limit`, `offset` | `{ items, total, configured }` như `GET /admin/translations`, giới hạn trong chữ của phiên bản; vai trò `content` | 400, 404 |
-| `GET /admin/audit` | `scope` (bắt buộc: `yeu-cau`, `doanh-nghiep`, `phan-hoi`, `bai-viet`, `so-lieu`, `chuan-tham-chieu`, `ban-dich`, `bo-cau-hoi`, `hoc-tap`, `hoc-tap-thuc-hanh`, `hoc-tap-chung-nhan`, `tai-khoan`, `he-thong`, `du-lieu-tu-xoa`), `actorId`, `action`, `from`, `to` (yyyy-mm-dd, giờ Việt Nam), `limit`, `offset` | `{ items: [{ id, createdAt, actorType, actor: { id, name, email } \| null, action, actionLabel, entityId, meta }], total, actors, actions }`; chỉ vai trò `admin` | 400 `invalid_request` |
+| `GET /admin/audit` | `scope` (bắt buộc: `yeu-cau`, `doanh-nghiep`, `phan-hoi`, `bai-viet`, `so-lieu`, `chuan-tham-chieu`, `khach-hang-doi-tac`, `ban-dich`, `bo-cau-hoi`, `hoc-tap`, `hoc-tap-thuc-hanh`, `hoc-tap-chung-nhan`, `tai-khoan`, `he-thong`, `du-lieu-tu-xoa`), `actorId`, `action`, `from`, `to` (yyyy-mm-dd, giờ Việt Nam), `limit`, `offset` | `{ items: [{ id, createdAt, actorType, actor: { id, name, email } \| null, action, actionLabel, entityId, meta }], total, actors, actions }`; chỉ vai trò `admin` | 400 `invalid_request` |
 | `GET /admin/translations` | `locale` (bắt buộc), `status` = `all`/`missing`/`auto`/`manual`, `q`, `limit`, `offset` | `{ items: [{ sourceHash, sourceText, autoText, manualText, glossaryText, status, failedAttempts, updatedAt }], total, configured }` | 400 `invalid_request` |
 | `PUT /admin/translations` | `{ locale, items: [{ sourceHash, manualText \| null }] }`, tối đa 100 dòng; `null` là bỏ bản chỉnh tay | `{ updated }` | 404 `translation_not_found` (không lưu dòng nào) |
 | `POST /admin/translations/run` | `{ locale?, retryFailed?, prune? }`; 30 lượt/10 phút/người | Chạy dịch: `{ configured, stoppedReason, requests, locales: { en: { total, translated, remaining } } }`. `prune: true` chỉ dọn: `{ removed, keptManual, skipped }` | 409 `translation_running` |
