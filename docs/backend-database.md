@@ -93,14 +93,14 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 
 | Bảng | Nội dung |
 | --- | --- |
-| `learning_releases` | Phiên bản nội dung học: `version` duy nhất, `status` (draft/published/archived, chỉ một bản published), `config` jsonb (ngưỡng, ma trận đề, giây đọc, video bắt buộc, cấp đang mở), `content_version` |
+| `learning_releases` | Phiên bản nội dung học: `version` duy nhất, `status` (draft/published/archived, chỉ một bản published), các cột ngưỡng (`gate_version`, `overall_pass_rate`, `platform_pass_rate`, `platform_score_share`, `video_coverage_ratio`, `video_max_speed`, `read_active_seconds`, `retry_cooldown_hours`, có ràng buộc khoảng giá trị), `content_version`; `config` jsonb chỉ còn là bản sao lưu cũ (null ở bản mới), xem migration `0017` bên dưới |
 | `learning_assets` | Học liệu theo release: `code` (IMG-/VID-), `kind`, `duration_seconds`, `file_id` → `files` (kind `learning_media`), `asset_version` (tăng khi tệp đổi, tính lúc xuất bản) |
 | `learning_asset_files` | Tệp riêng theo ngôn ngữ của một học liệu (migration `0010`): `asset_id` → `learning_assets` (xóa theo), `locale` (`en`, `fr`, `zh`), `file_id` → `files`, `duration_seconds` (video); duy nhất theo (`asset_id`, `locale`). Không có dòng = dùng `learning_assets.file_id` chung |
 | `learning_questions` | Câu hỏi theo release: cấp, ngành, cụm (esg/platform), `domain` (5 nhóm năng lực, có thể rỗng ở môi trường thử), `options`, `answer_key` (chỉ số 0 đến 3), `approval`, mã học liệu và điều kiện học |
 | `learning_enrollments` | Ghi danh: `user_id`, `level`, `industry`, `display_name` đã xác nhận; duy nhất theo (user, level, industry) |
 | `learning_asset_progress` | Tiến độ: `user_id`, `asset_code`, `asset_version`, đoạn đã xem gộp `intervals`, `coverage_seconds`, `active_seconds`, mốc phiên, `completed_at`; duy nhất theo (user, code, version) |
 
-GĐ D không thêm bảng. Phần soạn nội dung ghi vào `learning_questions`, `learning_assets` `learning_practice_tasks`, `learning_practice_criteria` và `learning_releases.config` (jsonb: `openLevels`, ngưỡng, ma trận, `mandatoryVideos`) của bản nháp; nhật ký ở `audit_logs` với các hành động `learning.question_*`, `learning.asset_*`, `learning.config_update`, `learning.practice_*`, `learning.clone`.
+GĐ D không thêm bảng. Phần soạn nội dung ghi vào `learning_questions`, `learning_assets` `learning_practice_tasks`, `learning_practice_criteria` và cấu hình của bản nháp (cột ngưỡng trên `learning_releases`, bảng `learning_release_open_levels`, `learning_release_mandatory_videos`, `learning_exam_matrix`); nhật ký ở `audit_logs` với các hành động `learning.question_*`, `learning.asset_*`, `learning.config_update`, `learning.practice_*`, `learning.clone`.
 
 Migration `0008_learning_exams` (GĐ B):
 
@@ -115,6 +115,8 @@ Migration `0008_learning_exams` (GĐ B):
 | `learning_practice_reviews` | Kết quả chấm: `submission_id` duy nhất, người chấm, điểm từng tiêu chí (jsonb), phần trăm, `required_met`, quyết định, nhận xét |
 
 Migration `0009_learning_practice`. Bài thực hành và rubric lúc đầu nằm trong `learning_releases.config.practiceTasks`; từ migration `0016` (23/12/2026) nằm ở bảng `learning_practice_tasks` (`release_id` cascade, `code`, `level`, `industry`, `title`, `deliverables`, `format`, `condition`, `position`; duy nhất `(release_id, code)` và `(release_id, level, industry)`) và `learning_practice_criteria` (`task_id` cascade, `code`, `title`, `weight` 0 đến 100, `required`, `description`, `position`). Khóa JSON cũ `practiceTasks` trong `config` của các bản đã có được giữ nguyên làm bản sao lưu một đợt phát hành, mã không còn đọc hay ghi nó (bản sao chép và bản nhập mới không mang theo). Xóa người dùng thì xóa ghi danh, tiến độ, lượt thi (cascade); chứng nhận được giữ với tên đã chụp.
+
+Migration `0017_release_config_tables` (23/12/2026): cấu hình học tách khỏi `learning_releases.config`. Các ngưỡng thành cột thật; `learning_release_open_levels` (`release_id` cascade, `level` 1 đến 5, khóa chính cả hai); `learning_release_mandatory_videos` (`release_id` cascade, `asset_code`, `position`; khóa chính `(release_id, asset_code)`, duy nhất `(release_id, position)`; không có khóa ngoại vì mã video có thể chưa nhập); `learning_exam_matrix` (`release_id` cascade, `level` 1 đến 5, `total`, `esg`, `platform`, `minutes`, `note`; ràng buộc `total = esg + platform`). Migration có bước kiểm tra số dòng và giá trị, lệch hoặc vi phạm ràng buộc thì hủy toàn bộ. Cột `config` được giữ (cho phép null) làm bản sao lưu một đợt phát hành, mã không đọc hay ghi nó; bản sao chép và bản nhập mới để null. Kho `learning/release-config.ts` (`loadReleaseConfig`, `writeReleaseConfig`); API giữ nguyên hình dạng.
 
 ## 8. Dọn dữ liệu mồ côi (job nền)
 

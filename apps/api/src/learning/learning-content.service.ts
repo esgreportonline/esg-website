@@ -22,6 +22,7 @@ import {
   type ReleaseConfigView,
   type Tx,
 } from "./learning-admin.service.js";
+import { writeReleaseConfig } from "./release-config.js";
 import { loadPracticeTasks, removePracticeTask, replacePracticeTasks, savePracticeTask } from "./practice-tasks.js";
 import { buildLearningWorkbook, templateData } from "./learning-workbook.js";
 import type {
@@ -181,15 +182,12 @@ export class LearningContentService {
       this.assetRowsFull(id),
       loadPracticeTasks(this.db, id),
     ]);
-    const clonedConfig = structuredClone(source.config) as LearningConfig & { practiceTasks?: unknown };
-    delete clonedConfig.practiceTasks;
     const draftId = await this.db.transaction(async (tx) => {
       const [release] = await tx
         .insert(learningReleases)
         .values({
           version,
           status: "draft",
-          config: clonedConfig,
           contentVersion: source.contentVersion,
           note: `Sao chép từ ${source.version}`,
         })
@@ -197,6 +195,7 @@ export class LearningContentService {
       if (release === undefined) {
         throw new Error("Không tạo được bản nháp");
       }
+      await writeReleaseConfig(tx, release.id, structuredClone(source.config));
       await replacePracticeTasks(tx, release.id, practiceTasks);
       if (assets.length > 0) {
         const inserted = await tx.insert(learningAssets).values(
@@ -904,10 +903,7 @@ export class LearningContentService {
   }
 
   private async saveConfig(tx: Tx, id: string, config: LearningConfig): Promise<void> {
-    await tx
-      .update(learningReleases)
-      .set({ config, updatedAt: sql`now()` })
-      .where(eq(learningReleases.id, id));
+    await writeReleaseConfig(tx, id, config);
   }
 
   private async touch(tx: Tx, id: string): Promise<void> {

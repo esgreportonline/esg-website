@@ -120,6 +120,13 @@
       "when": 1798009083162,
       "tag": "0016_practice_tasks_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798024729657,
+      "tag": "0017_release_config_tables",
+      "breakpoints": true
     }
   ]
 }

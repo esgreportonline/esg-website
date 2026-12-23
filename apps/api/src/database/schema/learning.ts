@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   uniqueIndex,
   uuid,
@@ -89,7 +90,15 @@ export const learningReleases = pgTable(
     id: uuidPk(),
     version: text().notNull().unique("learning_releases_version_key"),
     status: text().$type<LearningReleaseStatus>().notNull().default("draft"),
-    config: jsonb().$type<LearningConfig>().notNull(),
+    config: jsonb().$type<LearningConfig>(),
+    gateVersion: text().notNull().default("ERO-ONBOARD-1.0"),
+    overallPassRate: doublePrecision().notNull().default(0.8),
+    platformPassRate: doublePrecision().notNull().default(0.8),
+    platformScoreShare: doublePrecision().notNull().default(0.2),
+    videoCoverageRatio: doublePrecision().notNull().default(1),
+    videoMaxSpeed: doublePrecision().notNull().default(1),
+    readActiveSeconds: integer().notNull().default(45),
+    retryCooldownHours: integer().notNull().default(12),
     contentVersion: text(),
     note: text(),
     publishedAt: timestamptz(),
@@ -98,9 +107,67 @@ export const learningReleases = pgTable(
   },
   (t) => [
     check("learning_releases_status_check", oneOf(t.status, LEARNING_RELEASE_STATUSES)),
+    check(
+      "learning_releases_thresholds_check",
+      sql`${t.overallPassRate} between 0 and 1 and ${t.platformPassRate} between 0 and 1 and ${t.platformScoreShare} between 0 and 1 and ${t.videoCoverageRatio} between 0 and 1`,
+    ),
+    check(
+      "learning_releases_limits_check",
+      sql`${t.videoMaxSpeed} > 0 and ${t.readActiveSeconds} >= 0 and ${t.retryCooldownHours} >= 0`,
+    ),
     uniqueIndex("learning_releases_single_published_idx")
       .on(t.status)
       .where(sql`${t.status} = 'published'`),
+  ],
+);
+
+export const learningReleaseOpenLevels = pgTable(
+  "learning_release_open_levels",
+  {
+    releaseId: uuid()
+      .notNull()
+      .references(() => learningReleases.id, { onDelete: "cascade" }),
+    level: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "learning_release_open_levels_pkey", columns: [t.releaseId, t.level] }),
+    check("learning_release_open_levels_level_check", sql`${t.level} between 1 and 5`),
+  ],
+);
+
+export const learningReleaseMandatoryVideos = pgTable(
+  "learning_release_mandatory_videos",
+  {
+    releaseId: uuid()
+      .notNull()
+      .references(() => learningReleases.id, { onDelete: "cascade" }),
+    assetCode: text().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "learning_release_mandatory_videos_pkey", columns: [t.releaseId, t.assetCode] }),
+    uniqueIndex("learning_release_mandatory_videos_position_key").on(t.releaseId, t.position),
+  ],
+);
+
+export const learningExamMatrix = pgTable(
+  "learning_exam_matrix",
+  {
+    releaseId: uuid()
+      .notNull()
+      .references(() => learningReleases.id, { onDelete: "cascade" }),
+    level: integer().notNull(),
+    total: integer().notNull(),
+    esg: integer().notNull(),
+    platform: integer().notNull(),
+    minutes: integer().notNull(),
+    note: text().notNull().default(""),
+  },
+  (t) => [
+    primaryKey({ name: "learning_exam_matrix_pkey", columns: [t.releaseId, t.level] }),
+    check("learning_exam_matrix_level_check", sql`${t.level} between 1 and 5`),
+    check("learning_exam_matrix_total_check", sql`${t.total} = ${t.esg} + ${t.platform}`),
+    check("learning_exam_matrix_counts_check", sql`${t.esg} >= 0 and ${t.platform} >= 0 and ${t.minutes} >= 0`),
   ],
 );
 

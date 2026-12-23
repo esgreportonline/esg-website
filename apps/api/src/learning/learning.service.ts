@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import { AppError } from "../common/app-error.js";
+import { loadReleaseConfig } from "./release-config.js";
 import type { AuthUser } from "../auth/auth.types.js";
 import { APP_ENV } from "../config/config.constants.js";
 import type { AppEnv } from "../config/env.schema.js";
@@ -415,11 +416,14 @@ export class LearningService {
 
   private async published(): Promise<PublishedContext | null> {
     const [release] = await this.db
-      .select({ id: learningReleases.id, version: learningReleases.version, config: learningReleases.config })
+      .select({ id: learningReleases.id, version: learningReleases.version })
       .from(learningReleases)
       .where(eq(learningReleases.status, "published"))
       .limit(1);
-    return release === undefined ? null : { release };
+    if (release === undefined) {
+      return null;
+    }
+    return { release: { ...release, config: await loadReleaseConfig(this.db, release.id) } };
   }
 
   private async requirePublished(): Promise<PublishedContext> {

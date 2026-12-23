@@ -41,6 +41,7 @@ import {
   type ExamQuestion,
 } from "./exam.js";
 import { LearningService } from "./learning.service.js";
+import { loadReleaseConfig } from "./release-config.js";
 
 type Executor = Pick<Database, "select" | "insert" | "update" | "execute">;
 type AttemptRow = typeof learningAttempts.$inferSelect;
@@ -839,23 +840,18 @@ export class ExamService {
 
   private async published(): Promise<{ id: string; config: LearningConfig } | null> {
     const [release] = await this.db
-      .select({ id: learningReleases.id, config: learningReleases.config })
+      .select({ id: learningReleases.id })
       .from(learningReleases)
       .where(eq(learningReleases.status, "published"))
       .limit(1);
-    return release ?? null;
+    if (release === undefined) {
+      return null;
+    }
+    return { id: release.id, config: await loadReleaseConfig(this.db, release.id) };
   }
 
   private async configOf(releaseId: string, executor: Executor = this.db): Promise<LearningConfig> {
-    const [release] = await executor
-      .select({ config: learningReleases.config })
-      .from(learningReleases)
-      .where(eq(learningReleases.id, releaseId))
-      .limit(1);
-    if (release === undefined) {
-      throw new Error("Không tìm thấy phiên bản nội dung");
-    }
-    return release.config;
+    return loadReleaseConfig(executor, releaseId);
   }
 
   private async pool(releaseId: string, level: number): Promise<ExamQuestion[]> {

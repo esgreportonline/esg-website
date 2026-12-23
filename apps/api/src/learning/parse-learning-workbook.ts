@@ -172,6 +172,32 @@ function parseConfig(grid: Grid | null, issues: LearningIssue[]): LearningConfig
     }
   }
 
+  const scalarProblems: string[] = [];
+  for (const [name, value] of [
+    ["overall_pass_rate", config.overallPassRate],
+    ["platform_pass_rate", config.platformPassRate],
+    ["platform_score_share", config.platformScoreShare],
+    ["unique_watched_ratio", config.videoCoverageRatio],
+  ] as const) {
+    if (!(value >= 0 && value <= 1)) {
+      scalarProblems.push(`${name} phải nằm trong khoảng 0 đến 1.`);
+    }
+  }
+  if (!(config.videoMaxSpeed > 0)) {
+    scalarProblems.push("playback_max_speed phải lớn hơn 0.");
+  }
+  for (const [name, value] of [
+    ["read_active_seconds", config.readActiveSeconds],
+    ["retry_cooldown_hours", config.retryCooldownHours],
+  ] as const) {
+    if (!Number.isInteger(value) || value < 0) {
+      scalarProblems.push(`${name} phải là số nguyên không âm.`);
+    }
+  }
+  for (const message of scalarProblems) {
+    issues.push({ severity: "error", tab: CONFIG_TAB, row: null, message });
+  }
+
   const matrixHeader = findHeaderRow(grid, "Phút làm bài", grid.length);
   if (matrixHeader < 0) {
     issues.push({
@@ -197,6 +223,14 @@ function parseConfig(grid: Grid | null, issues: LearningIssue[]): LearningConfig
       minutes: integer(row[column("Phút làm bài")], 0),
       note: row[column("Điều kiện bổ sung")] ?? "",
     };
+    if (entry.minutes < 0) {
+      issues.push({
+        severity: "error",
+        tab: CONFIG_TAB,
+        row: index + 1,
+        message: `Level ${level}: phút làm bài không được âm.`,
+      });
+    }
     if (entry.total !== entry.esg + entry.platform || entry.total <= 0) {
       issues.push({
         severity: "error",

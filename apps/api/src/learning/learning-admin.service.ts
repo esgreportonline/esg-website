@@ -25,6 +25,7 @@ import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
 import type { LearningConfig, PracticeTask, TranslationLocale } from "../database/schema/index.js";
 import type { LearningIssue } from "./learning.types.js";
 import { loadPracticeTasks, replacePracticeTasks } from "./practice-tasks.js";
+import { loadReleaseConfig, writeReleaseConfig } from "./release-config.js";
 import { parseLearningWorkbook } from "./parse-learning-workbook.js";
 
 const INSERT_BATCH = 100;
@@ -221,7 +222,6 @@ export class LearningAdminService {
         .values({
           version,
           status: "draft",
-          config: parsed.config,
           contentVersion: parsed.contentVersion,
           note: input.note ?? null,
         })
@@ -229,6 +229,7 @@ export class LearningAdminService {
       if (release === undefined) {
         throw new Error("Không tạo được bản nháp");
       }
+      await writeReleaseConfig(tx, release.id, parsed.config);
       await replacePracticeTasks(tx, release.id, parsed.practiceTasks);
       const assetRows = parsed.assets.map((asset) => ({
         releaseId: release.id,
@@ -616,7 +617,7 @@ export class LearningAdminService {
     if (release === undefined) {
       throw new AppError(404, "not_found", "Không tìm thấy phiên bản.");
     }
-    return release;
+    return { ...release, config: await loadReleaseConfig(this.db, id) };
   }
 
   private async assetsWithFiles(releaseId: string): Promise<Omit<ReleaseDetail["assets"][number], "studyLevels" | "questionCount">[]> {

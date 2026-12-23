@@ -46,7 +46,7 @@ Nguồn nội dung: file `ESG_Report_Online_-_Ngân_hàng_câu_hỏi_cá_nhân_5
 
 | Bảng | Nội dung chính |
 | --- | --- |
-| `learning_releases` | Phiên bản nội dung: `version`, `status` (draft/published/archived), `published_at`, `config` (jsonb: ngưỡng, ma trận, cooldown, `gate_version`). Mỗi lần một bản đang xuất bản |
+| `learning_releases` | Phiên bản nội dung: `version`, `status` (draft/published/archived), `published_at`, các cột ngưỡng và cooldown, `gate_version` (ma trận, cấp mở, video bắt buộc ở ba bảng riêng từ 23/12/2026). Mỗi lần một bản đang xuất bản |
 | `learning_questions` | Theo release: `code`, `level`, `industry`, `cluster` (ESG/PLATFORM), `domain`, `kind` (single/multi/image/video), nội dung, 4 lựa chọn, `answer_key`, `explanation`, `points`, `asset_code`, `approval_status`, `source` |
 | `learning_assets` | Theo release: `code`, `kind` (image/video), tên, `duration_seconds`, `mandatory`, `file_id`, `asset_version` |
 | `learning_practice_tasks`, `learning_rubric_criteria` | Bài thực hành và tiêu chí theo cấp/ngành (dùng ở GĐ L5) |
@@ -71,7 +71,7 @@ Thêm các giá trị `learning_media`, `certificate_pdf` vào `FILE_KINDS`. Nh�
 
 ## 6. Học liệu và điều kiện được thi
 
-Quy tắc lấy từ tab `CAU_HINH`, lưu trong `learning_releases.config`:
+Quy tắc lấy từ tab `CAU_HINH`, lưu ở các cột của `learning_releases` và các bảng `learning_release_open_levels`, `learning_release_mandatory_videos`, `learning_exam_matrix` (trước 23/12/2026 nằm trong `config` jsonb):
 
 - 4 video bắt buộc, mỗi video 60 giây, xem đủ 100% nội dung duy nhất, tốc độ tối đa 1x, không tính tua, phát lặp, tạm dừng, tab ẩn.
 - Ảnh/bài đọc bắt buộc: tối thiểu 45 giây hoạt động và đúng câu kiểm tra hiểu.
