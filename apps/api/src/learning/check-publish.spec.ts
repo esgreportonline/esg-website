@@ -42,21 +42,21 @@ function base(): PublishQuestion[] {
 
 describe("checkPublishable", () => {
   it("đủ câu đã duyệt và học liệu thì không có lỗi", () => {
-    const issues = checkPublishable({ questions: base(), assets: videos, config, allowPending: false });
+    const issues = checkPublishable({ questions: base(), assets: videos, config, practiceTasks: [], allowPending: false });
 
     expect(issues.filter((issue) => issue.severity === "error")).toEqual([]);
   });
 
   it("production chặn khi câu chưa duyệt làm thiếu câu", () => {
     const questions = base().map((item) => ({ ...item, approval: "pending" }));
-    const issues = checkPublishable({ questions, assets: videos, config, allowPending: false });
+    const issues = checkPublishable({ questions, assets: videos, config, practiceTasks: [], allowPending: false });
 
     expect(issues.some((issue) => issue.severity === "error" && issue.message.includes("dùng được"))).toBe(true);
   });
 
   it("môi trường thử cho phép câu chờ duyệt", () => {
     const questions = base().map((item) => ({ ...item, approval: "pending" }));
-    const issues = checkPublishable({ questions, assets: videos, config, allowPending: true });
+    const issues = checkPublishable({ questions, assets: videos, config, practiceTasks: [], allowPending: true });
 
     expect(issues.filter((issue) => issue.severity === "error")).toEqual([]);
   });
@@ -65,12 +65,12 @@ describe("checkPublishable", () => {
     const questions = base().map((item) => ({ ...item, domain: null }));
 
     expect(
-      checkPublishable({ questions, assets: videos, config, allowPending: false }).some(
+      checkPublishable({ questions, assets: videos, config, practiceTasks: [], allowPending: false }).some(
         (issue) => issue.severity === "error" && issue.message.includes("nhóm năng lực"),
       ),
     ).toBe(true);
     expect(
-      checkPublishable({ questions, assets: videos, config, allowPending: true }).some(
+      checkPublishable({ questions, assets: videos, config, practiceTasks: [], allowPending: true }).some(
         (issue) => issue.severity === "error",
       ),
     ).toBe(false);
@@ -78,14 +78,14 @@ describe("checkPublishable", () => {
 
   it("chặn khi video bắt buộc chưa có tệp", () => {
     const assets = videos.map((asset, index) => ({ ...asset, hasFile: index !== 0 }));
-    const issues = checkPublishable({ questions: base(), assets, config, allowPending: false });
+    const issues = checkPublishable({ questions: base(), assets, config, practiceTasks: [], allowPending: false });
 
     expect(issues.some((issue) => issue.severity === "error" && issue.message.includes("VID-START"))).toBe(true);
   });
 
   it("cảnh báo học liệu không câu hỏi nào dùng, không cảnh báo video bắt buộc", () => {
     const assets: PublishAsset[] = [...videos, { code: "IMG-LONE", kind: "image", approval: "approved", hasFile: true }];
-    const issues = checkPublishable({ questions: base(), assets, config, allowPending: false });
+    const issues = checkPublishable({ questions: base(), assets, config, practiceTasks: [], allowPending: false });
     const unused = issues.filter((issue) => issue.tab === "HOC_LIEU");
 
     expect(unused).toHaveLength(1);

@@ -22,6 +22,7 @@ import {
   type ReleaseConfigView,
   type Tx,
 } from "./learning-admin.service.js";
+import { loadPracticeTasks, removePracticeTask, replacePracticeTasks, savePracticeTask } from "./practice-tasks.js";
 import { buildLearningWorkbook, templateData } from "./learning-workbook.js";
 import type {
   bulkQuestionsSchema,
@@ -129,10 +130,15 @@ export class LearningContentService {
 
   async exportRelease(id: string): Promise<{ buffer: Buffer; fileName: string }> {
     const release = await this.releases.requireRelease(id);
-    const [questions, assets] = await Promise.all([this.questionRows(id), this.assetRows(id)]);
+    const [questions, assets, practiceTasks] = await Promise.all([
+      this.questionRows(id),
+      this.assetRows(id),
+      loadPracticeTasks(this.db, id),
+    ]);
     const buffer = await buildLearningWorkbook({
       contentVersion: release.contentVersion,
       config: release.config,
+      practiceTasks,
       assets,
       questions,
     });
@@ -170,14 +176,20 @@ export class LearningContentService {
     if (taken !== undefined) {
       throw new AppError(409, "version_taken", `Phiên bản ${version} đã tồn tại. Hãy chọn tên khác.`);
     }
-    const [questions, assets] = await Promise.all([this.questionRows(id), this.assetRowsFull(id)]);
+    const [questions, assets, practiceTasks] = await Promise.all([
+      this.questionRows(id),
+      this.assetRowsFull(id),
+      loadPracticeTasks(this.db, id),
+    ]);
+    const clonedConfig = structuredClone(source.config) as LearningConfig & { practiceTasks?: unknown };
+    delete clonedConfig.practiceTasks;
     const draftId = await this.db.transaction(async (tx) => {
       const [release] = await tx
         .insert(learningReleases)
         .values({
           version,
           status: "draft",
-          config: structuredClone(source.config),
+          config: clonedConfig,
           contentVersion: source.contentVersion,
           note: `Sao chép từ ${source.version}`,
         })
@@ -185,6 +197,7 @@ export class LearningContentService {
       if (release === undefined) {
         throw new Error("Không tạo được bản nháp");
       }
+      await replacePracticeTasks(tx, release.id, practiceTasks);
       if (assets.length > 0) {
         const inserted = await tx.insert(learningAssets).values(
           assets.map((asset) => ({
@@ -713,7 +726,7 @@ export class LearningContentService {
         tx,
       );
     });
-    return configView(next);
+    return configView(next, await loadPracticeTasks(this.db, id));
   }
 
   async savePractice(
@@ -723,7 +736,7 @@ export class LearningContentService {
     admin: AdminIdentity,
     ip: string | null,
   ): Promise<PracticeTask> {
-    const release = await this.requireDraft(id);
+    await this.requireDraft(id);
     const industry = input.level === 4 ? input.industry : "general";
     if (input.level === 4 && industry === "general") {
       throw new AppError(400, "invalid_task", "Level 4 cần chọn một ngành cụ thể.");
@@ -742,7 +755,7 @@ export class LearningContentService {
       }
       seen.add(criterion.code);
     }
-    const tasks = release.config.practiceTasks ?? [];
+    const tasks = await loadPracticeTasks(this.db, id);
     const clash = tasks.find((task) => task.code !== code && task.level === input.level && task.industry === industry);
     if (clash !== undefined) {
       throw new AppError(
@@ -761,12 +774,9 @@ export class LearningContentService {
       condition: input.condition,
       criteria: input.criteria,
     };
-    const next = tasks.some((item) => item.code === code)
-      ? tasks.map((item) => (item.code === code ? task : item))
-      : [...tasks, task];
-    next.sort((a, b) => a.level - b.level || a.code.localeCompare(b.code));
     await this.db.transaction(async (tx) => {
-      await this.saveConfig(tx, id, { ...release.config, practiceTasks: next });
+      await savePracticeTask(tx, id, task);
+      await this.touch(tx, id);
       await this.audit.record(
         {
           actorType: "admin",
@@ -784,13 +794,14 @@ export class LearningContentService {
   }
 
   async deletePractice(id: string, code: string, admin: AdminIdentity, ip: string | null): Promise<void> {
-    const release = await this.requireDraft(id);
-    const tasks = release.config.practiceTasks ?? [];
+    await this.requireDraft(id);
+    const tasks = await loadPracticeTasks(this.db, id);
     if (!tasks.some((task) => task.code === code)) {
       throw new AppError(404, "not_found", "Không có bài thực hành này trong bản nháp.");
     }
     await this.db.transaction(async (tx) => {
-      await this.saveConfig(tx, id, { ...release.config, practiceTasks: tasks.filter((task) => task.code !== code) });
+      await removePracticeTask(tx, id, code);
+      await this.touch(tx, id);
       await this.audit.record(
         {
           actorType: "admin",

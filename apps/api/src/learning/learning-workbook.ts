@@ -20,6 +20,7 @@ export const GUIDE_TAB = "HUONG_DAN";
 export interface WorkbookData {
   contentVersion: string | null;
   config: LearningConfig;
+  practiceTasks: readonly PracticeTask[];
   assets: readonly ParsedAsset[];
   questions: readonly ParsedQuestion[];
 }
@@ -354,24 +355,24 @@ export function templateData(): WorkbookData {
       retryCooldownHours: 12,
       openLevels: [1],
       matrix: Object.fromEntries(Object.entries(DEFAULT_MATRIX).map(([level, row]) => [level, { ...row }])),
-      practiceTasks: [
-        {
-          code: "P2",
-          level: 2,
-          industry: "general",
-          title: "Ví dụ: Lập kế hoạch thu thập dữ liệu ESG",
-          deliverables: "Tóm tắt kế hoạch, bảng dữ liệu và minh chứng đính kèm.",
-          format: "Văn bản, liên kết hoặc tệp PDF",
-          condition: "Đạt từ 80/100 và mọi tiêu chí bắt buộc từ 2/4.",
-          criteria: [
-            { code: "P2-C1", title: "Xác định đúng chỉ số cần thu thập", weight: 30, required: true, description: "Chỉ số phù hợp với hoạt động của doanh nghiệp." },
-            { code: "P2-C2", title: "Nguồn dữ liệu và minh chứng", weight: 30, required: true, description: "Nêu nguồn và bằng chứng cho từng chỉ số." },
-            { code: "P2-C3", title: "Trình bày rõ ràng", weight: 20, required: false, description: "Bố cục dễ đọc, đủ nội dung." },
-            { code: "P2-C4", title: "Kế hoạch hành động", weight: 20, required: false, description: "Có đầu việc, người phụ trách và thời hạn." },
-          ],
-        },
-      ],
     },
+    practiceTasks: [
+      {
+        code: "P2",
+        level: 2,
+        industry: "general",
+        title: "Ví dụ: Lập kế hoạch thu thập dữ liệu ESG",
+        deliverables: "Tóm tắt kế hoạch, bảng dữ liệu và minh chứng đính kèm.",
+        format: "Văn bản, liên kết hoặc tệp PDF",
+        condition: "Đạt từ 80/100 và mọi tiêu chí bắt buộc từ 2/4.",
+        criteria: [
+          { code: "P2-C1", title: "Xác định đúng chỉ số cần thu thập", weight: 30, required: true, description: "Chỉ số phù hợp với hoạt động của doanh nghiệp." },
+          { code: "P2-C2", title: "Nguồn dữ liệu và minh chứng", weight: 30, required: true, description: "Nêu nguồn và bằng chứng cho từng chỉ số." },
+          { code: "P2-C3", title: "Trình bày rõ ràng", weight: 20, required: false, description: "Bố cục dễ đọc, đủ nội dung." },
+          { code: "P2-C4", title: "Kế hoạch hành động", weight: 20, required: false, description: "Có đầu việc, người phụ trách và thời hạn." },
+        ],
+      },
+    ],
     assets: [
       { code: "VID-START", kind: "video", title: "Ví dụ: Bắt đầu với ESG Report Online", description: "", durationSeconds: 60, mandatoryPlatform: true, approval: "pending" },
       { code: "VID-BRAND", kind: "video", title: "Ví dụ: Thương hiệu báo cáo", description: "", durationSeconds: 60, mandatoryPlatform: true, approval: "pending" },
@@ -495,7 +496,7 @@ export async function buildLearningWorkbook(data: WorkbookData): Promise<Buffer>
     [2, 6],
   );
 
-  writePractice(workbook, data.config.practiceTasks ?? []);
+  writePractice(workbook, data.practiceTasks);
   writeGuide(workbook);
 
   const output = await workbook.xlsx.writeBuffer();

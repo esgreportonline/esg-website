@@ -6,6 +6,7 @@ import type {
   LearningDomain,
   LearningFormat,
   LearningIndustry,
+  PracticeTask,
 } from "../database/schema/index.js";
 
 export interface ParsedAsset {
@@ -53,6 +54,7 @@ export interface LearningIssue {
 export interface ParsedLearning {
   contentVersion: string | null;
   config: LearningConfig;
+  practiceTasks: PracticeTask[];
   assets: ParsedAsset[];
   questions: ParsedQuestion[];
   issues: LearningIssue[];

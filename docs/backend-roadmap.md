@@ -290,3 +290,4 @@ Chưa có logic chấm điểm trong bản demo. Nếu cần, thêm sau khi bộ
 ## Dọn dẹp cấu trúc dữ liệu (23/12/2026)
 
 - GĐ 3 xong: hạn mức gọi AI theo ngày (dịch nội dung, kiểm tra minh chứng toàn hệ thống và theo người dùng) chuyển từ `rate_limits` sang bảng `usage_budgets` (migration `0015`, có kiểm tra khớp số dòng và số lượt, sai thì hủy). `rate_limits` chỉ còn đếm tần suất thật. Dịch vụ `UsageBudgetService.consume`; job `cleanup-rate-limits` dọn cả hai bảng.
+- GĐ 4 xong: bài thực hành và tiêu chí chấm tách từ `learning_releases.config.practiceTasks` sang `learning_practice_tasks` và `learning_practice_criteria` (migration `0016`, có kiểm tra khớp số bài, số tiêu chí, số tiêu chí bắt buộc và tổng trọng số, sai thì hủy). Khóa JSON cũ được giữ một đợt phát hành rồi bỏ ở bước sau. Kho `learning/practice-tasks.ts`; API giữ nguyên hình dạng.

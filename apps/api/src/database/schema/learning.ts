@@ -81,7 +81,6 @@ export interface LearningConfig {
   retryCooldownHours: number;
   openLevels: number[];
   matrix: Record<string, LearningMatrixRow>;
-  practiceTasks?: PracticeTask[];
 }
 
 export const learningReleases = pgTable(
@@ -102,6 +101,53 @@ export const learningReleases = pgTable(
     uniqueIndex("learning_releases_single_published_idx")
       .on(t.status)
       .where(sql`${t.status} = 'published'`),
+  ],
+);
+
+export const learningPracticeTasks = pgTable(
+  "learning_practice_tasks",
+  {
+    id: uuidPk(),
+    releaseId: uuid()
+      .notNull()
+      .references(() => learningReleases.id, { onDelete: "cascade" }),
+    code: text().notNull(),
+    level: integer().notNull(),
+    industry: text().$type<LearningIndustry>().notNull(),
+    title: text().notNull(),
+    deliverables: text().notNull().default(""),
+    format: text().notNull().default(""),
+    condition: text().notNull().default(""),
+    position: integer().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("learning_practice_tasks_industry_check", oneOf(t.industry, LEARNING_INDUSTRIES)),
+    check("learning_practice_tasks_level_check", sql`${t.level} between 1 and 5`),
+    uniqueIndex("learning_practice_tasks_release_code_key").on(t.releaseId, t.code),
+    uniqueIndex("learning_practice_tasks_release_scope_key").on(t.releaseId, t.level, t.industry),
+  ],
+);
+
+export const learningPracticeCriteria = pgTable(
+  "learning_practice_criteria",
+  {
+    id: uuidPk(),
+    taskId: uuid()
+      .notNull()
+      .references(() => learningPracticeTasks.id, { onDelete: "cascade" }),
+    code: text().notNull(),
+    title: text().notNull(),
+    weight: doublePrecision().notNull(),
+    required: boolean().notNull().default(false),
+    description: text().notNull().default(""),
+    position: integer().notNull(),
+  },
+  (t) => [
+    check("learning_practice_criteria_weight_check", sql`${t.weight} >= 0 and ${t.weight} <= 100`),
+    uniqueIndex("learning_practice_criteria_task_code_key").on(t.taskId, t.code),
+    uniqueIndex("learning_practice_criteria_task_position_key").on(t.taskId, t.position),
   ],
 );
 

@@ -19,6 +19,7 @@ import {
   referenceStandardLinks,
   referenceStandards,
 } from "../database/schema/index.js";
+import { loadPracticeTasks } from "../learning/practice-tasks.js";
 import { collectReleaseTexts } from "../learning/learning-texts.js";
 import { loadBankRecords } from "../question-bank/load-bank-records.js";
 import { buildSurveyContent } from "../question-bank/survey-bank.builder.js";
@@ -101,7 +102,7 @@ export class ContentSourcesService {
 
   private async learningTexts(): Promise<string[]> {
     const releases = await this.db
-      .select({ id: learningReleases.id, config: learningReleases.config })
+      .select({ id: learningReleases.id })
       .from(learningReleases)
       .where(inArray(learningReleases.status, ["published", "draft"]));
     const texts: string[] = [];
@@ -118,7 +119,7 @@ export class ContentSourcesService {
         .select({ title: learningAssets.title, description: learningAssets.description })
         .from(learningAssets)
         .where(eq(learningAssets.releaseId, release.id));
-      texts.push(...collectReleaseTexts({ questions, assets, practiceTasks: release.config.practiceTasks ?? [] }));
+      texts.push(...collectReleaseTexts({ questions, assets, practiceTasks: await loadPracticeTasks(this.db, release.id) }));
     }
     const reviews = await this.db.select({ comment: learningPracticeReviews.comment }).from(learningPracticeReviews);
     for (const review of reviews) {

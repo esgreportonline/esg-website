@@ -35,6 +35,7 @@ import {
   PRACTICE_PASS_SCORE,
   PRACTICE_REQUIRED_MIN,
 } from "./learning.constants.js";
+import { loadPracticeTasks } from "./practice-tasks.js";
 import { buildScores, normalizeLinks, scorePractice, taskFor, type ScoreInput } from "./practice.js";
 
 export type PracticeState = "certified" | "theory_required" | "can_submit" | "waiting";
@@ -360,7 +361,7 @@ export class PracticeService {
     if (view === undefined) {
       throw notFound();
     }
-    const config = await this.configOf(this.db, row.sub.releaseId);
+    const tasks = await loadPracticeTasks(this.db, row.sub.releaseId);
     const history = await this.db
       .select({
         id: learningPracticeSubmissions.id,
@@ -390,7 +391,7 @@ export class PracticeService {
       summary: view.summary,
       links: view.links,
       files: view.files,
-      task: taskFor(config, row.sub.level, row.sub.industry),
+      task: taskFor(tasks, row.sub.level, row.sub.industry),
       review: view.review,
       history: history.map((item) => ({
         id: item.id,
@@ -421,8 +422,8 @@ export class PracticeService {
       if (locked.status !== "submitted") {
         throw new AppError(409, "already_reviewed", "Bài nộp này đã được chấm.");
       }
-      const config = await this.configOf(tx, locked.releaseId);
-      const task = taskFor(config, locked.level, locked.industry);
+      const tasks = await loadPracticeTasks(tx, locked.releaseId);
+      const task = taskFor(tasks, locked.level, locked.industry);
       if (task === null) {
         throw new AppError(409, "task_missing", "Phiên bản nội dung không còn bài thực hành tương ứng.");
       }
@@ -570,7 +571,7 @@ export class PracticeService {
     credentialId: string | null;
   }> {
     const [release] = await executor
-      .select({ id: learningReleases.id, config: learningReleases.config })
+      .select({ id: learningReleases.id })
       .from(learningReleases)
       .where(eq(learningReleases.status, "published"))
       .limit(1);
@@ -580,7 +581,7 @@ export class PracticeService {
     if (enrollment.level < 2) {
       throw new AppError(409, "no_practice", "Cấp này không có bài thực hành.");
     }
-    const task = taskFor(release.config, enrollment.level, enrollment.industry);
+    const task = taskFor(await loadPracticeTasks(executor, release.id), enrollment.level, enrollment.industry);
     const base = { task, releaseId: release.id };
     const [credential] = await executor
       .select({ credentialId: learningCredentials.credentialId })
@@ -693,18 +694,6 @@ export class PracticeService {
                 },
         };
       });
-  }
-
-  private async configOf(executor: Executor, releaseId: string) {
-    const [release] = await executor
-      .select({ config: learningReleases.config })
-      .from(learningReleases)
-      .where(eq(learningReleases.id, releaseId))
-      .limit(1);
-    if (release === undefined) {
-      throw new Error("Không tìm thấy phiên bản nội dung");
-    }
-    return release.config;
   }
 }
 

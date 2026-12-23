@@ -24,6 +24,7 @@ import { checkPublishable, requiredAssetCodes } from "./check-publish.js";
 import { KEPT_ARCHIVED_RELEASES } from "./learning.constants.js";
 import type { LearningConfig, PracticeTask, TranslationLocale } from "../database/schema/index.js";
 import type { LearningIssue } from "./learning.types.js";
+import { loadPracticeTasks, replacePracticeTasks } from "./practice-tasks.js";
 import { parseLearningWorkbook } from "./parse-learning-workbook.js";
 
 const INSERT_BATCH = 100;
@@ -103,7 +104,7 @@ export interface AssetLocaleFile {
 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-export function configView(config: LearningConfig): ReleaseConfigView {
+export function configView(config: LearningConfig, practiceTasks: PracticeTask[]): ReleaseConfigView {
   return {
     openLevels: config.openLevels,
     overallPassRate: config.overallPassRate,
@@ -116,7 +117,7 @@ export function configView(config: LearningConfig): ReleaseConfigView {
     mandatoryVideos: config.mandatoryVideos,
     gateVersion: config.gateVersion,
     matrix: config.matrix,
-    practiceTasks: config.practiceTasks ?? [],
+    practiceTasks,
   };
 }
 
@@ -131,7 +132,7 @@ export class LearningAdminService {
   ) {}
 
   async releaseTexts(releaseId: string): Promise<string[]> {
-    const release = await this.requireRelease(releaseId);
+    await this.requireRelease(releaseId);
     const questions = await this.db
       .select({
         prompt: learningQuestions.prompt,
@@ -144,7 +145,7 @@ export class LearningAdminService {
       .select({ title: learningAssets.title, description: learningAssets.description })
       .from(learningAssets)
       .where(eq(learningAssets.releaseId, releaseId));
-    return collectReleaseTexts({ questions, assets, practiceTasks: release.config.practiceTasks ?? [] });
+    return collectReleaseTexts({ questions, assets, practiceTasks: await loadPracticeTasks(this.db, releaseId) });
   }
 
   async translations(releaseId: string, query: AdminTranslationsQuery): Promise<AdminTranslationList> {
@@ -228,6 +229,7 @@ export class LearningAdminService {
       if (release === undefined) {
         throw new Error("Không tạo được bản nháp");
       }
+      await replacePracticeTasks(tx, release.id, parsed.practiceTasks);
       const assetRows = parsed.assets.map((asset) => ({
         releaseId: release.id,
         ...asset,
@@ -281,6 +283,7 @@ export class LearningAdminService {
 
   async detail(id: string): Promise<ReleaseDetail> {
     const release = await this.requireRelease(id);
+    const practiceTasks = await loadPracticeTasks(this.db, id);
     const questions = await this.db
       .select()
       .from(learningQuestions)
@@ -310,7 +313,7 @@ export class LearningAdminService {
     return {
       release: summary,
       allowPending,
-      config: configView(release.config),
+      config: configView(release.config, practiceTasks),
       levels,
       assets: assets.map((asset) => ({
         ...asset,
@@ -329,6 +332,7 @@ export class LearningAdminService {
           hasFile: asset.hasFile,
         })),
         config: release.config,
+        practiceTasks,
         allowPending,
       }), ...(await this.translationIssues(id))],
     };

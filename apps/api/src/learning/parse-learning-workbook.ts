@@ -297,8 +297,8 @@ function parsePractice(taskGrid: Grid | null, rubricGrid: Grid | null, issues: L
       continue;
     }
     const weight = number(row.cells["Trọng số %"], 0);
-    if (weight <= 0) {
-      issues.push({ severity: "error", tab: RUBRIC_TAB, row: row.rowNumber, message: `${code}: trọng số phải lớn hơn 0.` });
+    if (weight <= 0 || weight > 100) {
+      issues.push({ severity: "error", tab: RUBRIC_TAB, row: row.rowNumber, message: `${code}: trọng số phải lớn hơn 0 và không quá 100.` });
     }
     list.push({
       code,
@@ -311,6 +311,7 @@ function parsePractice(taskGrid: Grid | null, rubricGrid: Grid | null, issues: L
   }
   const tasks: PracticeTask[] = [];
   const seen = new Set<string>();
+  const scopes = new Map<string, string>();
   for (const row of taskTable.rows) {
     const code = row.cells[PRACTICE_HEADER] ?? "";
     if (!/^P[0-9][A-Z0-9-]*$/.test(code)) {
@@ -335,6 +336,12 @@ function parsePractice(taskGrid: Grid | null, rubricGrid: Grid | null, issues: L
       fail("cột Ngành không hợp lệ.");
       continue;
     }
+    const scope = `${level}|${industry}`;
+    if (scopes.has(scope)) {
+      fail(`đã có bài ${scopes.get(scope) ?? ""} cho cùng Level và Ngành.`);
+      continue;
+    }
+    scopes.set(scope, code);
     const own = criteria.get(code) ?? [];
     const total = own.reduce((sum, item) => sum + item.weight, 0);
     if (own.length === 0) {
@@ -566,6 +573,7 @@ export async function parseLearningWorkbook(buffer: Buffer): Promise<ParsedLearn
     return {
       contentVersion: null,
       config: { ...DEFAULT_CONFIG, matrix: {} },
+      practiceTasks: [],
       assets: [],
       questions: [],
       issues: [{ severity: "error", tab: "", row: null, message: "Không mở được file. Hãy chọn file Excel (.xlsx)." }],
@@ -588,7 +596,7 @@ export async function parseLearningWorkbook(buffer: Buffer): Promise<ParsedLearn
   }
 
   const config = parseConfig(gridOf(CONFIG_TAB), issues);
-  config.practiceTasks = parsePractice(gridOf(PRACTICE_TAB), gridOf(RUBRIC_TAB), issues);
+  const practiceTasks = parsePractice(gridOf(PRACTICE_TAB), gridOf(RUBRIC_TAB), issues);
   const assets = parseAssets(gridOf(ASSETS_TAB), issues);
   const assetCodes = new Set(assets.map((asset) => asset.code));
   const questions: ParsedQuestion[] = [];
@@ -615,5 +623,5 @@ export async function parseLearningWorkbook(buffer: Buffer): Promise<ParsedLearn
       message: `${noDomain} câu chưa có ${DOMAIN_HEADER}; cần đủ trước khi xuất bản ở production.`,
     });
   }
-  return { contentVersion, config, assets, questions, issues };
+  return { contentVersion, config, practiceTasks, assets, questions, issues };
 }

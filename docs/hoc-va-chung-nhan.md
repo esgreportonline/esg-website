@@ -149,7 +149,7 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 
 ## 14. Đã làm ở GĐ C (15/12/2026)
 
-- Bài thực hành và rubric nằm trong file xlsx, hai tab `BAI_THUC_HANH` và `RUBRIC`, lưu vào `learning_releases.config.practiceTasks`. Kiểm tra khi nhập: cấp 2 đến 5, ngành, tổng trọng số rubric bằng 100, mã bài không trùng. Xuất bản bị chặn nếu cấp mở từ 2 trở lên mà thiếu bài thực hành (Level 4 theo từng ngành).
+- Bài thực hành và rubric nằm trong file xlsx, hai tab `BAI_THUC_HANH` và `RUBRIC`, lưu vào bảng `learning_practice_tasks` và `learning_practice_criteria` (từ 23/12/2026; trước đó nằm trong `learning_releases.config.practiceTasks`). Kiểm tra khi nhập: cấp 2 đến 5, ngành, tổng trọng số rubric bằng 100, mã bài không trùng, mỗi cặp cấp và ngành chỉ có một bài, trọng số mỗi tiêu chí từ 0 đến 100. Xuất bản bị chặn nếu cấp mở từ 2 trở lên mà thiếu bài thực hành (Level 4 theo từng ngành).
 - Trang người học: `/chung-chi-esg-ca-nhan/thuc-hanh/{enrollmentId}` (nội dung bài, tiêu chí, nộp bản tóm tắt 30 đến 6000 ký tự, tối đa 5 liên kết https, tối đa 3 tệp PDF/docx/png/jpg/webp 10 MB, lịch sử các lượt nộp và nhận xét).
 - Điều kiện: đã đạt lý thuyết của cấp đó. Chưa duyệt thực hành thì không thi lại (409 `pending_practice`). Mỗi lượt thi chỉ có một bài đang chờ chấm; yêu cầu sửa hoặc từ chối đều cho nộp lại (vòng mới).
 - Chấm: điểm mỗi tiêu chí 0 đến 4, phần trăm = tổng(trọng số x điểm / 4) / tổng trọng số x 100. Đạt khi từ 80 và mọi tiêu chí bắt buộc từ 2. Quyết định `approved`, `revision`, `rejected`; duyệt chỉ được khi máy chủ tính ra đạt; yêu cầu sửa và từ chối bắt buộc nhận xét từ 10 ký tự.

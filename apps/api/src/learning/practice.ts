@@ -1,5 +1,4 @@
 import type {
-  LearningConfig,
   LearningIndustry,
   PracticeCriterion,
   PracticeCriterionScore,
@@ -7,8 +6,11 @@ import type {
 } from "../database/schema/index.js";
 import { PRACTICE_MAX_SCORE, PRACTICE_PASS_SCORE, PRACTICE_REQUIRED_MIN } from "./learning.constants.js";
 
-export function taskFor(config: LearningConfig, level: number, industry: LearningIndustry): PracticeTask | null {
-  const tasks = config.practiceTasks ?? [];
+export function taskFor(
+  tasks: readonly PracticeTask[],
+  level: number,
+  industry: LearningIndustry,
+): PracticeTask | null {
   return tasks.find((task) => task.level === level && task.industry === industry) ?? null;
 }
 

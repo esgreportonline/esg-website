@@ -1,4 +1,4 @@
-import type { LearningConfig, LearningIndustry } from "../database/schema/index.js";
+import type { LearningConfig, LearningIndustry, PracticeTask } from "../database/schema/index.js";
 import { REQUIRED_INDUSTRIES } from "./learning.constants.js";
 import type { LearningIssue } from "./learning.types.js";
 
@@ -25,6 +25,7 @@ export interface PublishInput {
   questions: readonly PublishQuestion[];
   assets: readonly PublishAsset[];
   config: LearningConfig;
+  practiceTasks: readonly PracticeTask[];
   allowPending: boolean;
 }
 
@@ -91,7 +92,7 @@ export function checkPublishable(input: PublishInput): LearningIssue[] {
     if (level >= 2) {
       const industries: readonly LearningIndustry[] = level === 4 ? REQUIRED_INDUSTRIES : ["general"];
       for (const industry of industries) {
-        const task = (config.practiceTasks ?? []).find((item) => item.level === level && item.industry === industry);
+        const task = input.practiceTasks.find((item) => item.level === level && item.industry === industry);
         if (task === undefined || task.criteria.length === 0) {
           add("error", tab, `Chưa có bài thực hành${level === 4 ? ` cho ngành ${industry}` : ""}; cấp này cần bài chấm thực hành trước khi cấp chứng nhận.`);
         }

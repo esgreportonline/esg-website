@@ -100,7 +100,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `learning_enrollments` | Ghi danh: `user_id`, `level`, `industry`, `display_name` đã xác nhận; duy nhất theo (user, level, industry) |
 | `learning_asset_progress` | Tiến độ: `user_id`, `asset_code`, `asset_version`, đoạn đã xem gộp `intervals`, `coverage_seconds`, `active_seconds`, mốc phiên, `completed_at`; duy nhất theo (user, code, version) |
 
-GĐ D không thêm bảng. Phần soạn nội dung ghi vào `learning_questions`, `learning_assets` và `learning_releases.config` (jsonb: `openLevels`, ngưỡng, ma trận, `mandatoryVideos`, `practiceTasks`) của bản nháp; nhật ký ở `audit_logs` với các hành động `learning.question_*`, `learning.asset_*`, `learning.config_update`, `learning.practice_*`, `learning.clone`.
+GĐ D không thêm bảng. Phần soạn nội dung ghi vào `learning_questions`, `learning_assets` `learning_practice_tasks`, `learning_practice_criteria` và `learning_releases.config` (jsonb: `openLevels`, ngưỡng, ma trận, `mandatoryVideos`) của bản nháp; nhật ký ở `audit_logs` với các hành động `learning.question_*`, `learning.asset_*`, `learning.config_update`, `learning.practice_*`, `learning.clone`.
 
 Migration `0008_learning_exams` (GĐ B):
 
@@ -114,7 +114,7 @@ Migration `0008_learning_exams` (GĐ B):
 | `learning_practice_files` | Tệp đính kèm lượt nộp: `submission_id`, `file_id` (kind `practice_file`, duy nhất) |
 | `learning_practice_reviews` | Kết quả chấm: `submission_id` duy nhất, người chấm, điểm từng tiêu chí (jsonb), phần trăm, `required_met`, quyết định, nhận xét |
 
-Migration `0009_learning_practice`. Bài thực hành và rubric nằm trong `learning_releases.config.practiceTasks`. Xóa người dùng thì xóa ghi danh, tiến độ, lượt thi (cascade); chứng nhận được giữ với tên đã chụp.
+Migration `0009_learning_practice`. Bài thực hành và rubric lúc đầu nằm trong `learning_releases.config.practiceTasks`; từ migration `0016` (23/12/2026) nằm ở bảng `learning_practice_tasks` (`release_id` cascade, `code`, `level`, `industry`, `title`, `deliverables`, `format`, `condition`, `position`; duy nhất `(release_id, code)` và `(release_id, level, industry)`) và `learning_practice_criteria` (`task_id` cascade, `code`, `title`, `weight` 0 đến 100, `required`, `description`, `position`). Khóa JSON cũ `practiceTasks` trong `config` của các bản đã có được giữ nguyên làm bản sao lưu một đợt phát hành, mã không còn đọc hay ghi nó (bản sao chép và bản nhập mới không mang theo). Xóa người dùng thì xóa ghi danh, tiến độ, lượt thi (cascade); chứng nhận được giữ với tên đã chụp.
 
 ## 8. Dọn dữ liệu mồ côi (job nền)
 
