@@ -63,13 +63,36 @@ describe("toCompanyColumns", () => {
       contactEmail: "abc@example.com",
       contactPhone: null,
     });
-    expect(columns.profile).toMatchObject({ reportYear: 2025, reportPeriod: "full_year", industry: "manufacturing" });
+    expect(columns).toMatchObject({
+      reportYear: 2025,
+      reportPeriod: "full_year",
+      industry: "manufacturing",
+      address: "1 Lê Lợi, Hà Nội",
+      reportScope: null,
+      tradeName: null,
+      countries: [],
+      capabilities: [],
+    });
   });
 
   it("lưu thêm các trường mở rộng của hồ sơ", () => {
-    const form = parseCompanyForm({ ...valid, secondarySectors: "retail", capabilities: "machinery,unknown" });
+    const form = parseCompanyForm({
+      ...valid,
+      secondarySectors: "retail",
+      capabilities: "machinery,unknown",
+      tradingName: " ABC Group ",
+      countries: "Việt Nam; Lào,\nThái Lan",
+      hasEmployees: "yes",
+    });
     const columns = toCompanyColumns(form.profile, form.extras);
-    expect(columns.profile).toMatchObject({ secondarySectors: "retail", capabilities: "machinery,unknown" });
+    expect(columns).toMatchObject({
+      secondarySectors: ["retail"],
+      capabilities: ["machinery", "unknown"],
+      tradeName: "ABC Group",
+      countries: ["Việt Nam", "Lào", "Thái Lan"],
+      hasEmployees: "yes",
+      hasContractors: null,
+    });
   });
 
   it("từ chối trường mở rộng không hợp lệ", () => {

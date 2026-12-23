@@ -4,6 +4,7 @@ import {
   PROFILE_FIELDS,
   companyProfileSchema,
   profileSchema,
+  splitCodes,
   type CompanyProfile,
   type ProfileValues,
 } from "@esg/shared/node";
@@ -37,7 +38,28 @@ export interface CompanyColumns {
   contactName: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
-  profile: Record<string, unknown>;
+  tradeName: string | null;
+  legalForm: string | null;
+  countries: string[];
+  secondarySectors: string[];
+  revenueBand: string | null;
+  industry: string;
+  address: string | null;
+  reportPeriod: string;
+  reportYear: number;
+  reportScope: string | null;
+  advisoryNeed: string | null;
+  assessmentNeed: string | null;
+  sites: string | null;
+  activities: string | null;
+  capabilities: string[];
+  hasEmployees: string | null;
+  hasContractors: string | null;
+  markets: string | null;
+  supplierGroups: string | null;
+  downstreamGroups: string | null;
+  dataLimitations: string | null;
+  confirmingRole: string | null;
 }
 
 function textOf(body: Record<string, unknown>, key: string): string {
@@ -87,6 +109,13 @@ function nullable(value: string): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+function splitList(value: string, separator: RegExp): string[] {
+  return value
+    .split(separator)
+    .map((item) => item.trim())
+    .filter((item) => item !== "");
+}
+
 export function toCompanyColumns(profile: CompanyProfile, extras: ProfileValues): CompanyColumns {
   return {
     legalName: profile.name.trim(),
@@ -96,15 +125,27 @@ export function toCompanyColumns(profile: CompanyProfile, extras: ProfileValues)
     contactName: nullable(profile.contactName),
     contactEmail: nullable(profile.email),
     contactPhone: nullable(profile.phone),
-    profile: {
-      ...extras,
-      industry: profile.industry,
-      address: profile.address.trim(),
-      reportPeriod: profile.reportPeriod,
-      reportYear: profile.reportYear,
-      reportScope: profile.reportScope.trim(),
-      advisoryNeed: profile.advisoryNeed,
-      assessmentNeed: profile.assessmentNeed,
-    },
+    tradeName: nullable(extras.tradingName),
+    legalForm: nullable(extras.legalForm),
+    countries: splitList(extras.countries, /[,;\n]/u),
+    secondarySectors: splitCodes(extras.secondarySectors),
+    revenueBand: nullable(extras.revenueBand),
+    industry: profile.industry,
+    address: nullable(profile.address),
+    reportPeriod: profile.reportPeriod,
+    reportYear: profile.reportYear,
+    reportScope: nullable(profile.reportScope),
+    advisoryNeed: nullable(profile.advisoryNeed),
+    assessmentNeed: nullable(profile.assessmentNeed),
+    sites: nullable(extras.sites),
+    activities: nullable(extras.activities),
+    capabilities: splitCodes(extras.capabilities),
+    hasEmployees: nullable(extras.hasEmployees),
+    hasContractors: nullable(extras.hasContractors),
+    markets: nullable(extras.markets),
+    supplierGroups: nullable(extras.supplierGroups),
+    downstreamGroups: nullable(extras.downstreamGroups),
+    dataLimitations: nullable(extras.dataLimitations),
+    confirmingRole: nullable(extras.confirmingRole),
   };
 }

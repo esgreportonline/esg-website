@@ -60,7 +60,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
     );
 
     expect(tables.rowCount).toBe(54);
-    expect(Number(applied.rows[0]?.count)).toBe(18);
+    expect(Number(applied.rows[0]?.count)).toBe(19);
   });
 
   it("hai tiến trình chạy migration cùng lúc không xung đột", async () => {
@@ -70,7 +70,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
       const applied = await other.pool.query<{ count: string }>(
         "select count(*) from drizzle.__drizzle_migrations",
       );
-      expect(Number(applied.rows[0]?.count)).toBe(18);
+      expect(Number(applied.rows[0]?.count)).toBe(19);
     } finally {
       await other.drop();
     }

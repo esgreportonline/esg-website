@@ -127,6 +127,13 @@
       "when": 1798024729657,
       "tag": "0017_release_config_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798025733882,
+      "tag": "0018_company_profile_columns",
+      "breakpoints": true
     }
   ]
 }

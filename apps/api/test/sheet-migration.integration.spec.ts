@@ -616,7 +616,7 @@ describe("migrateSheet", () => {
     expect(owner.rows[0].email_verified_at).not.toBeNull();
 
     const report = await database.pool.query(
-      "select r.status, r.owner_user_id, c.user_id, c.logo_file_id, c.primary_sector, c.headcount_tier, c.profile from reports r join companies c on c.id = r.company_id where r.code = 'ESG-20261101-ABCD'",
+      "select r.status, r.owner_user_id, c.user_id, c.logo_file_id, c.primary_sector, c.headcount_tier, c.industry, c.report_period, c.report_year from reports r join companies c on c.id = r.company_id where r.code = 'ESG-20261101-ABCD'",
     );
     const row = report.rows[0];
     expect(row.status).toBe("exported");
@@ -625,10 +625,10 @@ describe("migrateSheet", () => {
     expect(row.logo_file_id).not.toBeNull();
     expect(row.primary_sector).toBe("MAN");
     expect(row.headcount_tier).toBe("50-199");
-    expect(row.profile).toMatchObject({
+    expect(row).toMatchObject({
       industry: "manufacturing",
-      reportPeriod: "full_year",
-      reportYear: 2025,
+      report_period: "full_year",
+      report_year: 2025,
     });
 
     const consents = await database.pool.query(

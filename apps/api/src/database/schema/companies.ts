@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -22,6 +23,8 @@ import {
   type SectorCode,
 } from "./enums.js";
 import { files } from "./files.js";
+
+const PRESENCE_VALUES = ["yes", "no", "unknown"] as const;
 
 export const companies = pgTable(
   "companies",
@@ -47,6 +50,26 @@ export const companies = pgTable(
     contactEmail: text(),
     contactPhone: text(),
     logoFileId: uuid().references(() => files.id, { onDelete: "set null" }),
+    industry: text(),
+    address: text(),
+    reportPeriod: text(),
+    reportYear: integer(),
+    reportScope: text(),
+    advisoryNeed: text(),
+    assessmentNeed: text(),
+    sites: text(),
+    activities: text(),
+    capabilities: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    hasEmployees: text(),
+    hasContractors: text(),
+    markets: text(),
+    supplierGroups: text(),
+    downstreamGroups: text(),
+    dataLimitations: text(),
+    confirmingRole: text(),
     profile: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     careStatus: text().$type<CareStatus>().notNull().default("new"),
     nextContactAt: timestamptz(),
@@ -63,6 +86,8 @@ export const companies = pgTable(
     index("companies_assigned_admin_id_idx").on(t.assignedAdminId),
     check("companies_primary_sector_check", oneOf(t.primarySector, SECTOR_CODES)),
     check("companies_headcount_tier_check", oneOf(t.headcountTier, HEADCOUNT_TIERS)),
+    check("companies_has_employees_check", oneOf(t.hasEmployees, PRESENCE_VALUES)),
+    check("companies_has_contractors_check", oneOf(t.hasContractors, PRESENCE_VALUES)),
     index("companies_user_id_idx").on(t.userId),
     index("companies_tax_code_idx").on(t.taxCode),
     index("companies_created_at_idx").on(t.createdAt.desc()),

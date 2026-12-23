@@ -5,7 +5,15 @@ import { join } from "node:path";
 
 import { PROFILE_FIELDS } from "@esg/shared/node";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { signToken } from "../src/common/signed-token.js";
 import { CompaniesService } from "../src/companies/companies.service.js";
@@ -16,15 +24,25 @@ import { CleanupService } from "../src/jobs/cleanup.service.js";
 import { importQuestionBank } from "../src/question-bank/import-question-bank.js";
 import { QUESTION_BANK_XLSX } from "../src/question-bank/question-bank-fixture.js";
 import { adminSession } from "./helpers/admin-session.js";
-import { createTestApp, resetState, type TestApp } from "./helpers/create-test-app.js";
-import { createTemporaryDatabase, type TemporaryDatabase } from "./helpers/test-database.js";
+import {
+  createTestApp,
+  resetState,
+  type TestApp,
+} from "./helpers/create-test-app.js";
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from "./helpers/test-database.js";
 
 let database: TemporaryDatabase;
 let testApp: TestApp;
 let storageDir: string;
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n");
-const DOCX = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from("word/document.xml")]);
+const DOCX = Buffer.concat([
+  Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+  Buffer.from("word/document.xml"),
+]);
 const PNG = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   Buffer.from("png-body"),
@@ -75,16 +93,25 @@ function db() {
   return createDatabase(database.pool);
 }
 
-async function rows<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+async function rows<T extends Record<string, unknown>>(
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
   return (await database.pool.query<T>(sql, params)).rows;
 }
 
 async function count(table: string): Promise<number> {
-  return Number((await rows<{ n: string }>(`select count(*) as n from ${table}`))[0]?.n ?? 0);
+  return Number(
+    (await rows<{ n: string }>(`select count(*) as n from ${table}`))[0]?.n ??
+      0,
+  );
 }
 
 async function login(email: string): Promise<string> {
-  await api().post("/api/v1/auth/email/request").send({ email, locale: "vi" }).expect(200);
+  await api()
+    .post("/api/v1/auth/email/request")
+    .send({ email, locale: "vi" })
+    .expect(200);
   const verified = await api()
     .post("/api/v1/auth/email/verify")
     .send({ email, code: testApp.mail.lastCode() })
@@ -104,13 +131,20 @@ function saveCompany(cookie?: string, extra: Record<string, string> = {}) {
   return call;
 }
 
-async function newReport(cookie?: string): Promise<{ reportCode: string; claimToken: string | null }> {
+async function newReport(
+  cookie?: string,
+): Promise<{ reportCode: string; claimToken: string | null }> {
   const response = await saveCompany(cookie).expect(200);
   return response.body as { reportCode: string; claimToken: string | null };
 }
 
 function claimTicket(reportCode: string, age = 0): string {
-  return signToken(process.env["SESSION_SECRET"] ?? "", "claim", reportCode, Date.now() - age);
+  return signToken(
+    process.env["SESSION_SECRET"] ?? "",
+    "claim",
+    reportCode,
+    Date.now() - age,
+  );
 }
 
 interface ExportOptions {
@@ -129,7 +163,10 @@ function postExport(reportCode: string, options: ExportOptions = {}) {
     .field("status", options.status ?? "complete")
     .field("theme", "default")
     .field("snapshot", SNAPSHOT);
-  const claimToken = options.claimToken === undefined ? claimTicket(reportCode) : options.claimToken;
+  const claimToken =
+    options.claimToken === undefined
+      ? claimTicket(reportCode)
+      : options.claimToken;
   if (claimToken !== null) {
     call.field("claimToken", claimToken);
   }
@@ -139,7 +176,10 @@ function postExport(reportCode: string, options: ExportOptions = {}) {
   const pdf = options.pdf === undefined ? PDF : options.pdf;
   const docx = options.docx === undefined ? DOCX : options.docx;
   if (pdf !== null) {
-    call.attach("pdf", pdf, { filename: "bao-cao.pdf", contentType: "application/pdf" });
+    call.attach("pdf", pdf, {
+      filename: "bao-cao.pdf",
+      contentType: "application/pdf",
+    });
   }
   if (docx !== null) {
     call.attach("docx", docx, { filename: "bao-cao.docx" });
@@ -185,27 +225,43 @@ describe("POST /companies", () => {
 
     expect(reportCode).toMatch(/^ESG-\d{8}-[A-Z0-9]{4}$/);
     expect(claimToken).not.toBeNull();
-    const [company] = await rows<{ legal_name: string; primary_sector: string; headcount_tier: string }>(
-      "select legal_name, primary_sector, headcount_tier from companies",
-    );
-    expect(company).toEqual({ legal_name: "Công ty ABC", primary_sector: "MAN", headcount_tier: "50-199" });
+    const [company] = await rows<{
+      legal_name: string;
+      primary_sector: string;
+      headcount_tier: string;
+    }>("select legal_name, primary_sector, headcount_tier from companies");
+    expect(company).toEqual({
+      legal_name: "Công ty ABC",
+      primary_sector: "MAN",
+      headcount_tier: "50-199",
+    });
     expect(await count("reports")).toBe(1);
   });
 
   it("cập nhật cùng hồ sơ khi gửi lại đúng mã báo cáo, ghi lịch sử đồng ý khi đổi ý", async () => {
     const { reportCode, claimToken } = await newReport();
     const ticket = { reportCode, claimToken: claimToken ?? "" };
-    await saveCompany(undefined, { ...ticket, name: "Công ty ABC mới", consentB2B: "" }).expect(200);
+    await saveCompany(undefined, {
+      ...ticket,
+      name: "Công ty ABC mới",
+      consentB2B: "",
+    }).expect(200);
     await saveCompany(undefined, { ...ticket, consentB2B: "" }).expect(200);
 
     expect(await count("companies")).toBe(1);
     expect(await count("reports")).toBe(1);
-    const [company] = await rows<{ legal_name: string }>("select legal_name from companies");
+    const [company] = await rows<{ legal_name: string }>(
+      "select legal_name from companies",
+    );
     expect(company?.legal_name).toBe("Công ty ABC");
     const consents = await rows<{ kind: string; granted: boolean }>(
       "select kind, granted from consents order by created_at, id",
     );
-    expect(consents.filter((row) => row.kind === "matching").map((row) => row.granted)).toEqual([true, false]);
+    expect(
+      consents
+        .filter((row) => row.kind === "matching")
+        .map((row) => row.granted),
+    ).toEqual([true, false]);
     expect(consents.filter((row) => row.kind === "research")).toEqual([]);
   });
 
@@ -218,7 +274,10 @@ describe("POST /companies", () => {
       revenueBand: "10to50",
     };
     const call = api().post("/api/v1/companies");
-    for (const [key, value] of Object.entries({ ...COMPANY_FIELDS, ...extras })) {
+    for (const [key, value] of Object.entries({
+      ...COMPANY_FIELDS,
+      ...extras,
+    })) {
       call.field(key, value);
     }
     call.field("reportCode", reportCode).field("claimToken", claimToken ?? "");
@@ -227,11 +286,15 @@ describe("POST /companies", () => {
 
     expect(response.body.reportCode).toBe(reportCode);
     expect(await count("reports")).toBe(1);
-    const [company] = await rows<{ profile: Record<string, string> }>("select profile from companies");
-    expect(company?.profile).toMatchObject({
-      secondarySectors: "retail,services",
-      capabilities: "machinery,unknown",
-      revenueBand: "10to50",
+    const [company] = await rows<{
+      secondary_sectors: string[];
+      capabilities: string[];
+      revenue_band: string;
+    }>("select secondary_sectors, capabilities, revenue_band from companies");
+    expect(company).toMatchObject({
+      secondary_sectors: ["retail", "services"],
+      capabilities: ["machinery", "unknown"],
+      revenue_band: "10to50",
     });
   });
 
@@ -242,22 +305,30 @@ describe("POST /companies", () => {
       .attach("logo", PNG, { filename: "logo.png" })
       .expect(200);
     expect(good.body.reportCode).toBeDefined();
-    const [file] = await rows<{ kind: string; mime: string; referenced_at: string | null }>(
-      "select kind, mime, referenced_at from files",
-    );
+    const [file] = await rows<{
+      kind: string;
+      mime: string;
+      referenced_at: string | null;
+    }>("select kind, mime, referenced_at from files");
     expect(file).toMatchObject({ kind: "logo", mime: "image/png" });
     expect(file?.referenced_at).not.toBeNull();
 
     const bad = await api()
       .post("/api/v1/companies")
       .field(COMPANY_FIELDS)
-      .attach("logo", Buffer.from("<html></html>"), { filename: "logo.png", contentType: "image/png" })
+      .attach("logo", Buffer.from("<html></html>"), {
+        filename: "logo.png",
+        contentType: "image/png",
+      })
       .expect(400);
     expect(bad.body.error.code).toBe("invalid_file");
   });
 
   it("từ chối logo quá 2 MB bằng mã 413 (file_too_large sát ngưỡng, payload_too_large khi vượt xa)", async () => {
-    const justOver = Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024 + 1 - PNG.length)]);
+    const justOver = Buffer.concat([
+      PNG,
+      Buffer.alloc(2 * 1024 * 1024 + 1 - PNG.length),
+    ]);
     const near = await api()
       .post("/api/v1/companies")
       .field(COMPANY_FIELDS)
@@ -268,7 +339,9 @@ describe("POST /companies", () => {
     const far = await api()
       .post("/api/v1/companies")
       .field(COMPANY_FIELDS)
-      .attach("logo", Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]), { filename: "logo.png" })
+      .attach("logo", Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]), {
+        filename: "logo.png",
+      })
       .expect(413);
     expect(far.body.error.code).toBe("payload_too_large");
     expect(await count("companies")).toBe(0);
@@ -292,7 +365,10 @@ describe("POST /companies", () => {
     const other = await login("khac@example.com");
     await saveCompany(other, { reportCode }).expect(403);
     await saveCompany(owner, { reportCode, name: "Tên mới" }).expect(200);
-    await saveCompany(undefined, { reportCode, claimToken: claimTicket(reportCode) }).expect(403);
+    await saveCompany(undefined, {
+      reportCode,
+      claimToken: claimTicket(reportCode),
+    }).expect(403);
   });
 
   it("chỉ có mã báo cáo thì không sửa được hồ sơ chưa xác minh và không lấy được claimToken", async () => {
@@ -301,8 +377,16 @@ describe("POST /companies", () => {
     const stranger = await login("khac@example.com");
     const attempts = [
       saveCompany(undefined, { reportCode, name: "Kẻ lạ" }),
-      saveCompany(undefined, { reportCode, name: "Kẻ lạ", claimToken: other.claimToken ?? "" }),
-      saveCompany(undefined, { reportCode, name: "Kẻ lạ", claimToken: claimTicket(reportCode, 8 * 24 * 3_600_000) }),
+      saveCompany(undefined, {
+        reportCode,
+        name: "Kẻ lạ",
+        claimToken: other.claimToken ?? "",
+      }),
+      saveCompany(undefined, {
+        reportCode,
+        name: "Kẻ lạ",
+        claimToken: claimTicket(reportCode, 8 * 24 * 3_600_000),
+      }),
       saveCompany(stranger, { reportCode, name: "Kẻ lạ" }),
     ];
     for (const attempt of attempts) {
@@ -310,9 +394,11 @@ describe("POST /companies", () => {
       expect(denied.body.error.code).toBe("invalid_claim_token");
       expect(denied.body.claimToken).toBeUndefined();
     }
-    expect(await rows<{ legal_name: string }>("select distinct legal_name from companies")).toEqual([
-      { legal_name: "Công ty ABC" },
-    ]);
+    expect(
+      await rows<{ legal_name: string }>(
+        "select distinct legal_name from companies",
+      ),
+    ).toEqual([{ legal_name: "Công ty ABC" }]);
     expect(await count("companies")).toBe(2);
 
     const saved = await saveCompany(undefined, {
@@ -322,7 +408,9 @@ describe("POST /companies", () => {
     }).expect(200);
     expect(saved.body).toEqual({ reportCode, claimToken: expect.any(String) });
     expect(saved.body.claimToken).not.toBe(claimToken);
-    expect(await rows("select 1 from companies where legal_name = 'Chủ sửa'")).toHaveLength(1);
+    expect(
+      await rows("select 1 from companies where legal_name = 'Chủ sửa'"),
+    ).toHaveLength(1);
   });
 
   it("không ghi đè hồ sơ khi báo cáo được người khác nhận ngay trong lúc đang lưu", async () => {
@@ -332,17 +420,29 @@ describe("POST /companies", () => {
       findExisting: (code: string | null) => Promise<unknown>;
     };
     const original = service.findExisting.bind(service);
-    const spy = vi.spyOn(service, "findExisting").mockImplementationOnce(async (code) => {
-      const found = await original(code);
-      await api().post("/api/v1/reports/claim").set("Cookie", owner).send({ reportCode, claimToken }).expect(200);
-      return found;
-    });
+    const spy = vi
+      .spyOn(service, "findExisting")
+      .mockImplementationOnce(async (code) => {
+        const found = await original(code);
+        await api()
+          .post("/api/v1/reports/claim")
+          .set("Cookie", owner)
+          .send({ reportCode, claimToken })
+          .expect(200);
+        return found;
+      });
 
-    const denied = await saveCompany(undefined, { reportCode, name: "Đến sau", claimToken: claimToken ?? "" });
+    const denied = await saveCompany(undefined, {
+      reportCode,
+      name: "Đến sau",
+      claimToken: claimToken ?? "",
+    });
     spy.mockRestore();
 
     expect(denied.status).toBe(403);
-    const [company] = await rows<{ legal_name: string }>("select legal_name from companies");
+    const [company] = await rows<{ legal_name: string }>(
+      "select legal_name from companies",
+    );
     expect(company?.legal_name).toBe("Công ty ABC");
   });
 });
@@ -358,11 +458,14 @@ describe("POST /reports/exports", () => {
       "select status, brand from report_exports",
     );
     expect(exported).toEqual({ status: "complete", brand: "default" });
-    const [report] = await rows<{ status: string; owner_user_id: string | null }>(
-      "select status, owner_user_id from reports",
-    );
+    const [report] = await rows<{
+      status: string;
+      owner_user_id: string | null;
+    }>("select status, owner_user_id from reports");
     expect(report).toEqual({ status: "exported", owner_user_id: null });
-    const referenced = await rows<{ referenced_at: string | null }>("select referenced_at from files");
+    const referenced = await rows<{ referenced_at: string | null }>(
+      "select referenced_at from files",
+    );
     expect(referenced).toHaveLength(2);
     expect(referenced.every((row) => row.referenced_at !== null)).toBe(true);
   });
@@ -373,17 +476,24 @@ describe("POST /reports/exports", () => {
     const result = await exportOnce(reportCode, { cookie });
 
     expect(result.attachToken).toBeNull();
-    const [report] = await rows<{ owner_user_id: string | null }>("select owner_user_id from reports");
+    const [report] = await rows<{ owner_user_id: string | null }>(
+      "select owner_user_id from reports",
+    );
     expect(report?.owner_user_id).not.toBeNull();
   });
 
   it("từ chối thiếu tệp, tệp sai chữ ký, mã báo cáo lạ và nội dung báo cáo hỏng", async () => {
     const { reportCode } = await newReport();
 
-    const none = await postExport(reportCode, { pdf: null, docx: null }).expect(400);
+    const none = await postExport(reportCode, { pdf: null, docx: null }).expect(
+      400,
+    );
     expect(none.body.error.code).toBe("invalid_request");
 
-    const fakePdf = await postExport(reportCode, { pdf: Buffer.from("không phải pdf"), docx: null }).expect(400);
+    const fakePdf = await postExport(reportCode, {
+      pdf: Buffer.from("không phải pdf"),
+      docx: null,
+    }).expect(400);
     expect(fakePdf.body.error.code).toBe("invalid_file");
 
     const unknown = await postExport("ESG-20200101-ZZZZ").expect(404);
@@ -410,14 +520,23 @@ describe("POST /reports/exports", () => {
       ids.push((await exportOnce(reportCode, { cookie: owner })).exportId);
     }
 
-    const mine = await api().get("/api/v1/my-reports").set("Cookie", owner).expect(200);
-    const listed = (mine.body.reports as { exportId: string }[]).map((report) => report.exportId);
+    const mine = await api()
+      .get("/api/v1/my-reports")
+      .set("Cookie", owner)
+      .expect(200);
+    const listed = (mine.body.reports as { exportId: string }[]).map(
+      (report) => report.exportId,
+    );
     expect(listed).toHaveLength(7);
     expect(new Set(listed)).toEqual(new Set(ids));
     expect(await count("report_exports")).toBe(7);
-    const deleted = await rows<{ n: string }>("select count(*) as n from files where deleted_at is not null");
+    const deleted = await rows<{ n: string }>(
+      "select count(*) as n from files where deleted_at is not null",
+    );
     expect(Number(deleted[0]?.n)).toBe(0);
-    const live = await rows<{ n: string }>("select count(*) as n from files where deleted_at is null");
+    const live = await rows<{ n: string }>(
+      "select count(*) as n from files where deleted_at is null",
+    );
     expect(Number(live[0]?.n)).toBe(14);
   });
 
@@ -437,14 +556,21 @@ describe("POST /reports/exports", () => {
     }
     expect(await count("report_exports")).toBe(0);
     expect(await count("files")).toBe(0);
-    expect(await rows("select 1 from reports where owner_user_id is not null")).toEqual([]);
+    expect(
+      await rows("select 1 from reports where owner_user_id is not null"),
+    ).toEqual([]);
 
     const first = await exportOnce(reportCode, { claimToken });
     expect(first.claimToken).toEqual(expect.any(String));
-    const second = await exportOnce(reportCode, { claimToken: first.claimToken });
+    const second = await exportOnce(reportCode, {
+      claimToken: first.claimToken,
+    });
     expect(second.attachToken).toEqual(expect.any(String));
 
-    const verified = await exportOnce(reportCode, { cookie: stranger, claimToken: second.claimToken });
+    const verified = await exportOnce(reportCode, {
+      cookie: stranger,
+      claimToken: second.claimToken,
+    });
     expect(verified).toMatchObject({ attachToken: null, claimToken: null });
     await exportOnce(reportCode, { cookie: stranger, claimToken: null });
   });
@@ -452,31 +578,42 @@ describe("POST /reports/exports", () => {
   it.each([
     ["khách chưa đăng nhập", false],
     ["người khác đã đăng nhập", true],
-  ])("giữ nguyên chủ khi báo cáo được nhận trong lúc %s đang tải tệp lên", async (_, signedIn) => {
-    const { reportCode, claimToken } = await newReport();
-    const owner = await login("chu@example.com");
-    const intruder = signedIn ? await login("khac@example.com") : undefined;
-    const files = testApp.app.get(FilesService);
-    const original = files.upload.bind(files);
-    const spy = vi.spyOn(files, "upload").mockImplementationOnce(async (input) => {
-      await api().post("/api/v1/reports/claim").set("Cookie", owner).send({ reportCode, claimToken }).expect(200);
-      return original(input);
-    });
+  ])(
+    "giữ nguyên chủ khi báo cáo được nhận trong lúc %s đang tải tệp lên",
+    async (_, signedIn) => {
+      const { reportCode, claimToken } = await newReport();
+      const owner = await login("chu@example.com");
+      const intruder = signedIn ? await login("khac@example.com") : undefined;
+      const files = testApp.app.get(FilesService);
+      const original = files.upload.bind(files);
+      const spy = vi
+        .spyOn(files, "upload")
+        .mockImplementationOnce(async (input) => {
+          await api()
+            .post("/api/v1/reports/claim")
+            .set("Cookie", owner)
+            .send({ reportCode, claimToken })
+            .expect(200);
+          return original(input);
+        });
 
-    const response = await postExport(reportCode, {
-      claimToken,
-      ...(intruder === undefined ? {} : { cookie: intruder }),
-    });
-    spy.mockRestore();
+      const response = await postExport(reportCode, {
+        claimToken,
+        ...(intruder === undefined ? {} : { cookie: intruder }),
+      });
+      spy.mockRestore();
 
-    expect(response.status).toBe(403);
-    const [report] = await rows<{ email: string | null }>(
-      "select u.email from reports r left join users u on u.id = r.owner_user_id",
-    );
-    expect(report?.email).toBe("chu@example.com");
-    expect(await count("report_exports")).toBe(0);
-    expect(await rows("select 1 from files where deleted_at is null")).toEqual([]);
-  });
+      expect(response.status).toBe(403);
+      const [report] = await rows<{ email: string | null }>(
+        "select u.email from reports r left join users u on u.id = r.owner_user_id",
+      );
+      expect(report?.email).toBe("chu@example.com");
+      expect(await count("report_exports")).toBe(0);
+      expect(
+        await rows("select 1 from files where deleted_at is null"),
+      ).toEqual([]);
+    },
+  );
 
   it("không cho người chưa đăng nhập xuất thêm vào báo cáo đã có chủ", async () => {
     const cookie = await login("chu@example.com");
@@ -514,7 +651,9 @@ describe("gắn bản xuất vào email", () => {
       .send({ attachToken })
       .expect(409);
     expect(conflict.body.error.code).toBe("owner_conflict");
-    const [company] = await rows<{ user_id: string | null }>("select user_id from companies");
+    const [company] = await rows<{ user_id: string | null }>(
+      "select user_id from companies",
+    );
     expect(company?.user_id).not.toBeNull();
   });
 
@@ -524,9 +663,17 @@ describe("gắn bản xuất vào email", () => {
     const owner = await login("chu@example.com");
     const day = 24 * 3_600_000;
     const tokenAged = (age: number) =>
-      signToken(process.env["SESSION_SECRET"] ?? "", "attach", exportId, Date.now() - age);
+      signToken(
+        process.env["SESSION_SECRET"] ?? "",
+        "attach",
+        exportId,
+        Date.now() - age,
+      );
     const send = (attachToken: string) =>
-      api().post(`/api/v1/reports/exports/${exportId}/attach`).set("Cookie", owner).send({ attachToken });
+      api()
+        .post(`/api/v1/reports/exports/${exportId}/attach`)
+        .set("Cookie", owner)
+        .send({ attachToken });
 
     const expired = await send(tokenAged(7 * day + 60_000)).expect(403);
     expect(expired.body.error.code).toBe("invalid_attach_token");
@@ -540,7 +687,10 @@ describe("gắn bản xuất vào email", () => {
     const owner = await login("chu@example.com");
     const url = (id: string) => `/api/v1/reports/exports/${id}/attach`;
 
-    await api().post(url(first.exportId)).send({ attachToken: first.attachToken }).expect(401);
+    await api()
+      .post(url(first.exportId))
+      .send({ attachToken: first.attachToken })
+      .expect(401);
     const wrong = await api()
       .post(url(first.exportId))
       .set("Cookie", owner)
@@ -582,7 +732,10 @@ describe("/my-reports", () => {
   async function ownedExport() {
     const owner = await login("chu@example.com");
     const { reportCode } = await newReport(owner);
-    const { exportId } = await exportOnce(reportCode, { cookie: owner, status: "draft" });
+    const { exportId } = await exportOnce(reportCode, {
+      cookie: owner,
+      status: "draft",
+    });
     return { owner, reportCode, exportId };
   }
 
@@ -590,7 +743,10 @@ describe("/my-reports", () => {
     const { owner, reportCode, exportId } = await ownedExport();
     const { myReportListSchema } = await import("@esg/shared/node");
 
-    const response = await api().get("/api/v1/my-reports").set("Cookie", owner).expect(200);
+    const response = await api()
+      .get("/api/v1/my-reports")
+      .set("Cookie", owner)
+      .expect(200);
     const parsed = myReportListSchema.parse(response.body);
     expect(parsed.reports).toHaveLength(1);
     expect(parsed.reports[0]).toMatchObject({
@@ -605,7 +761,10 @@ describe("/my-reports", () => {
     });
 
     const stranger = await login("khac@example.com");
-    const empty = await api().get("/api/v1/my-reports").set("Cookie", stranger).expect(200);
+    const empty = await api()
+      .get("/api/v1/my-reports")
+      .set("Cookie", stranger)
+      .expect(200);
     expect(empty.body).toEqual({ reports: [] });
     await api().get("/api/v1/my-reports").expect(401);
   });
@@ -630,18 +789,28 @@ describe("/my-reports", () => {
     expect(pdf.headers["cache-control"]).toBe("private, no-store");
     expect(Buffer.compare(pdf.body as Buffer, PDF)).toBe(0);
 
-    const snapshot = await api().get(`${base}/snapshot`).set("Cookie", owner).expect(200);
+    const snapshot = await api()
+      .get(`${base}/snapshot`)
+      .set("Cookie", owner)
+      .expect(200);
     expect(snapshot.body.reportCode).toBe(reportCode);
     expect(snapshot.body.snapshot.version).toBe(1);
 
-    for (const path of [`${base}/files/pdf`, `${base}/files/docx`, `${base}/snapshot`]) {
+    for (const path of [
+      `${base}/files/pdf`,
+      `${base}/files/docx`,
+      `${base}/snapshot`,
+    ]) {
       const denied = await api().get(path).set("Cookie", stranger).expect(404);
       expect(denied.body.error.code).toBe("report_not_found");
       await api().get(path).expect(401);
     }
     await api().delete(base).set("Cookie", stranger).expect(404);
     await api().get(`${base}/files/exe`).set("Cookie", owner).expect(400);
-    await api().get("/api/v1/my-reports/khong-hop-le/snapshot").set("Cookie", owner).expect(400);
+    await api()
+      .get("/api/v1/my-reports/khong-hop-le/snapshot")
+      .set("Cookie", owner)
+      .expect(400);
   });
 
   it("xóa một bản xuất thì đánh dấu xóa tệp, xóa bản cuối thì xóa báo cáo nhưng giữ hồ sơ đã xác minh", async () => {
@@ -650,16 +819,26 @@ describe("/my-reports", () => {
     const first = await exportOnce(reportCode, { cookie: owner });
     const second = await exportOnce(reportCode, { cookie: owner });
 
-    await api().delete(`/api/v1/my-reports/${first.exportId}`).set("Cookie", owner).expect(204);
+    await api()
+      .delete(`/api/v1/my-reports/${first.exportId}`)
+      .set("Cookie", owner)
+      .expect(204);
     expect(await count("report_exports")).toBe(1);
     expect(await count("reports")).toBe(1);
-    const gone = await rows<{ n: string }>("select count(*) as n from files where deleted_at is not null");
+    const gone = await rows<{ n: string }>(
+      "select count(*) as n from files where deleted_at is not null",
+    );
     expect(Number(gone[0]?.n)).toBe(2);
 
-    await api().delete(`/api/v1/my-reports/${second.exportId}`).set("Cookie", owner).expect(204);
+    await api()
+      .delete(`/api/v1/my-reports/${second.exportId}`)
+      .set("Cookie", owner)
+      .expect(204);
     expect(await count("reports")).toBe(0);
     expect(await count("companies")).toBe(1);
-    const all = await rows<{ n: string }>("select count(*) as n from files where deleted_at is not null");
+    const all = await rows<{ n: string }>(
+      "select count(*) as n from files where deleted_at is not null",
+    );
     expect(Number(all[0]?.n)).toBe(4);
   });
 });
@@ -683,18 +862,29 @@ describe("/drafts", () => {
       .send({ reportCode: null, schemaVersion: 2, data: DRAFT })
       .expect(200);
     const read = await api().get(url).set("Cookie", cookie).expect(200);
-    expect(read.body.draft).toMatchObject({ data: DRAFT, schemaVersion: 2, updatedAt: saved.body.updatedAt });
+    expect(read.body.draft).toMatchObject({
+      data: DRAFT,
+      schemaVersion: 2,
+      updatedAt: saved.body.updatedAt,
+    });
 
     const next = { ...DRAFT, savedAt: "2026-02-02T00:00:00.000Z" };
     const updated = await api()
       .put(url)
       .set("Cookie", cookie)
-      .send({ reportCode: null, schemaVersion: 2, data: next, baseUpdatedAt: saved.body.updatedAt })
+      .send({
+        reportCode: null,
+        schemaVersion: 2,
+        data: next,
+        baseUpdatedAt: saved.body.updatedAt,
+      })
       .expect(200);
     expect(updated.body.updatedAt).not.toBe(saved.body.updatedAt);
 
     await api().delete(url).set("Cookie", cookie).expect(204);
-    expect((await api().get(url).set("Cookie", cookie)).body).toEqual({ draft: null });
+    expect((await api().get(url).set("Cookie", cookie)).body).toEqual({
+      draft: null,
+    });
   });
 
   it("báo 409 draft_conflict khi mốc thời gian không khớp và cho ghi đè khi người dùng chọn", async () => {
@@ -710,18 +900,31 @@ describe("/drafts", () => {
       .set("Cookie", cookie)
       .send({ reportCode: null, schemaVersion: 2, data: DRAFT })
       .expect(409);
-    expect(noBase.body.error).toMatchObject({ code: "draft_conflict", updatedAt: saved.body.updatedAt });
+    expect(noBase.body.error).toMatchObject({
+      code: "draft_conflict",
+      updatedAt: saved.body.updatedAt,
+    });
 
     await api()
       .put(url)
       .set("Cookie", cookie)
-      .send({ reportCode: null, schemaVersion: 2, data: DRAFT, baseUpdatedAt: "2020-01-01T00:00:00.000Z" })
+      .send({
+        reportCode: null,
+        schemaVersion: 2,
+        data: DRAFT,
+        baseUpdatedAt: "2020-01-01T00:00:00.000Z",
+      })
       .expect(409);
 
     await api()
       .put(url)
       .set("Cookie", cookie)
-      .send({ reportCode: null, schemaVersion: 2, data: DRAFT, overwrite: true })
+      .send({
+        reportCode: null,
+        schemaVersion: 2,
+        data: DRAFT,
+        overwrite: true,
+      })
       .expect(200);
   });
 
@@ -735,11 +938,17 @@ describe("/drafts", () => {
       .expect(200);
     const generic = await api().get(url).set("Cookie", owner).expect(200);
     expect(generic.body.draft).toBeNull();
-    const scoped = await api().get(`${url}?reportCode=${reportCode}`).set("Cookie", owner).expect(200);
+    const scoped = await api()
+      .get(`${url}?reportCode=${reportCode}`)
+      .set("Cookie", owner)
+      .expect(200);
     expect(scoped.body.draft.data).toEqual(DRAFT);
 
     const stranger = await login("khac@example.com");
-    await api().get(`${url}?reportCode=${reportCode}`).set("Cookie", stranger).expect(404);
+    await api()
+      .get(`${url}?reportCode=${reportCode}`)
+      .set("Cookie", stranger)
+      .expect(404);
     await api()
       .put(url)
       .set("Cookie", stranger)
@@ -762,11 +971,19 @@ describe("/drafts", () => {
 
 describe("/evidence", () => {
   async function firstQuestionCode(): Promise<string> {
-    const [row] = await rows<{ code: string }>("select code from questions order by code limit 1");
+    const [row] = await rows<{ code: string }>(
+      "select code from questions order by code limit 1",
+    );
     return row?.code ?? "";
   }
 
-  function upload(cookie: string, reportCode: string, questionCode: string, file = PDF, name = "mc.pdf") {
+  function upload(
+    cookie: string,
+    reportCode: string,
+    questionCode: string,
+    file = PDF,
+    name = "mc.pdf",
+  ) {
     return api()
       .post("/api/v1/evidence")
       .set("Cookie", cookie)
@@ -781,9 +998,16 @@ describe("/evidence", () => {
     const code = await firstQuestionCode();
 
     const created = await upload(owner, reportCode, code).expect(200);
-    expect(created.body).toMatchObject({ questionCode: code, mime: "application/pdf", name: "mc.pdf" });
+    expect(created.body).toMatchObject({
+      questionCode: code,
+      mime: "application/pdf",
+      name: "mc.pdf",
+    });
 
-    const list = await api().get(`/api/v1/evidence?reportCode=${reportCode}`).set("Cookie", owner).expect(200);
+    const list = await api()
+      .get(`/api/v1/evidence?reportCode=${reportCode}`)
+      .set("Cookie", owner)
+      .expect(200);
     expect(list.body.evidence).toHaveLength(1);
 
     const file = await api()
@@ -798,9 +1022,14 @@ describe("/evidence", () => {
       .expect(200);
     expect(Buffer.compare(file.body as Buffer, PDF)).toBe(0);
 
-    await api().delete(`/api/v1/evidence/${created.body.id}`).set("Cookie", owner).expect(204);
+    await api()
+      .delete(`/api/v1/evidence/${created.body.id}`)
+      .set("Cookie", owner)
+      .expect(204);
     expect(await count("evidence_files")).toBe(0);
-    const [deleted] = await rows<{ deleted_at: string | null }>("select deleted_at from files");
+    const [deleted] = await rows<{ deleted_at: string | null }>(
+      "select deleted_at from files",
+    );
     expect(deleted?.deleted_at).not.toBeNull();
   });
 
@@ -822,8 +1051,14 @@ describe("/evidence", () => {
     const owner = await login("chu@example.com");
     const mine = await newReport(owner);
     const created = await upload(owner, mine.reportCode, code).expect(200);
-    await api().get(`/api/v1/evidence/${created.body.id}/file`).set("Cookie", user).expect(404);
-    await api().delete(`/api/v1/evidence/${created.body.id}`).set("Cookie", user).expect(404);
+    await api()
+      .get(`/api/v1/evidence/${created.body.id}/file`)
+      .set("Cookie", user)
+      .expect(404);
+    await api()
+      .delete(`/api/v1/evidence/${created.body.id}`)
+      .set("Cookie", user)
+      .expect(404);
   });
 
   it("từ chối loại tệp sai, câu hỏi không tồn tại và quá 10 tệp mỗi câu", async () => {
@@ -831,9 +1066,17 @@ describe("/evidence", () => {
     const { reportCode } = await newReport(owner);
     const code = await firstQuestionCode();
 
-    const wrongType = await upload(owner, reportCode, code, DOCX, "mc.docx").expect(400);
+    const wrongType = await upload(
+      owner,
+      reportCode,
+      code,
+      DOCX,
+      "mc.docx",
+    ).expect(400);
     expect(wrongType.body.error.code).toBe("invalid_file");
-    const wrongQuestion = await upload(owner, reportCode, "ZZZ-999").expect(400);
+    const wrongQuestion = await upload(owner, reportCode, "ZZZ-999").expect(
+      400,
+    );
     expect(wrongQuestion.body.error.code).toBe("invalid_question");
 
     for (let index = 0; index < 10; index += 1) {
@@ -841,7 +1084,9 @@ describe("/evidence", () => {
     }
     const over = await upload(owner, reportCode, code).expect(409);
     expect(over.body.error.code).toBe("evidence_limit");
-    const live = await rows<{ n: string }>("select count(*) as n from files where deleted_at is null");
+    const live = await rows<{ n: string }>(
+      "select count(*) as n from files where deleted_at is null",
+    );
     expect(Number(live[0]?.n)).toBe(10);
   });
 });
@@ -870,8 +1115,12 @@ describe("job dọn dẹp", () => {
     );
 
     expect(await cleanup().unattachedExports()).toBe(1);
-    const left = await rows<{ code: string }>("select code from reports order by code");
-    expect(left.map((row) => row.code).sort()).toEqual([fresh.reportCode, mine.reportCode].sort());
+    const left = await rows<{ code: string }>(
+      "select code from reports order by code",
+    );
+    expect(left.map((row) => row.code).sort()).toEqual(
+      [fresh.reportCode, mine.reportCode].sort(),
+    );
     expect(await count("report_exports")).toBe(2);
   });
 
@@ -903,7 +1152,9 @@ describe("job dọn dẹp", () => {
     expect(orphan).toHaveLength(1);
 
     async function upload(cookie: string, code: string) {
-      const [question] = await rows<{ code: string }>("select code from questions limit 1");
+      const [question] = await rows<{ code: string }>(
+        "select code from questions limit 1",
+      );
       await api()
         .post("/api/v1/evidence")
         .set("Cookie", cookie)
@@ -914,9 +1165,13 @@ describe("job dọn dẹp", () => {
     }
 
     expect(await cleanup().orphanFiles()).toBe(0);
-    await age("update files set created_at = now() - interval '25 hours' where referenced_at is null");
+    await age(
+      "update files set created_at = now() - interval '25 hours' where referenced_at is null",
+    );
     expect(await cleanup().orphanFiles()).toBe(1);
-    const stillThere = await rows<{ storage_key: string }>("select storage_key from files where deleted_at is null");
+    const stillThere = await rows<{ storage_key: string }>(
+      "select storage_key from files where deleted_at is null",
+    );
     expect(stillThere).toHaveLength(2);
 
     expect(await cleanup().purgedFiles()).toBe(0);
@@ -939,7 +1194,9 @@ describe("job dọn dẹp", () => {
       .expect(200);
 
     expect(await cleanup().staleDrafts()).toBe(0);
-    await age("update report_drafts set updated_at = now() - interval '13 months'");
+    await age(
+      "update report_drafts set updated_at = now() - interval '13 months'",
+    );
     expect(await cleanup().staleDrafts()).toBe(1);
     expect(await count("report_drafts")).toBe(0);
   });
@@ -947,7 +1204,10 @@ describe("job dọn dẹp", () => {
 
 describe("quản trị xóa hồ sơ doanh nghiệp", () => {
   async function companyId(reportCode: string): Promise<string> {
-    const [row] = await rows<{ company_id: string }>("select company_id from reports where code = $1", [reportCode]);
+    const [row] = await rows<{ company_id: string }>(
+      "select company_id from reports where code = $1",
+      [reportCode],
+    );
     return row?.company_id ?? "";
   }
 
@@ -972,7 +1232,9 @@ describe("quản trị xóa hồ sơ doanh nghiệp", () => {
     const id = await companyId(reportCode);
     await exportOnce(reportCode, { cookie: owner });
     await exportOnce(reportCode, { cookie: owner });
-    const [question] = await rows<{ code: string }>("select code from questions order by code limit 1");
+    const [question] = await rows<{ code: string }>(
+      "select code from questions order by code limit 1",
+    );
     await api()
       .post("/api/v1/evidence")
       .set("Cookie", owner)
@@ -989,7 +1251,12 @@ describe("quản trị xóa hồ sơ doanh nghiệp", () => {
     }
     await api()
       .post("/api/v1/inquiries")
-      .send({ kind: "consulting", companyName: "Công ty ABC", contactPhone: "0900 000 000", reportCode })
+      .send({
+        kind: "consulting",
+        companyName: "Công ty ABC",
+        contactPhone: "0900 000 000",
+        reportCode,
+      })
       .expect(201);
     await database.pool.query(
       "insert into feedbacks (kind, email, report_id, export_id) select 'invite', 'chu@example.com', r.id, (select e.id from report_exports e where e.report_id = r.id limit 1) from reports r",
@@ -999,19 +1266,29 @@ describe("quản trị xóa hồ sơ doanh nghiệp", () => {
 
     await remove(id, admin).expect(204);
 
-    expect((await rows<{ id: string }>("select id from companies")).map((row) => row.id)).toEqual([
-      await companyId(other.reportCode),
-    ]);
+    expect(
+      (await rows<{ id: string }>("select id from companies")).map(
+        (row) => row.id,
+      ),
+    ).toEqual([await companyId(other.reportCode)]);
     expect(await count("reports")).toBe(1);
     expect(await count("report_exports")).toBe(1);
     expect(await count("evidence_files")).toBe(0);
-    expect(await rows("select report_id from report_drafts")).toEqual([{ report_id: null }]);
-    expect(await rows("select company_id from inquiries")).toEqual([{ company_id: null }]);
-    expect(await rows("select report_id, export_id from feedbacks")).toEqual([{ report_id: null, export_id: null }]);
+    expect(await rows("select report_id from report_drafts")).toEqual([
+      { report_id: null },
+    ]);
+    expect(await rows("select company_id from inquiries")).toEqual([
+      { company_id: null },
+    ]);
+    expect(await rows("select report_id, export_id from feedbacks")).toEqual([
+      { report_id: null, export_id: null },
+    ]);
     const kinds = await rows<{ kind: string; removed: boolean }>(
       "select kind, deleted_at is not null as removed from files order by kind, removed",
     );
-    expect(kinds.filter((file) => file.removed).map((file) => file.kind)).toEqual([
+    expect(
+      kinds.filter((file) => file.removed).map((file) => file.kind),
+    ).toEqual([
       "evidence",
       "export_docx",
       "export_docx",
@@ -1021,17 +1298,31 @@ describe("quản trị xóa hồ sơ doanh nghiệp", () => {
     ]);
     expect(kinds.filter((file) => !file.removed)).toHaveLength(2);
 
-    const audit = await rows<{ entity: string; entity_id: string; meta: unknown }>(
+    const audit = await rows<{
+      entity: string;
+      entity_id: string;
+      meta: unknown;
+    }>(
       "select entity, entity_id, meta from audit_logs where action = 'customer.delete'",
     );
     expect(audit).toEqual([
-      { entity: "company", entity_id: id, meta: { reportCodes: [reportCode], exports: 2, evidence: 1 } },
+      {
+        entity: "company",
+        entity_id: id,
+        meta: { reportCodes: [reportCode], exports: 2, evidence: 1 },
+      },
     ]);
 
-    await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", admin).expect(404);
+    await api()
+      .get(`/api/v1/admin/customers/${id}`)
+      .set("Cookie", admin)
+      .expect(404);
     const again = await remove(id, admin).expect(404);
     expect(again.body.error.code).toBe("not_found");
-    const mine = await api().get("/api/v1/my-reports").set("Cookie", owner).expect(200);
+    const mine = await api()
+      .get("/api/v1/my-reports")
+      .set("Cookie", owner)
+      .expect(200);
     expect(mine.body).toEqual({ reports: [] });
   });
 
@@ -1039,7 +1330,11 @@ describe("quản trị xóa hồ sơ doanh nghiệp", () => {
     const admin = await adminSession(testApp.app, database.pool, "admin");
     const { reportCode } = await newReport();
     const id = await companyId(reportCode);
-    await api().patch(`/api/v1/admin/customers/${id}`).set("Cookie", admin).send({ careNote: "Đang gọi" }).expect(200);
+    await api()
+      .patch(`/api/v1/admin/customers/${id}`)
+      .set("Cookie", admin)
+      .send({ careNote: "Đang gọi" })
+      .expect(200);
     await database.pool.query("delete from reports");
 
     await remove(id, admin).expect(204);
@@ -1053,17 +1348,26 @@ describe("quản trị xóa hồ sơ doanh nghiệp", () => {
     await remove(id).expect(401);
     await remove(id, await login("chu@example.com")).expect(401);
     for (const role of ["ops", "content"] as const) {
-      const denied = await remove(id, await adminSession(testApp.app, database.pool, role)).expect(403);
+      const denied = await remove(
+        id,
+        await adminSession(testApp.app, database.pool, role),
+      ).expect(403);
       expect(denied.body.error.code).toBe("forbidden");
     }
-    await remove("khong-phai-uuid", await adminSession(testApp.app, database.pool, "admin")).expect(400);
+    await remove(
+      "khong-phai-uuid",
+      await adminSession(testApp.app, database.pool, "admin"),
+    ).expect(400);
     expect(await count("companies")).toBe(1);
   });
 });
 
 describe("quản trị tải báo cáo của doanh nghiệp", () => {
   async function companyId(reportCode: string): Promise<string> {
-    const [row] = await rows<{ company_id: string }>("select company_id from reports where code = $1", [reportCode]);
+    const [row] = await rows<{ company_id: string }>(
+      "select company_id from reports where code = $1",
+      [reportCode],
+    );
     return row?.company_id ?? "";
   }
 
@@ -1071,8 +1375,15 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     return adminSession(testApp.app, database.pool, role);
   }
 
-  function fetchFile(company: string, exportId: string, format: string, cookie?: string) {
-    const call = api().get(`/api/v1/admin/customers/${company}/exports/${exportId}/files/${format}`);
+  function fetchFile(
+    company: string,
+    exportId: string,
+    format: string,
+    cookie?: string,
+  ) {
+    const call = api().get(
+      `/api/v1/admin/customers/${company}/exports/${exportId}/files/${format}`,
+    );
     if (cookie !== undefined) {
       call.set("Cookie", cookie);
     }
@@ -1084,10 +1395,16 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
   }
 
   function errorCode(body: unknown): string {
-    return (JSON.parse((body as Buffer).toString("utf8")) as { error: { code: string } }).error.code;
+    return (
+      JSON.parse((body as Buffer).toString("utf8")) as {
+        error: { code: string };
+      }
+    ).error.code;
   }
 
-  async function downloads(): Promise<{ entity: string; entity_id: string; meta: Record<string, unknown> }[]> {
+  async function downloads(): Promise<
+    { entity: string; entity_id: string; meta: Record<string, unknown> }[]
+  > {
     return rows(
       "select entity, entity_id, meta from audit_logs where action = 'customer.report_download' order by created_at, id",
     );
@@ -1096,7 +1413,10 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
   it("liệt kê các lần xuất trong hồ sơ doanh nghiệp, kèm hạn xóa khi chưa gắn email", async () => {
     const ops = await session("ops");
     const anonymous = await newReport();
-    const first = await exportOnce(anonymous.reportCode, { docx: null, status: "draft" });
+    const first = await exportOnce(anonymous.reportCode, {
+      docx: null,
+      status: "draft",
+    });
     const owner = await login("chu@example.com");
     const owned = await newReport(owner);
     const second = await exportOnce(owned.reportCode, { cookie: owner });
@@ -1105,7 +1425,10 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       .get(`/api/v1/admin/customers/${await companyId(anonymous.reportCode)}`)
       .set("Cookie", ops)
       .expect(200);
-    const [item] = unowned.body.exports as { createdAt: string; expiresAt: string }[];
+    const [item] = unowned.body.exports as {
+      createdAt: string;
+      expiresAt: string;
+    }[];
     expect(unowned.body.exports).toEqual([
       {
         exportId: first.exportId,
@@ -1118,14 +1441,21 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
         expiresAt: expect.any(String),
       },
     ]);
-    expect(Date.parse(item?.expiresAt ?? "") - Date.parse(item?.createdAt ?? "")).toBe(7 * 24 * 3_600_000);
+    expect(
+      Date.parse(item?.expiresAt ?? "") - Date.parse(item?.createdAt ?? ""),
+    ).toBe(7 * 24 * 3_600_000);
 
     const mine = await api()
       .get(`/api/v1/admin/customers/${await companyId(owned.reportCode)}`)
       .set("Cookie", ops)
       .expect(200);
     expect(mine.body.exports).toEqual([
-      expect.objectContaining({ exportId: second.exportId, pdf: true, docx: true, expiresAt: null }),
+      expect.objectContaining({
+        exportId: second.exportId,
+        pdf: true,
+        docx: true,
+        expiresAt: null,
+      }),
     ]);
     expect(await downloads()).toEqual([]);
   });
@@ -1156,20 +1486,23 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     }
 
     const withExports = await detail(exported.reportCode);
-    const latest = Math.max(...withExports.exports.map((item) => Date.parse(item.expiresAt ?? "")));
+    const latest = Math.max(
+      ...withExports.exports.map((item) => Date.parse(item.expiresAt ?? "")),
+    );
     expect(Date.parse(withExports.autoRemoveAt ?? "")).toBe(latest);
 
     const withoutExport = await detail(empty.reportCode);
     expect(
-      Date.parse(withoutExport.autoRemoveAt ?? "") - Date.parse(withoutExport.reports[0]?.createdAt ?? ""),
+      Date.parse(withoutExport.autoRemoveAt ?? "") -
+        Date.parse(withoutExport.reports[0]?.createdAt ?? ""),
     ).toBe(7 * day);
 
     expect((await detail(owned.reportCode)).autoRemoveAt).toBeNull();
 
-    await database.pool.query("update reports set company_id = $1 where code = $2", [
-      await companyId(empty.reportCode),
-      owned.reportCode,
-    ]);
+    await database.pool.query(
+      "update reports set company_id = $1 where code = $2",
+      [await companyId(empty.reportCode), owned.reportCode],
+    );
     expect((await detail(empty.reportCode)).autoRemoveAt).toBeNull();
   });
 
@@ -1179,11 +1512,20 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const later = await newReport();
     const owner = await login("chu@example.com");
     await newReport(owner);
-    await database.pool.query("update reports set created_at = now() - interval '6 days' where code = $1", [soon.reportCode]);
+    await database.pool.query(
+      "update reports set created_at = now() - interval '6 days' where code = $1",
+      [soon.reportCode],
+    );
 
     async function list(query: string) {
-      const response = await api().get(`/api/v1/admin/customers${query}`).set("Cookie", ops).expect(200);
-      return response.body as { total: number; items: { id: string; autoRemoveAt: string | null }[] };
+      const response = await api()
+        .get(`/api/v1/admin/customers${query}`)
+        .set("Cookie", ops)
+        .expect(200);
+      return response.body as {
+        total: number;
+        items: { id: string; autoRemoveAt: string | null }[];
+      };
     }
 
     expect((await list("")).total).toBe(3);
@@ -1193,8 +1535,13 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       await companyId(soon.reportCode),
       await companyId(later.reportCode),
     ]);
-    expect(pending.items.every((item) => item.autoRemoveAt !== null)).toBe(true);
-    await api().get("/api/v1/admin/customers?autoRemove=all").set("Cookie", ops).expect(400);
+    expect(pending.items.every((item) => item.autoRemoveAt !== null)).toBe(
+      true,
+    );
+    await api()
+      .get("/api/v1/admin/customers?autoRemove=all")
+      .set("Cookie", ops)
+      .expect(400);
 
     const csv = await api()
       .get("/api/v1/admin/customers/export?autoRemove=pending")
@@ -1204,7 +1551,10 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     expect(lines).toHaveLength(3);
     expect(lines[0]?.endsWith("Ngày tạo,Tự xóa sau,Đang giữ lại")).toBe(true);
 
-    await database.pool.query("update reports set created_at = now() - interval '8 days' where code = $1", [soon.reportCode]);
+    await database.pool.query(
+      "update reports set created_at = now() - interval '8 days' where code = $1",
+      [soon.reportCode],
+    );
     await cleanup().abandonedReports();
     const left = await list("?autoRemove=pending");
     expect(left.total).toBe(1);
@@ -1214,7 +1564,9 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
   it("việc dọn giữ hồ sơ có dữ liệu chăm sóc, chỉ xóa báo cáo quá hạn", async () => {
     const ops = await session("ops");
     const admin = await session("admin");
-    const [assignee] = await rows<{ id: string }>("select id from admin_users limit 1");
+    const [assignee] = await rows<{ id: string }>(
+      "select id from admin_users limit 1",
+    );
     const changes: Record<string, unknown>[] = [
       { careStatus: "contacting" },
       { careNote: "Đã gọi điện" },
@@ -1226,7 +1578,11 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       const { reportCode } = await newReport();
       await exportOnce(reportCode);
       const id = await companyId(reportCode);
-      await api().patch(`/api/v1/admin/customers/${id}`).set("Cookie", admin).send(change).expect(200);
+      await api()
+        .patch(`/api/v1/admin/customers/${id}`)
+        .set("Cookie", admin)
+        .send(change)
+        .expect(200);
       kept.push(id);
     }
     const unexported = await newReport();
@@ -1240,15 +1596,27 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const untouched = await newReport();
     await exportOnce(untouched.reportCode);
 
-    const before = await api().get(`/api/v1/admin/customers/${kept[0]}`).set("Cookie", ops).expect(200);
-    expect(before.body).toEqual(expect.objectContaining({ keptForCare: true, autoRemoveAt: null }));
-    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
-    expect((pending.body.items as { id: string }[]).map((item) => item.id)).toEqual([
-      await companyId(untouched.reportCode),
-    ]);
+    const before = await api()
+      .get(`/api/v1/admin/customers/${kept[0]}`)
+      .set("Cookie", ops)
+      .expect(200);
+    expect(before.body).toEqual(
+      expect.objectContaining({ keptForCare: true, autoRemoveAt: null }),
+    );
+    const pending = await api()
+      .get("/api/v1/admin/customers?autoRemove=pending")
+      .set("Cookie", ops)
+      .expect(200);
+    expect(
+      (pending.body.items as { id: string }[]).map((item) => item.id),
+    ).toEqual([await companyId(untouched.reportCode)]);
 
-    await database.pool.query("update report_exports set created_at = now() - interval '8 days'");
-    await database.pool.query("update reports set created_at = now() - interval '8 days'");
+    await database.pool.query(
+      "update report_exports set created_at = now() - interval '8 days'",
+    );
+    await database.pool.query(
+      "update reports set created_at = now() - interval '8 days'",
+    );
     await cleanup().unattachedExports();
     await cleanup().abandonedReports();
 
@@ -1258,9 +1626,17 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     expect(left.map((row) => row.id).sort()).toEqual([...kept].sort());
     expect(await count("consents")).toBeGreaterThan(0);
 
-    const after = await api().get(`/api/v1/admin/customers/${kept[0]}`).set("Cookie", ops).expect(200);
+    const after = await api()
+      .get(`/api/v1/admin/customers/${kept[0]}`)
+      .set("Cookie", ops)
+      .expect(200);
     expect(after.body).toEqual(
-      expect.objectContaining({ keptForCare: true, autoRemoveAt: null, reportCount: 0, reports: [] }),
+      expect.objectContaining({
+        keptForCare: true,
+        autoRemoveAt: null,
+        reportCount: 0,
+        reports: [],
+      }),
     );
     expect(await cleanup().emptyCompanies()).toBe(0);
   });
@@ -1271,19 +1647,40 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const mine = await newReport(owner);
     const id = await companyId(mine.reportCode);
     const { exportId } = await exportOnce(mine.reportCode, { cookie: owner });
-    const before = await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", ops).expect(200);
-    expect(before.body).toEqual(expect.objectContaining({ verified: true, autoRemoveAt: null }));
+    const before = await api()
+      .get(`/api/v1/admin/customers/${id}`)
+      .set("Cookie", ops)
+      .expect(200);
+    expect(before.body).toEqual(
+      expect.objectContaining({ verified: true, autoRemoveAt: null }),
+    );
 
-    await api().delete(`/api/v1/my-reports/${exportId}`).set("Cookie", owner).expect(204);
+    await api()
+      .delete(`/api/v1/my-reports/${exportId}`)
+      .set("Cookie", owner)
+      .expect(204);
     expect(await count("reports")).toBe(0);
-    await database.pool.query("update companies set updated_at = now() - interval '400 days'");
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '400 days'",
+    );
     expect(await cleanup().emptyCompanies()).toBe(0);
 
-    const after = await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", ops).expect(200);
+    const after = await api()
+      .get(`/api/v1/admin/customers/${id}`)
+      .set("Cookie", ops)
+      .expect(200);
     expect(after.body).toEqual(
-      expect.objectContaining({ verified: true, keptForCare: false, autoRemoveAt: null, reportCount: 0 }),
+      expect.objectContaining({
+        verified: true,
+        keptForCare: false,
+        autoRemoveAt: null,
+        reportCount: 0,
+      }),
     );
-    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
+    const pending = await api()
+      .get("/api/v1/admin/customers?autoRemove=pending")
+      .set("Cookie", ops)
+      .expect(200);
     expect(pending.body.total).toBe(0);
   });
 
@@ -1300,15 +1697,29 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       .send({ attachToken })
       .expect(200);
     const id = await companyId(attached.reportCode);
-    await api().delete(`/api/v1/my-reports/${exportId}`).set("Cookie", owner).expect(204);
+    await api()
+      .delete(`/api/v1/my-reports/${exportId}`)
+      .set("Cookie", owner)
+      .expect(204);
 
-    await database.pool.query("update report_exports set created_at = now() - interval '8 days'");
+    await database.pool.query(
+      "update report_exports set created_at = now() - interval '8 days'",
+    );
     await cleanup().unattachedExports();
-    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '30 days'",
+    );
     await cleanup().emptyCompanies();
 
-    expect((await rows<{ id: string }>("select id from companies")).map((row) => row.id)).toEqual([id]);
-    const detail = await api().get(`/api/v1/admin/customers/${id}`).set("Cookie", ops).expect(200);
+    expect(
+      (await rows<{ id: string }>("select id from companies")).map(
+        (row) => row.id,
+      ),
+    ).toEqual([id]);
+    const detail = await api()
+      .get(`/api/v1/admin/customers/${id}`)
+      .set("Cookie", ops)
+      .expect(200);
     expect(detail.body.verified).toBe(true);
   });
 
@@ -1326,25 +1737,52 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
        update companies set logo_file_id = (select id from logo) where id = $1`,
       [id],
     );
-    await api().patch(url).set("Cookie", ops).send({ careNote: "Giữ lại" }).expect(200);
-    await database.pool.query("update reports set created_at = now() - interval '8 days'");
+    await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ careNote: "Giữ lại" })
+      .expect(200);
+    await database.pool.query(
+      "update reports set created_at = now() - interval '8 days'",
+    );
     await cleanup().abandonedReports();
-    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '30 days'",
+    );
     expect(await cleanup().emptyCompanies()).toBe(0);
 
-    const cleared = await api().patch(url).set("Cookie", ops).send({ careNote: null }).expect(200);
+    const cleared = await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ careNote: null })
+      .expect(200);
     expect(cleared.body.keptForCare).toBe(false);
-    const [row] = await rows<{ updated_at: Date }>("select updated_at from companies where id = $1", [id]);
-    expect(Date.parse(cleared.body.autoRemoveAt as string) - (row?.updated_at.getTime() ?? 0)).toBe(7 * day);
-    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
+    const [row] = await rows<{ updated_at: Date }>(
+      "select updated_at from companies where id = $1",
+      [id],
+    );
+    expect(
+      Date.parse(cleared.body.autoRemoveAt as string) -
+        (row?.updated_at.getTime() ?? 0),
+    ).toBe(7 * day);
+    const pending = await api()
+      .get("/api/v1/admin/customers?autoRemove=pending")
+      .set("Cookie", ops)
+      .expect(200);
     expect(pending.body.total).toBe(1);
 
-    await database.pool.query("update companies set updated_at = now() - interval '167 hours'");
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '167 hours'",
+    );
     expect(await cleanup().emptyCompanies()).toBe(0);
-    await database.pool.query("update companies set updated_at = now() - interval '169 hours'");
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '169 hours'",
+    );
     expect(await cleanup().emptyCompanies()).toBe(1);
     expect(await count("companies")).toBe(0);
-    const [logo] = await rows<{ deleted_at: Date | null }>("select deleted_at from files where kind = 'logo'");
+    const [logo] = await rows<{ deleted_at: Date | null }>(
+      "select deleted_at from files where kind = 'logo'",
+    );
     expect(logo?.deleted_at).not.toBeNull();
   });
 
@@ -1364,10 +1802,17 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       .send({ retentionHold: true })
       .expect(200);
     expect(turnedOn.body).toEqual(
-      expect.objectContaining({ retentionHeldAt: expect.any(String), autoRemoveAt: null, keptForCare: false }),
+      expect.objectContaining({
+        retentionHeldAt: expect.any(String),
+        autoRemoveAt: null,
+        keptForCare: false,
+      }),
     );
     expect(turnedOn.body.exports).toEqual([
-      expect.objectContaining({ exportId: heldExport.exportId, expiresAt: null }),
+      expect.objectContaining({
+        exportId: heldExport.exportId,
+        expiresAt: null,
+      }),
     ]);
     await api()
       .patch(`/api/v1/admin/customers/${heldUnexportedId}`)
@@ -1375,22 +1820,41 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       .send({ retentionHold: true })
       .expect(200);
 
-    const pending = await api().get("/api/v1/admin/customers?autoRemove=pending").set("Cookie", ops).expect(200);
-    expect((pending.body.items as { id: string }[]).map((item) => item.id)).toEqual([await companyId(plain.reportCode)]);
-    const heldList = await api().get("/api/v1/admin/customers?retentionHold=held").set("Cookie", ops).expect(200);
-    expect((heldList.body.items as { id: string }[]).map((item) => item.id).sort()).toEqual(
-      [heldId, heldUnexportedId].sort(),
-    );
-    await api().get("/api/v1/admin/customers?retentionHold=all").set("Cookie", ops).expect(400);
+    const pending = await api()
+      .get("/api/v1/admin/customers?autoRemove=pending")
+      .set("Cookie", ops)
+      .expect(200);
+    expect(
+      (pending.body.items as { id: string }[]).map((item) => item.id),
+    ).toEqual([await companyId(plain.reportCode)]);
+    const heldList = await api()
+      .get("/api/v1/admin/customers?retentionHold=held")
+      .set("Cookie", ops)
+      .expect(200);
+    expect(
+      (heldList.body.items as { id: string }[]).map((item) => item.id).sort(),
+    ).toEqual([heldId, heldUnexportedId].sort());
+    await api()
+      .get("/api/v1/admin/customers?retentionHold=all")
+      .set("Cookie", ops)
+      .expect(400);
 
-    await database.pool.query("update report_exports set created_at = now() - interval '30 days'");
-    await database.pool.query("update reports set created_at = now() - interval '30 days'");
+    await database.pool.query(
+      "update report_exports set created_at = now() - interval '30 days'",
+    );
+    await database.pool.query(
+      "update reports set created_at = now() - interval '30 days'",
+    );
     await cleanup().unattachedExports();
     await cleanup().abandonedReports();
     expect(await cleanup().emptyCompanies()).toBe(0);
 
-    const left = await rows<{ code: string }>("select code from reports order by code");
-    expect(left.map((row) => row.code).sort()).toEqual([held.reportCode, heldUnexported.reportCode].sort());
+    const left = await rows<{ code: string }>(
+      "select code from reports order by code",
+    );
+    expect(left.map((row) => row.code).sort()).toEqual(
+      [held.reportCode, heldUnexported.reportCode].sort(),
+    );
     expect(await count("report_exports")).toBe(1);
     expect(await count("companies")).toBe(2);
 
@@ -1405,7 +1869,9 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     await cleanup().abandonedReports();
     expect(await count("report_exports")).toBe(0);
     expect(await count("companies")).toBe(1);
-    expect(await rows("select 1 from companies where id = $1", [heldUnexportedId])).toHaveLength(1);
+    expect(
+      await rows("select 1 from companies where id = $1", [heldUnexportedId]),
+    ).toHaveLength(1);
 
     const audit = await rows<{ action: string; meta: Record<string, unknown> }>(
       "select action, meta from audit_logs where action in ('customer.update', 'customer.retention_hold') order by created_at, id",
@@ -1422,15 +1888,29 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const { reportCode } = await newReport();
     const id = await companyId(reportCode);
     const url = `/api/v1/admin/customers/${id}`;
-    await api().patch(url).set("Cookie", ops).send({ retentionHold: true }).expect(200);
-    await database.pool.query("update reports set owner_user_id = null, created_at = now() - interval '8 days'");
+    await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ retentionHold: true })
+      .expect(200);
+    await database.pool.query(
+      "update reports set owner_user_id = null, created_at = now() - interval '8 days'",
+    );
     await database.pool.query("delete from reports");
-    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '30 days'",
+    );
     expect(await cleanup().emptyCompanies()).toBe(0);
     expect(await count("companies")).toBe(1);
 
-    await api().patch(url).set("Cookie", ops).send({ retentionHold: false }).expect(200);
-    await database.pool.query("update companies set updated_at = now() - interval '30 days'");
+    await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ retentionHold: false })
+      .expect(200);
+    await database.pool.query(
+      "update companies set updated_at = now() - interval '30 days'",
+    );
     expect(await cleanup().emptyCompanies()).toBe(1);
     expect(await count("companies")).toBe(0);
   });
@@ -1440,26 +1920,46 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const content = await session("content");
     const { reportCode } = await newReport();
     const url = `/api/v1/admin/customers/${await companyId(reportCode)}`;
-    const first = await api().patch(url).set("Cookie", ops).send({ retentionHold: true }).expect(200);
-    const again = await api().patch(url).set("Cookie", ops).send({ retentionHold: true }).expect(200);
+    const first = await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ retentionHold: true })
+      .expect(200);
+    const again = await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ retentionHold: true })
+      .expect(200);
     expect(again.body.retentionHeldAt).toBe(first.body.retentionHeldAt);
-    const audit = await rows("select 1 from audit_logs where action = 'customer.retention_hold'");
+    const audit = await rows(
+      "select 1 from audit_logs where action = 'customer.retention_hold'",
+    );
     expect(audit).toHaveLength(1);
-    await api().patch(url).set("Cookie", content).send({ retentionHold: false }).expect(403);
+    await api()
+      .patch(url)
+      .set("Cookie", content)
+      .send({ retentionHold: false })
+      .expect(403);
     await api().patch(url).send({ retentionHold: false }).expect(401);
-    await api().patch(url).set("Cookie", ops).send({ retentionHold: "yes" }).expect(400);
+    await api()
+      .patch(url)
+      .set("Cookie", ops)
+      .send({ retentionHold: "yes" })
+      .expect(400);
   });
 
   it("tìm doanh nghiệp theo số điện thoại, không phân biệt dấu cách và dấu chấm", async () => {
     const ops = await session("ops");
     const first = await newReport();
     const second = await newReport();
-    await database.pool.query("update companies set contact_phone = '0901 234.567' where id = $1", [
-      await companyId(first.reportCode),
-    ]);
-    await database.pool.query("update companies set contact_phone = '(028) 3822-1111' where id = $1", [
-      await companyId(second.reportCode),
-    ]);
+    await database.pool.query(
+      "update companies set contact_phone = '0901 234.567' where id = $1",
+      [await companyId(first.reportCode)],
+    );
+    await database.pool.query(
+      "update companies set contact_phone = '(028) 3822-1111' where id = $1",
+      [await companyId(second.reportCode)],
+    );
 
     async function search(q: string): Promise<string[]> {
       const response = await api()
@@ -1469,9 +1969,15 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
       return (response.body.items as { id: string }[]).map((item) => item.id);
     }
 
-    expect(await search("0901234567")).toEqual([await companyId(first.reportCode)]);
-    expect(await search("0901 234 567")).toEqual([await companyId(first.reportCode)]);
-    expect(await search("3822.1111")).toEqual([await companyId(second.reportCode)]);
+    expect(await search("0901234567")).toEqual([
+      await companyId(first.reportCode),
+    ]);
+    expect(await search("0901 234 567")).toEqual([
+      await companyId(first.reportCode),
+    ]);
+    expect(await search("3822.1111")).toEqual([
+      await companyId(second.reportCode),
+    ]);
     expect(await search("0999999999")).toEqual([]);
     expect(await search("()")).toEqual([]);
   });
@@ -1481,20 +1987,42 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const { exportId } = await exportOnce(reportCode);
     const company = await companyId(reportCode);
 
-    const pdf = await fetchFile(company, exportId, "pdf", await session("ops")).expect(200);
+    const pdf = await fetchFile(
+      company,
+      exportId,
+      "pdf",
+      await session("ops"),
+    ).expect(200);
     expect(pdf.body).toEqual(PDF);
     expect(pdf.headers["content-type"]).toContain("application/pdf");
-    expect(pdf.headers["content-disposition"]).toBe("attachment; filename*=UTF-8''bao-cao.pdf");
+    expect(pdf.headers["content-disposition"]).toBe(
+      "attachment; filename*=UTF-8''bao-cao.pdf",
+    );
     expect(pdf.headers["cache-control"]).toBe("private, no-store");
     expect(pdf.headers["x-content-type-options"]).toBe("nosniff");
 
-    const docx = await fetchFile(company, exportId, "docx", await session("admin")).expect(200);
+    const docx = await fetchFile(
+      company,
+      exportId,
+      "docx",
+      await session("admin"),
+    ).expect(200);
     expect(docx.body).toEqual(DOCX);
-    expect(docx.headers["content-disposition"]).toBe("attachment; filename*=UTF-8''bao-cao.docx");
+    expect(docx.headers["content-disposition"]).toBe(
+      "attachment; filename*=UTF-8''bao-cao.docx",
+    );
 
     expect(await downloads()).toEqual([
-      { entity: "company", entity_id: company, meta: { reportCode, exportId, format: "pdf" } },
-      { entity: "company", entity_id: company, meta: { reportCode, exportId, format: "docx" } },
+      {
+        entity: "company",
+        entity_id: company,
+        meta: { reportCode, exportId, format: "pdf" },
+      },
+      {
+        entity: "company",
+        entity_id: company,
+        meta: { reportCode, exportId, format: "docx" },
+      },
     ]);
   });
 
@@ -1506,7 +2034,9 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
 
     await fetchFile(company, exportId, "pdf").expect(401);
     await fetchFile(company, exportId, "pdf", owner).expect(401);
-    await fetchFile(company, exportId, "pdf", await session("content")).expect(403);
+    await fetchFile(company, exportId, "pdf", await session("content")).expect(
+      403,
+    );
     expect(await downloads()).toEqual([]);
   });
 
@@ -1528,7 +2058,9 @@ describe("quản trị tải báo cáo của doanh nghiệp", () => {
     const removed = await fetchFile(own, exportId, "pdf", ops).expect(404);
     expect(errorCode(removed.body)).toBe("file_not_found");
 
-    await database.pool.query("update report_exports set created_at = now() - interval '169 hours'");
+    await database.pool.query(
+      "update report_exports set created_at = now() - interval '169 hours'",
+    );
     await cleanup().unattachedExports();
     const expired = await fetchFile(own, exportId, "pdf", ops);
     expect(expired.status).toBe(404);
