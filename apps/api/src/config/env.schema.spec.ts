@@ -196,4 +196,13 @@ describe("biến quản trị", () => {
     );
     expect(loadEnv({ ...validSource, TRANSLATION_DAILY_LIMIT: "0" }).TRANSLATION_DAILY_LIMIT).toBe(0);
   });
+
+  it("có mặc định cho AI kiểm tra minh chứng và từ chối giá trị sai", () => {
+    const env = loadEnv(validSource);
+    expect(env.EVIDENCE_AI_ENABLED).toBe(true);
+    expect(env.EVIDENCE_AI_DAILY_LIMIT).toBe(200);
+    expect(env.EVIDENCE_AI_USER_DAILY_LIMIT).toBe(60);
+    expect(loadEnv({ ...validSource, EVIDENCE_AI_ENABLED: "false" }).EVIDENCE_AI_ENABLED).toBe(false);
+    expect(() => loadEnv({ ...validSource, EVIDENCE_AI_DAILY_LIMIT: "-1" })).toThrow(/EVIDENCE_AI_DAILY_LIMIT/);
+  });
 });

@@ -9,4 +9,5 @@ export * from "./files.js";
 export * from "./learning.js";
 export * from "./question-bank.js";
 export * from "./reports.js";
+export * from "./site-content.js";
 export * from "./system.js";

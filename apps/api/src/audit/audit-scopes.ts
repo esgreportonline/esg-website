@@ -29,7 +29,7 @@ export const AUDIT_SCOPES: Readonly<Record<AuditScopeKey, AuditScope>> = {
   "doanh-nghiep": { entities: ["company"], excludeActions: ["customer.retention_hold"] },
   "phan-hoi": { entities: ["feedback"] },
   "bai-viet": { entities: ["post"], actions: ["post.image_upload"] },
-  "so-lieu": { entities: ["site_stats"] },
+  "so-lieu": { entities: ["achievement_stats", "site_stats"] },
   "chuan-tham-chieu": { entities: ["reference_standards"] },
   "khach-hang-doi-tac": { entities: ["featured_clients"] },
   "ban-dich": { entities: ["translation"] },

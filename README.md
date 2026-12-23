@@ -78,6 +78,9 @@ Trang quản trị `http://localhost:3000/quan-tri` cần cả `pnpm dev:api` v�
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model dịch |
 | `GEMINI_API_BASE_URL` | (trống) | Chỉ đặt khi gọi Gemini qua proxy |
 | `TRANSLATION_DAILY_LIMIT` | `200` | Số lượt gọi Gemini tối đa mỗi 24 giờ; `0` là tắt |
+| `EVIDENCE_AI_ENABLED` | `true` | Bật AI sàng lọc tệp minh chứng (cần `GEMINI_API_KEY`); `false` thì tệp ghi nhận "chưa kiểm tra" |
+| `EVIDENCE_AI_DAILY_LIMIT` | `200` | Số tệp minh chứng AI kiểm tra tối đa mỗi 24 giờ trên toàn hệ thống; `0` là tắt |
+| `EVIDENCE_AI_USER_DAILY_LIMIT` | `60` | Số tệp AI kiểm tra tối đa mỗi người dùng mỗi 24 giờ |
 
 Nhập bộ câu hỏi từ xlsx (kiểm tra trước, không ghi gì nếu có lỗi):
 

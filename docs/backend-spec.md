@@ -118,7 +118,7 @@ Giữ nguyên mô hình dữ liệu dùng chung ở `@esg/shared` để frontend
 
 ## 8. Điểm mở rộng cho AI đánh giá minh chứng
 
-Chưa làm ở giai đoạn này. Để sau này thêm không phải sửa lại lõi:
+**Cập nhật 21/12/2026:** giai đoạn 1 của tính năng đã làm, xem `ai-kiem-tra-minh-chung.md` (bảng `evidence_reviews` đã có). Phần dưới là thiết kế gốc:
 
 1. Tệp minh chứng đã lưu theo `question_code` + `report_id`, kèm sha256, mime, kích thước.
 2. Quy tắc minh chứng theo câu hỏi nằm trong ngân hàng câu hỏi (cột `evidence_rule` kiểu `jsonb`, nạp từ tab 18/19 của file kỹ thuật) và được giữ theo mã câu khi nhập file Excel đơn giản, dù chưa được dùng.

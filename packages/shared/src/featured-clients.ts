@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isPostImageUrl, postImageId } from "./post-image";
+import { postImageId } from "./post-image";
 
 const idSchema = z
   .string()
@@ -21,7 +21,7 @@ function buildSchemas(limited: boolean) {
       .trim()
       .min(1, "Vui lòng tải logo lên")
       .max(300)
-      .refine((value) => isPostImageUrl(value), "Logo không hợp lệ"),
+      .refine((value) => postImageId(value) !== null, "Logo không hợp lệ"),
   });
 
   const tab = z.object({

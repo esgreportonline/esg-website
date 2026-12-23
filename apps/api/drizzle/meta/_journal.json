@@ -85,6 +85,27 @@
       "when": 1797591937611,
       "tag": "0011_users_guest",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797823963605,
+      "tag": "0012_evidence_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797931768771,
+      "tag": "0013_site_content_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797989983891,
+      "tag": "0014_achievement_stats_drop_site_stats",
+      "breakpoints": true
     }
   ]
 }

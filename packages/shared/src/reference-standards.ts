@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isPostImageUrl, postImageId } from "./post-image";
+import { postImageId } from "./post-image";
 
 export const REFERENCE_GROUP_CODES = ["E", "S", "G"] as const;
 export type ReferenceGroupCode = (typeof REFERENCE_GROUP_CODES)[number];
@@ -34,7 +34,7 @@ function buildSchemas(limited: boolean) {
       .string()
       .trim()
       .max(300)
-      .refine((value) => value === "" || isPostImageUrl(value), "Logo không hợp lệ"),
+      .refine((value) => value === "" || postImageId(value) !== null, "Logo không hợp lệ"),
     overview: cap(z.string().trim(), 2000, "Tổng quan tối đa 2000 ký tự"),
     scope: cap(z.string().trim(), 2000, "Phạm vi áp dụng tối đa 2000 ký tự"),
     benefits: cap(z.string().trim(), 2000, "Lợi ích tối đa 2000 ký tự"),

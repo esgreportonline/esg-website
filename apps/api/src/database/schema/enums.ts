@@ -10,6 +10,8 @@ export const QUESTION_SOURCES = ["PROFILE", "COMMON", ...SECTOR_CODES] as const;
 export const QUESTION_PILLARS = ["E", "S", "G"] as const;
 export const HEADCOUNT_TIERS = ["lt-10", "10-49", "50-199", "200-499", "gte-500"] as const;
 export const CONSENT_KINDS = ["advisory", "verification", "matching", "research"] as const;
+export const REFERENCE_PLACEMENTS = ["general", "strip", "group_e", "group_s", "group_g"] as const;
+export const REFERENCE_GROUPS = ["E", "S", "G"] as const;
 export const LOCALES = ["vi", "en", "fr", "zh"] as const;
 export const TRANSLATION_LOCALES = ["en", "fr", "zh"] as const;
 export const REPORT_STATUSES = ["draft", "exported"] as const;
@@ -24,6 +26,16 @@ export const FILE_KINDS = [
   "post_cover",
   "learning_media",
   "practice_file",
+] as const;
+export const EVIDENCE_REVIEW_STATUSES = ["pending", "valid", "invalid", "unchecked"] as const;
+export const EVIDENCE_REVIEW_REASONS = [
+  "blank_or_unreadable",
+  "unrelated",
+  "contradicts_answer",
+  "looks_fabricated",
+  "ai_unavailable",
+  "ai_quota",
+  "ai_error",
 ] as const;
 export const LEARNING_RELEASE_STATUSES = ["draft", "published", "archived"] as const;
 export const LEARNING_ASSET_KINDS = ["image", "video"] as const;
@@ -104,3 +116,7 @@ export type CareStatus = (typeof CARE_STATUSES)[number];
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export type ActorType = (typeof ACTOR_TYPES)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
+export type EvidenceReviewStatus = (typeof EVIDENCE_REVIEW_STATUSES)[number];
+export type EvidenceReviewReason = (typeof EVIDENCE_REVIEW_REASONS)[number];
+export type ReferencePlacement = (typeof REFERENCE_PLACEMENTS)[number];
+export type ReferenceGroup = (typeof REFERENCE_GROUPS)[number];

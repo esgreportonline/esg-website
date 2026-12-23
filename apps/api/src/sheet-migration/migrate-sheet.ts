@@ -16,7 +16,7 @@ import {
   questionBanks,
   reportExports,
   reports,
-  siteStats,
+  achievementStats,
   translations,
   users,
   type FileKind,
@@ -24,7 +24,6 @@ import {
 import { detectFileType } from "../files/detect-file-type.js";
 import { FILE_RULES, type UploadKind } from "../files/file-rules.js";
 import type { StorageService } from "../files/storage.service.js";
-import { ACHIEVEMENT_STATS_KEY } from "../stats/stats.constants.js";
 import { hashText } from "../translation/hash.js";
 import { formatPublishDate, parsePublishDate } from "../posts/publish-date.js";
 import { DriveIndex, extractDriveId, readDriveFile } from "./drive-files.js";
@@ -572,7 +571,7 @@ async function importStats(context: Context, table: SheetTable | undefined): Pro
   if (table === undefined || table.rows.length === 0) {
     return;
   }
-  const [existing] = await context.tx.select({ key: siteStats.key }).from(siteStats).where(eq(siteStats.key, ACHIEVEMENT_STATS_KEY)).limit(1);
+  const [existing] = await context.tx.select({ id: achievementStats.id }).from(achievementStats).limit(1);
   if (existing !== undefined) {
     result.skipped = table.rows.length;
     context.report.warnings.push("Số liệu thành tựu đã có trong database, giữ nguyên bản hiện tại.");
@@ -599,7 +598,7 @@ async function importStats(context: Context, table: SheetTable | undefined): Pro
     items.length = 8;
   }
   if (items.length > 0) {
-    await context.tx.insert(siteStats).values({ key: ACHIEVEMENT_STATS_KEY, value: items });
+    await context.tx.insert(achievementStats).values(items.map((item, index) => ({ value: item.value, label: item.label, position: index })));
     result.imported = items.length;
   }
 }

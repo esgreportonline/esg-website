@@ -26,7 +26,11 @@ import { parseBody } from "../common/parse-body.js";
 import { firstFile, type UploadedFiles as UploadedFileMap } from "../common/uploads.js";
 import { FILE_EXTENSIONS, FILE_RULES, type FileMime } from "../files/file-rules.js";
 import { RateLimitService } from "../rate-limit/rate-limit.service.js";
-import { EVIDENCE_READ_RATE_LIMIT, EVIDENCE_UPLOAD_RATE_LIMIT } from "./evidence.constants.js";
+import {
+  EVIDENCE_READ_RATE_LIMIT,
+  EVIDENCE_REVIEW_RECHECK_RATE_LIMIT,
+  EVIDENCE_UPLOAD_RATE_LIMIT,
+} from "./evidence.constants.js";
 import {
   evidenceIdSchema,
   listEvidenceQuerySchema,
@@ -70,6 +74,14 @@ export class EvidenceController {
     await this.limit(user);
     const { reportCode } = parseBody(listEvidenceQuerySchema, query);
     return this.evidence.list(user, reportCode);
+  }
+
+  @Post(":id/recheck")
+  @HttpCode(200)
+  @Header("Cache-Control", "private, no-store")
+  async recheck(@Param("id") id: string, @CurrentUser() user: AuthUser): Promise<EvidenceItem> {
+    await enforceRate(this.rateLimit, `evidence-recheck:${user.userId}`, EVIDENCE_REVIEW_RECHECK_RATE_LIMIT);
+    return this.evidence.recheck(user, parseBody(evidenceIdSchema, id));
   }
 
   @Get(":id/file")

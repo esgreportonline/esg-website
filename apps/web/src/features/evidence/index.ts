@@ -1,2 +1,4 @@
 export { EvidenceUploader } from "./components/evidence-uploader";
-export type { EvidenceItem } from "./types";
+export { EvidenceReviewsProvider, useEvidenceReviews } from "./context/evidence-reviews-context";
+export type { EvidenceReviewsValue } from "./context/evidence-reviews-context";
+export type { EvidenceItem, EvidenceReviewState } from "./types";

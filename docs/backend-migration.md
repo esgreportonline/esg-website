@@ -11,7 +11,7 @@ Mục tiêu: thay toàn bộ hành vi của `docs/apps-script/Code.gs` bằng mo
 | `saveFeedback`, trigger `sendFeedbackInvites` sau 5 ngày | `feedback` + job `feedback-invites` | Token một lần trong liên kết |
 | `listPosts`, `savePost`, `deletePost` (nội dung chia đoạn 40.000 ký tự) | `posts` | Một cột `jsonb` |
 | `likePost` (±1, không chống trùng) | `post_likes` | QĐ-06 |
-| `listStats`, `saveStats` | `site_stats` | |
+| `listStats`, `saveStats` | `achievement_stats` | |
 | `uploadImage`, `trashUnusedImages_` | `files` + `post_files` + job dọn | URL ảnh đổi (QĐ-11) |
 | `translate`, `listTranslations`, `saveTranslations`, `pruneTranslations` + trigger | `translation` + job | Công cụ dịch đổi (QĐ-08) |
 | `uploadReportChunk`, `finishReport` (đoạn 2.499.999 byte, tối đa 12 đoạn, 25 MB/tệp, snapshot ≤ 600.000 ký tự, giữ 5 bản, `attachToken` HMAC 6 giờ) | `reports` | Giữ trần 25 MB; từ GĐ 7.3 giữ mọi lần xuất (bản demo giữ 5); từ GĐ 7.5 `attachToken` hạn 7 ngày; bỏ trần snapshot; đoạn có thể bỏ (QĐ-12) |
@@ -36,7 +36,7 @@ Ngày 30/11/2026 và lại ngày 04/12/2026 Google Sheet chưa có dữ liệu t
 | Sheet đánh giá/phản hồi | `feedbacks` | |
 | Sheet bản xuất báo cáo, snapshot chia ô | `report_exports` | Ghép lại các ô thành `jsonb`; kiểm tra JSON hợp lệ |
 | Sheet người sở hữu báo cáo (email gắn với mã) | `users`, `reports.owner_user_id` | Tạo `users` từ email duy nhất; `email_verified_at` lấy từ thời điểm gắn |
-| Sheet bài viết, thống kê | `posts`, `site_stats` | Mã bài cũ → `legacy_code`; mục, chuyên mục, tác giả, phút đọc, cờ nổi bật → cột tương ứng; ngày đăng `YYYY-MM-DD` hiểu theo giờ Việt Nam; số lượt thích cũ → `like_base`; ảnh bìa ngoài → `cover_url`; nội dung dạng khối cũ chuyển sang ProseMirror bằng `sanitizeRichDoc`; thống kê lưu ở khóa `achievements` |
+| Sheet bài viết, thống kê | `posts`, `achievement_stats` | Mã bài cũ → `legacy_code`; mục, chuyên mục, tác giả, phút đọc, cờ nổi bật → cột tương ứng; ngày đăng `YYYY-MM-DD` hiểu theo giờ Việt Nam; số lượt thích cũ → `like_base`; ảnh bìa ngoài → `cover_url`; nội dung dạng khối cũ chuyển sang ProseMirror bằng `sanitizeRichDoc`; thống kê lưu ở bảng `achievement_stats` (từ 23/12/2026; trước đó là khóa `achievements` của `site_stats`) |
 | Tab "Bản dịch" (khóa băm) | `translations` | Giữ nguyên `source_hash`, cột chỉnh tay → `manual_text` |
 | Bộ câu hỏi v0.1 (xlsx, 175 câu, 173 "Đã duyệt") | `question_banks` (bản v0.1 `published`), `question_groups`, `questions` | Công cụ nhập đọc đúng cấu trúc xlsx, gồm cột `route` và các quy tắc minh chứng (tab 18/19) |
 | Tệp trên Drive: logo, PDF/Word báo cáo, ảnh bài viết | Ổ đĩa VPS + `files` | Tải về, tính sha256, lưu `storage_key` |

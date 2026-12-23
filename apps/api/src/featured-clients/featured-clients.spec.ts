@@ -52,9 +52,15 @@ describe("featuredClientsInputSchema", () => {
     expect(featuredClientsDisplaySchema.safeParse(config).success).toBe(true);
   });
 
+  it("rejects external logo urls because logos must be stored files", () => {
+    expect(
+      featuredClientsInputSchema.safeParse({ tabs: [tab("a", [logo("x", "https://example.com/a.png")])] }).success,
+    ).toBe(false);
+  });
+
   it("collects tab names and internal logo ids", () => {
     const config = featuredClientsInputSchema.parse({
-      tabs: [tab("a", [logo("x"), logo("y", "https://example.com/a.png")])],
+      tabs: [tab("a", [logo("x")])],
     });
     expect(collectFeaturedClientTexts(config)).toEqual(["Ngành a"]);
     expect(featuredClientLogoIds(config)).toEqual(["01a28d1e-7366-7760-a1e4-853ceac84a4e"]);

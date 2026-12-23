@@ -11,6 +11,7 @@ function listTableNames(): string[] {
 }
 
 const EXPECTED_TABLES = [
+  "achievement_stats",
   "admin_sessions",
   "admin_users",
   "audit_logs",
@@ -18,6 +19,9 @@ const EXPECTED_TABLES = [
   "consents",
   "email_outbox",
   "evidence_files",
+  "evidence_reviews",
+  "featured_client_logos",
+  "featured_client_tabs",
   "feedbacks",
   "files",
   "inquiries",
@@ -44,11 +48,14 @@ const EXPECTED_TABLES = [
   "question_texts",
   "questions",
   "rate_limits",
+  "reference_group_extras",
+  "reference_placements",
+  "reference_standard_links",
+  "reference_standards",
   "report_drafts",
   "report_exports",
   "reports",
   "settings",
-  "site_stats",
   "translations",
   "user_sessions",
   "users",
@@ -59,11 +66,8 @@ describe("schema Drizzle", () => {
     expect(listTableNames().sort()).toEqual(EXPECTED_TABLES);
   });
 
-  it("chưa tạo evidence_reviews và upload_sessions", () => {
-    const tables = listTableNames();
-
-    expect(tables).not.toContain("evidence_reviews");
-    expect(tables).not.toContain("upload_sessions");
+  it("chưa tạo upload_sessions", () => {
+    expect(listTableNames()).not.toContain("upload_sessions");
   });
 
   it("trạng thái yêu cầu tư vấn khớp 9 giá trị của Sheet", () => {

@@ -4,7 +4,13 @@ import { and, eq, exists, inArray, isNotNull, isNull, lt, notExists, sql } from 
 import { AppError } from "../common/app-error.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { files, postFiles, siteStats, type FileKind } from "../database/schema/index.js";
+import {
+  featuredClientLogos,
+  files,
+  postFiles,
+  referenceStandards,
+  type FileKind,
+} from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
 import type { PostImageRef } from "./post-image-refs.js";
 import { POST_IMAGE_RELEASE_GRACE_HOURS, POST_IMAGE_REVIVE_DAYS } from "./posts.constants.js";
@@ -12,13 +18,10 @@ import { POST_IMAGE_RELEASE_GRACE_HOURS, POST_IMAGE_REVIVE_DAYS } from "./posts.
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const IMAGE_KINDS: FileKind[] = ["post_image", "post_cover"];
-const CONFIG_IMAGE_KEYS = ["reference-standards", "featured-clients"];
-
 function usedBySiteConfig(db: Database) {
-  return db
-    .select({ one: sql`1` })
-    .from(siteStats)
-    .where(and(inArray(siteStats.key, CONFIG_IMAGE_KEYS), sql`${siteStats.value}::text like '%' || ${files.id}::text || '%'`));
+  return sql`(${exists(
+    db.select({ one: sql`1` }).from(referenceStandards).where(eq(referenceStandards.logoFileId, files.id)),
+  )} or ${exists(db.select({ one: sql`1` }).from(featuredClientLogos).where(eq(featuredClientLogos.fileId, files.id)))})`;
 }
 
 export interface PostImageFile extends OpenedFile {
@@ -107,7 +110,7 @@ export class PostImagesService {
       .update(files)
       .set({ deletedAt: null })
       .where(
-        and(inArray(files.kind, IMAGE_KINDS), isNotNull(files.deletedAt), exists(usedBySiteConfig(this.db))),
+        and(inArray(files.kind, IMAGE_KINDS), isNotNull(files.deletedAt), usedBySiteConfig(this.db)),
       )
       .returning({ id: files.id });
     return rows.length;
@@ -130,7 +133,7 @@ export class PostImagesService {
               .from(postFiles)
               .where(eq(postFiles.fileId, files.id)),
           ),
-          notExists(usedBySiteConfig(this.db)),
+          sql`not ${usedBySiteConfig(this.db)}`,
         ),
       )
       .returning({ id: files.id });

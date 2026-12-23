@@ -93,12 +93,18 @@ export const postLikes = pgTable(
   (t) => [primaryKey({ name: "post_likes_pkey", columns: [t.postId, t.voterKeyHash] })],
 );
 
-export const siteStats = pgTable("site_stats", {
-  key: text().primaryKey(),
-  value: jsonb().$type<unknown>().notNull(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const achievementStats = pgTable(
+  "achievement_stats",
+  {
+    id: uuidPk(),
+    value: text().notNull(),
+    label: text().notNull(),
+    position: integer().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [uniqueIndex("achievement_stats_position_key").on(table.position)],
+);
 
 export const translations = pgTable(
   "translations",

@@ -1,32 +1,27 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
-  collectFeaturedClientTexts,
-  collectReferenceTexts,
-  featuredClientsInputSchema,
-  referenceStandardsInputSchema,
   sanitizeRichDoc,
-  statItemSchema,
 } from "@esg/shared/node";
-import { eq, inArray } from "drizzle-orm";
-import { z } from "zod";
+import { asc, eq, inArray } from "drizzle-orm";
 
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
+  achievementStats,
+  featuredClientTabs,
   learningAssets,
   learningQuestions,
   learningPracticeReviews,
   learningReleases,
   posts,
   questionBanks,
-  siteStats,
+  referenceGroupExtras,
+  referenceStandardLinks,
+  referenceStandards,
 } from "../database/schema/index.js";
 import { collectReleaseTexts } from "../learning/learning-texts.js";
 import { loadBankRecords } from "../question-bank/load-bank-records.js";
 import { buildSurveyContent } from "../question-bank/survey-bank.builder.js";
-import { FEATURED_CLIENTS_KEY } from "../featured-clients/featured-clients.constants.js";
-import { REFERENCE_STANDARDS_KEY } from "../reference-standards/reference-standards.constants.js";
-import { ACHIEVEMENT_STATS_KEY } from "../stats/stats.constants.js";
 import { uniqueTranslatable } from "./hash.js";
 import { collectRichTexts } from "./rich-texts.js";
 import { collectSurveyContentTexts } from "./survey-texts.js";
@@ -36,8 +31,6 @@ export interface ContentTexts {
   all: string[];
   hasBank: boolean;
 }
-
-const statsSchema = z.array(statItemSchema);
 
 @Injectable()
 export class ContentSourcesService {
@@ -138,32 +131,42 @@ export class ContentSourcesService {
   }
 
   private async referenceTexts(): Promise<string[]> {
-    const [row] = await this.db
-      .select({ value: siteStats.value })
-      .from(siteStats)
-      .where(eq(siteStats.key, REFERENCE_STANDARDS_KEY))
-      .limit(1);
-    const parsed = referenceStandardsInputSchema.safeParse(row?.value);
-    return parsed.success ? collectReferenceTexts(parsed.data) : [];
+    const [standards, links, extras] = await Promise.all([
+      this.db.select().from(referenceStandards).orderBy(asc(referenceStandards.position)),
+      this.db
+        .select()
+        .from(referenceStandardLinks)
+        .orderBy(asc(referenceStandardLinks.standardId), asc(referenceStandardLinks.position)),
+      this.db.select().from(referenceGroupExtras).orderBy(asc(referenceGroupExtras.groupCode)),
+    ]);
+    const texts: string[] = [];
+    for (const standard of standards) {
+      texts.push(standard.subtitle, standard.description, standard.overview, standard.scope, standard.benefits);
+      for (const link of links) {
+        if (link.standardId === standard.id) {
+          texts.push(link.label);
+        }
+      }
+    }
+    for (const extra of extras) {
+      texts.push(extra.extra);
+    }
+    return texts.filter((text) => text.trim() !== "");
   }
 
   private async featuredClientTexts(): Promise<string[]> {
-    const [row] = await this.db
-      .select({ value: siteStats.value })
-      .from(siteStats)
-      .where(eq(siteStats.key, FEATURED_CLIENTS_KEY))
-      .limit(1);
-    const parsed = featuredClientsInputSchema.safeParse(row?.value);
-    return parsed.success ? collectFeaturedClientTexts(parsed.data) : [];
+    const tabs = await this.db
+      .select({ name: featuredClientTabs.name })
+      .from(featuredClientTabs)
+      .orderBy(asc(featuredClientTabs.position));
+    return tabs.map((tab) => tab.name).filter((text) => text.trim() !== "");
   }
 
   private async statLabels(): Promise<string[]> {
-    const [row] = await this.db
-      .select({ value: siteStats.value })
-      .from(siteStats)
-      .where(eq(siteStats.key, ACHIEVEMENT_STATS_KEY))
-      .limit(1);
-    const parsed = statsSchema.safeParse(row?.value);
-    return parsed.success ? parsed.data.map((item) => item.label) : [];
+    const rows = await this.db
+      .select({ label: achievementStats.label })
+      .from(achievementStats)
+      .orderBy(asc(achievementStats.position));
+    return rows.map((row) => row.label).filter((text) => text.trim() !== "");
   }
 }

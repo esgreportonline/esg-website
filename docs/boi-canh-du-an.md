@@ -211,7 +211,7 @@ Thay hướng Cloudflare (đã bỏ, file kế hoạch đã xóa). Tài liệu: 
 - Đã chốt 23/11/2026: theo cột "Đề xuất" cho mọi QĐ; QĐ-01 giữ như demo; QĐ-20 Node 24 LTS. Phiên bản khóa: NestJS 12.6.0, Drizzle ORM 0.45.4, drizzle-kit 0.31.11, TypeScript 6.0.3 cho `apps/api`, PostgreSQL 18.7.
 - Công nghệ: NestJS 12, PostgreSQL 18 tự host, Drizzle ORM 0.45.x, Docker Compose, Caddy; frontend, backend, database cùng một VPS, triển khai một lần khi viết lại xong. Bỏ hẳn Google Sheet, Apps Script, Drive, Vercel; trang quản trị tự xây.
 - Chuyển toàn bộ dữ liệu Sheet/Drive, không mất gì; database có sao lưu tự động. Email OTP và thông báo qua dịch vụ ngoài: đã chọn Brevo (gói miễn phí 300 thư/ngày), Resend là dự phòng; tên miền gửi thư xác thực ở giai đoạn hạ tầng.
-- Đã chốt: tệp minh chứng và bản nháp trên server chỉ cho người đã xác thực email (chưa xác thực giữ nháp trong trình duyệt, có dialog nhắc); CRM nằm hoàn toàn trong trang quản trị, có nút xuất file; AI đánh giá minh chứng **chưa làm**, chỉ chừa chỗ mở rộng.
+- Đã chốt: tệp minh chứng và bản nháp trên server chỉ cho người đã xác thực email (chưa xác thực giữ nháp trong trình duyệt, có dialog nhắc); CRM nằm hoàn toàn trong trang quản trị, có nút xuất file; AI đánh giá minh chứng lúc đó chưa làm (từ 21/12/2026 đang làm theo giai đoạn, xem `ai-kiem-tra-minh-chung.md`).
 - Hạ tầng (VPS, sao lưu ngoài máy, DNS, Cloudflare hay không) làm sau cùng. Tên miền mua ở PA Việt Nam.
 - Mọi thay đổi ảnh hưởng tính năng hoặc trải nghiệm so với bản demo được liệt kê ở `backend-quyet-dinh-can-chot.md` để Bình quyết định.
 

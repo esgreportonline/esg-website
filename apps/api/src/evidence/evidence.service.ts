@@ -1,3 +1,4 @@
+import type { EvidenceReview } from "@esg/shared/node";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, eq } from "drizzle-orm";
 
@@ -6,10 +7,11 @@ import { AppError } from "../common/app-error.js";
 import type { UploadedFile } from "../common/uploads.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { evidenceFiles, files, questions, reports } from "../database/schema/index.js";
+import { evidenceFiles, evidenceReviews, files, questions, reports } from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
 import { requireOwnedReport } from "../reports/owned-report.js";
-import { MAX_EVIDENCE_PER_QUESTION } from "./evidence.constants.js";
+import { EVIDENCE_REVIEW_MAX_ATTEMPTS, MAX_EVIDENCE_PER_QUESTION } from "./evidence.constants.js";
+import { EvidenceReviewService } from "./evidence-review.service.js";
 
 export interface EvidenceItem {
   id: string;
@@ -18,6 +20,7 @@ export interface EvidenceItem {
   mime: string;
   size: number;
   createdAt: string;
+  review: EvidenceReview;
 }
 
 const notFound = (): AppError => new AppError(404, "evidence_not_found", "Không tìm thấy tệp minh chứng.");
@@ -27,6 +30,7 @@ export class EvidenceService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(FilesService) private readonly files: FilesService,
+    @Inject(EvidenceReviewService) private readonly reviews: EvidenceReviewService,
   ) {}
 
   async upload(
@@ -58,8 +62,9 @@ export class EvidenceService {
       ownerUserId: user.userId,
       originalName: input.file.originalname,
     });
+    let created: { item: EvidenceItem; reviewId: string | null };
     try {
-      return await this.db.transaction(async (tx) => {
+      created = await this.db.transaction(async (tx) => {
         await tx.select({ id: reports.id }).from(reports).where(eq(reports.id, report.id)).for("update");
         const [again] = await tx
           .select({ total: count() })
@@ -81,23 +86,45 @@ export class EvidenceService {
           throw new Error("Không ghi được minh chứng");
         }
         await this.files.markReferenced(tx, [stored.id]);
+        const initial = this.reviews.initialReview();
+        const [review] = await tx
+          .insert(evidenceReviews)
+          .values({
+            evidenceFileId: row.id,
+            status: initial.status,
+            reason: initial.reason,
+            reviewedAt: initial.status === "pending" ? null : new Date(),
+          })
+          .returning({ id: evidenceReviews.id });
+        if (review === undefined) {
+          throw new Error("Không ghi được kết quả kiểm tra minh chứng");
+        }
         return {
-          id: row.id,
-          questionCode: input.questionCode,
-          name: input.file.originalname.slice(0, 200),
-          mime: stored.mime,
-          size: stored.size,
-          createdAt: row.createdAt.toISOString(),
+          reviewId: initial.status === "pending" ? review.id : null,
+          item: {
+            id: row.id,
+            questionCode: input.questionCode,
+            name: input.file.originalname.slice(0, 200),
+            mime: stored.mime,
+            size: stored.size,
+            createdAt: row.createdAt.toISOString(),
+            review: { status: initial.status, reason: initial.reason },
+          },
         };
       });
     } catch (error) {
       await this.files.markDeleted(this.db, [stored.id]).catch(() => undefined);
       throw error;
     }
+    if (created.reviewId !== null) {
+      this.reviews.schedule(created.reviewId, user.userId);
+    }
+    return created.item;
   }
 
   async list(user: AuthUser, reportCode: string): Promise<{ evidence: EvidenceItem[] }> {
     const report = await requireOwnedReport(this.db, reportCode, user.userId);
+    await this.reviews.expireStale(report.id);
     const rows = await this.db
       .select({
         id: evidenceFiles.id,
@@ -106,12 +133,78 @@ export class EvidenceService {
         mime: files.mime,
         size: files.size,
         createdAt: evidenceFiles.createdAt,
+        status: evidenceReviews.status,
+        reason: evidenceReviews.reason,
       })
       .from(evidenceFiles)
       .innerJoin(files, eq(files.id, evidenceFiles.fileId))
+      .leftJoin(evidenceReviews, eq(evidenceReviews.evidenceFileId, evidenceFiles.id))
       .where(eq(evidenceFiles.reportId, report.id))
       .orderBy(asc(evidenceFiles.createdAt), asc(evidenceFiles.id));
-    return { evidence: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })) };
+    return {
+      evidence: rows.map(({ status, reason, createdAt, ...row }) => ({
+        ...row,
+        createdAt: createdAt.toISOString(),
+        review: { status: status ?? "unchecked", reason: status === null ? "ai_unavailable" : reason },
+      })),
+    };
+  }
+
+  async recheck(user: AuthUser, evidenceId: string): Promise<EvidenceItem> {
+    const row = await this.findOwned(user, evidenceId);
+    const [review] = await this.db
+      .select({ id: evidenceReviews.id, status: evidenceReviews.status, attempts: evidenceReviews.attempts })
+      .from(evidenceReviews)
+      .where(eq(evidenceReviews.evidenceFileId, row.id))
+      .limit(1);
+    if (review !== undefined && review.status !== "pending") {
+      if (review.attempts >= EVIDENCE_REVIEW_MAX_ATTEMPTS) {
+        throw new AppError(409, "evidence_review_limit", "Tệp này đã được kiểm tra lại quá nhiều lần.");
+      }
+      const initial = this.reviews.initialReview();
+      await this.db
+        .update(evidenceReviews)
+        .set({
+          status: initial.status,
+          reason: initial.reason,
+          confidence: null,
+          note: null,
+          reviewedAt: initial.status === "pending" ? null : new Date(),
+        })
+        .where(eq(evidenceReviews.id, review.id));
+      if (initial.status === "pending") {
+        this.reviews.schedule(review.id, user.userId);
+      }
+    }
+    return this.itemOf(row.id);
+  }
+
+  private async itemOf(evidenceId: string): Promise<EvidenceItem> {
+    const [row] = await this.db
+      .select({
+        id: evidenceFiles.id,
+        questionCode: evidenceFiles.questionCode,
+        name: files.originalName,
+        mime: files.mime,
+        size: files.size,
+        createdAt: evidenceFiles.createdAt,
+        status: evidenceReviews.status,
+        reason: evidenceReviews.reason,
+      })
+      .from(evidenceFiles)
+      .innerJoin(files, eq(files.id, evidenceFiles.fileId))
+      .leftJoin(evidenceReviews, eq(evidenceReviews.evidenceFileId, evidenceFiles.id))
+      .where(eq(evidenceFiles.id, evidenceId))
+      .limit(1);
+    if (row === undefined) {
+      throw notFound();
+    }
+    const { status, reason, createdAt, ...rest } = row;
+    return {
+      ...rest,
+      createdAt: createdAt.toISOString(),
+      review: { status: status ?? "unchecked", reason: status === null ? "ai_unavailable" : reason },
+    };
   }
 
   async open(user: AuthUser, evidenceId: string): Promise<OpenedFile> {

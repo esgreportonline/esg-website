@@ -58,6 +58,9 @@ const baseEnvSchema = z.object({
   GEMINI_API_BASE_URL: z.url({ message: "phải là một địa chỉ http(s)://" }).optional(),
   LEARNING_ALLOW_PENDING_CONTENT: booleanFromString.default(false),
   TRANSLATION_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
+  EVIDENCE_AI_ENABLED: booleanFromString.default(true),
+  EVIDENCE_AI_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
+  EVIDENCE_AI_USER_DAILY_LIMIT: z.coerce.number().int().min(0).max(10_000).default(60),
 });
 
 export const envSchema = baseEnvSchema

@@ -4,16 +4,23 @@ import {
   featuredClientLogoIds,
   featuredClientsInputSchema,
   flattenIssues,
+  postImageId,
+  postImagePath,
   type FeaturedClientsInput,
 } from "@esg/shared/node";
-import { eq } from "drizzle-orm";
+import { and, asc, inArray, isNull, sql } from "drizzle-orm";
 
 import type { AdminIdentity } from "../admin/admin.types.js";
 import { AuditService } from "../audit/audit.service.js";
 import { AppError } from "../common/app-error.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { siteStats, type Locale } from "../database/schema/index.js";
+import {
+  featuredClientLogos,
+  featuredClientTabs,
+  files,
+  type Locale,
+} from "../database/schema/index.js";
 import { FilesService } from "../files/files.service.js";
 import { TranslationMemoryService } from "../translation/translation-memory.service.js";
 import { FEATURED_CLIENTS_KEY } from "./featured-clients.constants.js";
@@ -47,18 +54,26 @@ export class FeaturedClientsService {
   }
 
   async current(): Promise<AdminFeaturedClients> {
-    const [row] = await this.db
-      .select({ value: siteStats.value, updatedAt: siteStats.updatedAt })
-      .from(siteStats)
-      .where(eq(siteStats.key, FEATURED_CLIENTS_KEY))
-      .limit(1);
-    if (row === undefined) {
+    const [tabs, logos] = await Promise.all([
+      this.db.select().from(featuredClientTabs).orderBy(asc(featuredClientTabs.position)),
+      this.db.select().from(featuredClientLogos).orderBy(asc(featuredClientLogos.position)),
+    ]);
+    if (tabs.length === 0) {
       return { config: EMPTY_FEATURED_CLIENTS, updatedAt: null };
     }
-    const parsed = featuredClientsInputSchema.safeParse(row.value);
+    const byTab = new Map<string, { id: string; name: string; logoUrl: string }[]>();
+    for (const logo of logos) {
+      const list = byTab.get(logo.tabId) ?? [];
+      list.push({ id: logo.code, name: logo.name, logoUrl: postImagePath(logo.fileId) });
+      byTab.set(logo.tabId, list);
+    }
+    const stamps = [...tabs.map((tab) => tab.updatedAt), ...logos.map((logo) => logo.createdAt)];
+    const latest = stamps.reduce((a, b) => (a.getTime() >= b.getTime() ? a : b));
     return {
-      config: parsed.success ? parsed.data : EMPTY_FEATURED_CLIENTS,
-      updatedAt: row.updatedAt.toISOString(),
+      config: {
+        tabs: tabs.map((tab) => ({ id: tab.code, name: tab.name, logos: byTab.get(tab.id) ?? [] })),
+      },
+      updatedAt: latest.toISOString(),
     };
   }
 
@@ -73,15 +88,35 @@ export class FeaturedClientsService {
       );
     }
     const config = parsed.data;
-    const previous = await this.current();
-    const nextIds = new Set(featuredClientLogoIds(config));
-    const removed = featuredClientLogoIds(previous.config).filter((id) => !nextIds.has(id));
+    const nextIds = [...new Set(featuredClientLogoIds(config))];
+    await this.assertLogosExist(nextIds);
     await this.db.transaction(async (tx) => {
-      await tx
-        .insert(siteStats)
-        .values({ key: FEATURED_CLIENTS_KEY, value: config })
-        .onConflictDoUpdate({ target: siteStats.key, set: { value: config, updatedAt: new Date() } });
-      await this.files.markReferenced(tx, [...nextIds]);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${FEATURED_CLIENTS_KEY}))`);
+      const previous = await tx.select({ fileId: featuredClientLogos.fileId }).from(featuredClientLogos);
+      const nextSet = new Set(nextIds);
+      const removed = [...new Set(previous.map((row) => row.fileId))].filter((id) => !nextSet.has(id));
+      await tx.delete(featuredClientTabs);
+      for (const [tabIndex, tab] of config.tabs.entries()) {
+        const [row] = await tx
+          .insert(featuredClientTabs)
+          .values({ code: tab.id, name: tab.name, position: tabIndex })
+          .returning({ id: featuredClientTabs.id });
+        if (row === undefined) {
+          continue;
+        }
+        if (tab.logos.length > 0) {
+          await tx.insert(featuredClientLogos).values(
+            tab.logos.map((logo, logoIndex) => ({
+              code: logo.id,
+              tabId: row.id,
+              fileId: postImageId(logo.logoUrl) ?? "",
+              name: logo.name,
+              position: logoIndex,
+            })),
+          );
+        }
+      }
+      await this.files.markReferenced(tx, nextIds);
       await this.files.markDeleted(tx, removed);
       await this.audit.record(
         {
@@ -100,5 +135,18 @@ export class FeaturedClientsService {
       );
     });
     return this.current();
+  }
+
+  private async assertLogosExist(ids: string[]): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const rows = await this.db
+      .select({ id: files.id })
+      .from(files)
+      .where(and(inArray(files.id, ids), isNull(files.deletedAt)));
+    if (rows.length !== ids.length) {
+      throw new AppError(400, "invalid_featured_clients", "Có logo không còn tồn tại. Vui lòng tải lại ảnh.");
+    }
   }
 }

@@ -12,8 +12,10 @@ import type { ChangeEvent } from "react";
 import { useT } from "@/features/locale";
 import { formatFileSize } from "@/lib/format";
 
+import { useEvidenceReviews } from "../context/evidence-reviews-context";
 import { validateEvidenceFile } from "../lib/validate-evidence-file";
 import type { EvidenceItem } from "../types";
+import { EvidenceReviewBadge } from "./evidence-review-badge";
 
 interface EvidenceUploaderProps {
   inputId: string;
@@ -31,6 +33,7 @@ export function EvidenceUploader({
   onRemove,
 }: EvidenceUploaderProps) {
   const t = useT();
+  const reviews = useEvidenceReviews();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const isFull = items.length >= MAX_EVIDENCE_FILES;
@@ -61,29 +64,39 @@ export function EvidenceUploader({
           {items.map((item) => {
             const Icon =
               item.file.type === "application/pdf" ? FileText : FileImage;
+            const state = reviews.get(item.file);
             return (
               <li
                 key={item.id}
-                className="flex items-center gap-3 rounded-control border border-border bg-surface-muted px-3 py-2"
+                className="space-y-1.5 rounded-control border border-border bg-surface-muted px-3 py-2"
               >
-                <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-                <span
-                  className="min-w-0 flex-1 truncate text-sm"
-                  title={item.file.name}
-                >
-                  {item.file.name}
-                </span>
-                <span className="shrink-0 text-xs text-subtle">
-                  {formatFileSize(item.file.size)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onRemove(item.id)}
-                  aria-label={t("Xóa {name}", { name: item.file.name })}
-                  className="rounded-md p-1 text-subtle hover:bg-danger-50 hover:text-danger-600"
-                >
-                  <X aria-hidden className="size-4" />
-                </button>
+                <div className="flex items-center gap-3">
+                  <Icon aria-hidden className="size-4 shrink-0 text-muted" />
+                  <span
+                    className="min-w-0 flex-1 truncate text-sm"
+                    title={item.file.name}
+                  >
+                    {item.file.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-subtle">
+                    {formatFileSize(item.file.size)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(item.id)}
+                    aria-label={t("Xóa {name}", { name: item.file.name })}
+                    className="rounded-md p-1 text-subtle hover:bg-danger-50 hover:text-danger-600"
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                </div>
+                {state ? (
+                  <EvidenceReviewBadge
+                    review={state.review}
+                    rechecking={state.rechecking}
+                    onRecheck={() => reviews.recheck(item.file)}
+                  />
+                ) : null}
               </li>
             );
           })}
@@ -136,4 +149,4 @@ export function EvidenceUploader({
       </p>
     </div>
   );
-}
+}

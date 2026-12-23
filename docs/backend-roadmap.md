@@ -12,7 +12,7 @@ Làm theo từng giai đoạn. **Trước khi bạn ra lệnh "làm giai đoạn
 | 3 | Ngân hàng câu hỏi (xong 24/11/2026) | Bảng có phiên bản, công cụ nhập xlsx v0.1, API đọc, kiểm tra hợp lệ | `/survey-bank`, công cụ nhập | Nhập đủ 175 câu, `selectSurvey` cho kết quả khớp bản demo |
 | 4 | Hồ sơ, báo cáo, tệp, nháp, minh chứng (xong 25/11/2026) | `companies`, `reports`, `report_exports`, `StorageService`, `files`, gắn chủ, nháp, minh chứng, job dọn mồ côi | `/companies`, `/reports/*`, `/my-reports/*`, `/drafts/*`, `/evidence/*` | Giữ 5 bản xuất, xung đột chủ 409, tải tệp đúng chủ, dọn mồ côi |
 | 5 | Quản trị: tài khoản, CRM, phản hồi (xong 26/11/2026) | `admin-auth` có vai trò, `inquiries`, ghi chú, xuất file, `feedback` + job mời 5 ngày, `audit_logs` | `/admin/*` (CRM), `/inquiries`, `/feedback/*` | Phân quyền theo vai trò, xuất file đúng nội dung, ghi nhật ký |
-| 6 | Nội dung (xong 26/11/2026) | `posts`, ảnh, `post_likes`, `site_stats`, `translation` (Gemini) | `/posts`, `/stats`, `/translations`, `/admin/*` (nội dung) | Chống trùng lượt thích, ưu tiên bản dịch chỉnh tay, dọn ảnh |
+| 6 | Nội dung (xong 26/11/2026) | `posts`, ảnh, `post_likes`, `achievement_stats` (trước 23/12/2026 là `site_stats`), `translation` (Gemini) | `/posts`, `/stats`, `/translations`, `/admin/*` (nội dung) | Chống trùng lượt thích, ưu tiên bản dịch chỉnh tay, dọn ảnh |
 | 7 | Giao diện trang quản trị (xong 28/11/2026) | Làm lại giao diện admin: câu hỏi, CRM, bài viết, bản dịch, tài khoản, trạng thái hệ thống; API quản trị bộ câu hỏi, cài đặt và hệ thống | `apps/web` (admin), `/admin/*` (câu hỏi, hệ thống) | Kiểm thử luồng chính theo vai trò |
 | 7.1 | Bộ câu hỏi dễ dùng hơn (xong 28/11/2026) | File Excel mẫu tiếng Việt, nhập hai định dạng, ẩn phần kỹ thuật khỏi người quản trị | `apps/api`, `apps/web` (admin) | Tải mẫu, sửa, nhập lại; dữ liệu ẩn không mất |
 | 7.2 | Tải báo cáo ở trang quản trị (xong 29/11/2026) | Quản trị viên và vận hành tải PDF, Word của từng lần xuất; nâng Next.js; chú thích màu cột Excel | `apps/api`, `apps/web` (admin) | Tải đúng tệp theo vai trò, ghi nhật ký |
@@ -238,6 +238,13 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 - Giao diện: khung "Giữ lại, không tự xóa" ở cột phải trang hồ sơ (bỏ giữ có hộp xác nhận), nhãn "Đang giữ lại" và ô lọc "Giữ lại" ở danh sách, cập nhật trang Dữ liệu tự xóa.
 - Kiểm thử đã chạy: typecheck, lint, test web (35), test api đơn vị (150), tích hợp (238 đạt; riêng bài "chạy trên PostgreSQL 18" không chạy được vì sandbox dùng PostgreSQL 16), thêm 3 kịch bản tích hợp mới. `next build` không chạy được trong sandbox (chặn Google Fonts), CI sẽ dựng.
 
+### 1.19 Kết quả AI kiểm tra minh chứng, giai đoạn 1 (21/12/2026)
+
+- Làm: bảng `evidence_reviews` (migration `0012`, điền sẵn `unchecked/ai_unavailable` cho tệp cũ), `EvidenceReviewService` và `GeminiEvidenceReviewer` (đọc ảnh, PDF), hàng đợi tối đa 2 lượt gọi AI cùng lúc, hạn mức ngày toàn hệ thống và theo người, `POST /evidence/:id/recheck`, trường `review` ở `/evidence`, nhãn trạng thái và nút "Kiểm tra lại" trên thẻ tệp (dịch en/fr/zh).
+- Biến mới (tùy chọn): `EVIDENCE_AI_ENABLED`, `EVIDENCE_AI_DAILY_LIMIT`, `EVIDENCE_AI_USER_DAILY_LIMIT`.
+- Chưa làm: ghi chú trong báo cáo PDF/Word (GĐ 2), quản trị ghi đè, công tắc trong trang quản trị, bộ ca thử (GĐ 3).
+- Kiểm thử đã chạy: typecheck, lint, test web (45), shared, api đơn vị (224), tích hợp trên PostgreSQL 16 với hàm `uuidv7()` giả lập (8 kịch bản mới), trình duyệt ở 1280 và 375 px với Gemini giả. Chưa chạy: Gemini thật, `next build` (sandbox chặn Google Fonts), tiếng vi/fr/zh trên giao diện.
+
 ## 2. Nguyên tắc kiểm thử
 
 - Kiểm thử đơn vị cho quy tắc nghiệp vụ (OTP, route, thời hạn lưu bản xuất, hợp nhất bản dịch).
@@ -249,7 +256,7 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 
 ### 3.1 AI đánh giá tệp minh chứng
 
-Trạng thái: **chưa làm**. Hiện chỉ lưu tệp minh chứng của người dùng đã xác thực email.
+Trạng thái: **đang làm từ 21/12/2026** theo `ai-kiem-tra-minh-chung.md` (giai đoạn 1 xong; giai đoạn 2 đưa vào báo cáo và 3 quản trị chưa làm). Phần dưới là thiết kế gốc, khác thiết kế gốc ở chỗ: kết quả AI quyết định chữ trong báo cáo, người dùng thay tệp hoặc kiểm tra lại, quản trị ghi đè ở giai đoạn 3.
 
 Dữ liệu sẵn có để mở rộng:
 

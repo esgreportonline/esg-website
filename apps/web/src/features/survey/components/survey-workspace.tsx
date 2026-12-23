@@ -23,11 +23,13 @@ import { BrandThemeCard, useBrandTheme } from "@/features/brand-theme";
 import { FeedbackCard } from "@/features/contact";
 import { useT } from "@/features/locale";
 import { GuidancePanel } from "@/features/guidance";
+import { EvidenceReviewsProvider } from "@/features/evidence";
 import { LeaveDialog, useLeaveGuard } from "@/features/leave-guard";
 import { StandardsStrip, isReferenceGroupCode } from "@/features/reference-standards";
 
 import { useSessionEmail } from "@/features/account";
 import { getClaimToken, getReportCode } from "@/features/company";
+import { useEvidenceReviewTracker } from "../hooks/use-evidence-reviews";
 import { useReportExport } from "../hooks/use-report-export";
 import { useServerDraft } from "../hooks/use-server-draft";
 import { deleteEvidence, uploadEvidence } from "../services/evidence.service";
@@ -192,7 +194,8 @@ function LoadedSurveyWorkspace({
   const isVerified = session.email !== null;
   const serverDraft = useServerDraft(isVerified);
   const [reminder, setReminder] = useState<EmailReminderReason | null>(null);
-  const evidenceIds = useRef(new Map<File, string>());
+  const evidenceReviews = useEvidenceReviewTracker();
+  const { track: trackEvidence, release: releaseEvidence } = evidenceReviews;
   const answersRef = useRef(answers);
   useEffect(() => {
     answersRef.current = answers;
@@ -213,7 +216,7 @@ function LoadedSurveyWorkspace({
         }
         void uploadEvidence({ reportCode, questionCode: questionId, file })
           .then((item) => {
-            evidenceIds.current.set(file, item.id);
+            trackEvidence(file, item);
           })
           .catch(() => undefined);
       },
@@ -225,14 +228,13 @@ function LoadedSurveyWorkspace({
         if (item === undefined) {
           return;
         }
-        const serverId = evidenceIds.current.get(item.file);
-        if (serverId !== undefined) {
-          evidenceIds.current.delete(item.file);
+        const serverId = releaseEvidence(item.file);
+        if (serverId !== null) {
           void deleteEvidence(serverId).catch(() => undefined);
         }
       },
     }),
-    [baseActions, isVerified],
+    [baseActions, isVerified, trackEvidence, releaseEvidence],
   );
 
   const {
@@ -382,7 +384,7 @@ function LoadedSurveyWorkspace({
   }
 
   return (
-    <>
+    <EvidenceReviewsProvider value={evidenceReviews.value}>
       <Hero
         intro={intro}
         aside={
@@ -593,6 +595,6 @@ function LoadedSurveyWorkspace({
           onClose={() => setReminder(null)}
         />
       ) : null}
-    </>
+    </EvidenceReviewsProvider>
   );
 }

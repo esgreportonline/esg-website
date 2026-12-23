@@ -110,8 +110,8 @@ Tất cả dưới `/admin`, cần phiên quản trị; ghi `audit_logs`.
 | Tải báo cáo của doanh nghiệp (đã làm GĐ 7.2) | `GET /admin/customers/:id/exports/:exportId/files/pdf` hoặc `docx` | `admin`, `ops` | Chi tiết ở mục 6.4 |
 | Xuất file CRM (đã làm GĐ 5) | `GET /admin/customers/export?format=xlsx|csv`, `GET /admin/inquiries/export?...`, `GET /admin/feedback/export?...` | `admin`, `ops` | Ghi `audit_logs`; mặc định csv (có BOM), theo bộ lọc đang chọn, tối đa 10.000 dòng |
 | Bài viết (đã làm GĐ 6) | `GET/POST /admin/posts`, `GET/PATCH/DELETE /admin/posts/:id`, `POST /admin/upload` (ảnh) | `admin`, `content` | Thay `admin/posts`, `admin/upload`; chi tiết ở mục 6.1 |
-| Chuẩn tham chiếu | `GET/PUT /admin/reference-standards` | `admin`, `content` | Lưu trong `site_stats` khóa `reference-standards`; logo là ảnh `post_image`, logo bị gỡ được đánh dấu xóa |
-| Khách hàng và đối tác | `GET/PUT /admin/featured-clients` | `admin`, `content` | Lưu trong `site_stats` khóa `featured-clients` (thứ tự mảng là thứ tự hiển thị); logo là ảnh `post_image`, logo bị gỡ được đánh dấu xóa; ghi nhật ký `featured_clients.update` |
+| Chuẩn tham chiếu | `GET/PUT /admin/reference-standards` | `admin`, `content` | Lưu trong bảng `reference_standards`, `reference_standard_links`, `reference_placements`, `reference_group_extras`; ghi đè toàn bộ trong một giao dịch; logo là ảnh `post_image` trong hệ thống (không nhận URL ngoài), logo bị gỡ được đánh dấu xóa |
+| Khách hàng và đối tác | `GET/PUT /admin/featured-clients` | `admin`, `content` | Lưu trong bảng `featured_client_tabs`, `featured_client_logos` (cột `position` là thứ tự hiển thị, ghi đè toàn bộ trong một giao dịch); logo là ảnh `post_image`, logo bị gỡ được đánh dấu xóa; ghi nhật ký `featured_clients.update` |
 | Thống kê (đã làm GĐ 6) | `GET/PUT /admin/stats` | `admin`, `content` | Thay `admin/stats`; tối đa 8 số liệu |
 | Bản dịch (đã làm GĐ 6) | `GET/PUT /admin/translations`, `POST /admin/translations/run` | `admin`, `content` | Thay `admin/translations`, `cron/translations`; chi tiết ở mục 6.1 |
 | Hệ thống (đã làm GĐ 7) | `/admin/jobs`, `/admin/outbox`, `/admin/files/...` | `admin` | Chi tiết ở mục 6.3 |
