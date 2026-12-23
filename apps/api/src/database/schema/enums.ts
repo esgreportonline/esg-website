@@ -1,5 +1,6 @@
 export const ADMIN_ROLES = ["admin", "content", "ops"] as const;
 export const OTP_PURPOSES = ["email_verification"] as const;
+export const USAGE_BUDGET_SCOPES = ["translation", "evidence_review", "evidence_review_user"] as const;
 export const QUESTION_BANK_STATUSES = ["draft", "published", "archived"] as const;
 export const QUESTION_TRACKS = ["profile", "core", "sector"] as const;
 export const QUESTION_TIERS = ["basic", "extended"] as const;

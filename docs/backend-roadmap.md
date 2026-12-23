@@ -286,3 +286,7 @@ Chưa có logic chấm điểm trong bản demo. Nếu cần, thêm sau khi bộ
 - Xác thực hai bước cho tài khoản quản trị.
 - Nâng Drizzle lên 1.0 khi ổn định.
 - Bình luận bài viết (chưa có trong bản demo).
+
+## Dọn dẹp cấu trúc dữ liệu (23/12/2026)
+
+- GĐ 3 xong: hạn mức gọi AI theo ngày (dịch nội dung, kiểm tra minh chứng toàn hệ thống và theo người dùng) chuyển từ `rate_limits` sang bảng `usage_budgets` (migration `0015`, có kiểm tra khớp số dòng và số lượt, sai thì hủy). `rate_limits` chỉ còn đếm tần suất thật. Dịch vụ `UsageBudgetService.consume`; job `cleanup-rate-limits` dọn cả hai bảng.

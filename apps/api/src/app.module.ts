@@ -18,6 +18,7 @@ import { LearningModule } from "./learning/learning.module.js";
 import { MailModule } from "./mail/mail.module.js";
 import { QuestionBankModule } from "./question-bank/question-bank.module.js";
 import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
+import { UsageBudgetModule } from "./usage-budget/usage-budget.module.js";
 import { PostsModule } from "./posts/posts.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
@@ -32,6 +33,7 @@ import { TranslationModule } from "./translation/translation.module.js";
     ConfigModule,
     DatabaseModule,
     RateLimitModule,
+    UsageBudgetModule,
     FilesModule,
     AuditModule,
     SettingsModule,

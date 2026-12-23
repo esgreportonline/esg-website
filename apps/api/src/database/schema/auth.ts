@@ -11,7 +11,13 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { createdAt, oneOf, timestamptz, updatedAt, uuidPk } from "./columns.js";
-import { ADMIN_ROLES, OTP_PURPOSES, type AdminRole, type OtpPurpose } from "./enums.js";
+import {
+  ADMIN_ROLES,
+  OTP_PURPOSES,
+  USAGE_BUDGET_SCOPES,
+  type AdminRole,
+  type OtpPurpose,
+} from "./enums.js";
 
 export const users = pgTable(
   "users",
@@ -113,5 +119,23 @@ export const adminSessions = pgTable(
   (t) => [
     index("admin_sessions_admin_id_idx").on(t.adminId),
     index("admin_sessions_expires_at_idx").on(t.expiresAt),
+  ],
+);
+
+export const usageBudgets = pgTable(
+  "usage_budgets",
+  {
+    scope: text().notNull(),
+    subject: text().notNull().default(""),
+    windowStart: timestamptz().notNull(),
+    used: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ name: "usage_budgets_pkey", columns: [t.scope, t.subject, t.windowStart] }),
+    index("usage_budgets_window_start_idx").on(t.windowStart),
+    check("usage_budgets_scope_check", oneOf(t.scope, USAGE_BUDGET_SCOPES)),
+    check("usage_budgets_used_check", sql`${t.used} >= 0`),
   ],
 );

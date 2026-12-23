@@ -42,10 +42,15 @@ export class CleanupService {
   }
 
   async rateLimits(): Promise<number> {
-    return this.count(sql`
+    const counters = await this.count(sql`
       delete from rate_limits
       where window_start < now() - make_interval(days => ${RETENTION.rateLimitDays})
     `);
+    const budgets = await this.count(sql`
+      delete from usage_budgets
+      where window_start < now() - make_interval(days => ${RETENTION.rateLimitDays})
+    `);
+    return counters + budgets;
   }
 
   async sentEmails(): Promise<number> {

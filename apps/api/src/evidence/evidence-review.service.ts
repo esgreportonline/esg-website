@@ -16,16 +16,14 @@ import {
   type EvidenceReviewStatus,
 } from "../database/schema/index.js";
 import { FilesService } from "../files/files.service.js";
-import { RateLimitService } from "../rate-limit/rate-limit.service.js";
+import { UsageBudgetService } from "../usage-budget/usage-budget.service.js";
 import { ConcurrencyLimiter } from "./concurrency-limiter.js";
 import {
-  EVIDENCE_REVIEW_BUDGET_KEY,
   EVIDENCE_REVIEW_BUDGET_WINDOW_SECONDS,
   EVIDENCE_REVIEW_CONCURRENCY,
   EVIDENCE_REVIEW_PROMPT_VERSION,
   EVIDENCE_REVIEW_RETRY_DELAY_MS,
   EVIDENCE_REVIEW_STALE_MINUTES,
-  EVIDENCE_REVIEW_USER_BUDGET_KEY,
 } from "./evidence.constants.js";
 import {
   decideEvidence,
@@ -68,7 +66,7 @@ export class EvidenceReviewService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(FilesService) private readonly files: FilesService,
-    @Inject(RateLimitService) private readonly rateLimit: RateLimitService,
+    @Inject(UsageBudgetService) private readonly budgets: UsageBudgetService,
     @Inject(APP_ENV) private readonly env: AppEnv,
     @Optional() @Inject(EVIDENCE_REVIEWER) private readonly reviewer: EvidenceReviewer | null,
   ) {}
@@ -189,16 +187,17 @@ export class EvidenceReviewService {
   }
 
   private async withinBudget(userId: string): Promise<boolean> {
-    const global = await this.rateLimit.hit({
-      key: EVIDENCE_REVIEW_BUDGET_KEY,
+    const global = await this.budgets.consume({
+      scope: "evidence_review",
       limit: this.env.EVIDENCE_AI_DAILY_LIMIT,
       windowSeconds: EVIDENCE_REVIEW_BUDGET_WINDOW_SECONDS,
     });
     if (!global.allowed) {
       return false;
     }
-    const user = await this.rateLimit.hit({
-      key: `${EVIDENCE_REVIEW_USER_BUDGET_KEY}:${userId}`,
+    const user = await this.budgets.consume({
+      scope: "evidence_review_user",
+      subject: userId,
       limit: this.env.EVIDENCE_AI_USER_DAILY_LIMIT,
       windowSeconds: EVIDENCE_REVIEW_BUDGET_WINDOW_SECONDS,
     });

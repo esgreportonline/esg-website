@@ -1,7 +1,6 @@
 import { RETENTION } from "@esg/shared/node";
 
 export const TRANSLATION_LOCK_NAME = "translation:run";
-export const TRANSLATION_BUDGET_KEY = "translation:requests";
 export const TRANSLATION_BUDGET_WINDOW_SECONDS = 86_400;
 export const TRANSLATION_BATCH_SIZE = 40;
 export const TRANSLATION_BATCH_CHARS = 6000;

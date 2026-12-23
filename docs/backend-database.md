@@ -17,7 +17,8 @@ Quy ước chung:
 | `users` | `id`, `email`, `email_verified_at`, `guest` (migration `0011`), `last_login_at` | `email` duy nhất; `guest = true` là tài khoản khách chưa xác nhận email (email giả `@guest.invalid`) |
 | `user_sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `user_agent`, `ip_hash` | `token_hash` duy nhất; xóa theo `user_id` cascade; hết hạn sau 30 ngày |
 | `otp_challenges` | `id`, `email`, `code_hash`, `purpose`, `expires_at`, `attempts`, `consumed_at` | Mã 6 số chỉ lưu băm; hạn 600 giây; tối đa 5 lần thử; gửi lại cách 60 giây; 3 lần/giờ/email |
-| `rate_limits` | `key`, `window_start`, `hits` | Khóa chính `(key, window_start)`; thay cho `createRateWindow` trong RAM |
+| `rate_limits` | `key`, `window_start`, `hits` | Khóa chính `(key, window_start)`; chỉ đếm tần suất thật (đăng nhập, gửi mã, tải lên, kiểm tra lại); thay cho `createRateWindow` trong RAM |
+| `usage_budgets` | `scope`, `subject`, `window_start`, `used`, `created_at`, `updated_at` | Khóa chính `(scope, subject, window_start)`; `scope` thuộc `translation`, `evidence_review`, `evidence_review_user`; `subject` là mã người dùng ở phạm vi theo người, còn lại rỗng. Hạn mức gọi AI theo ngày, tách khỏi `rate_limits` từ migration `0015` |
 | `admin_users` | `id`, `email`, `name`, `password_hash`, `role`, `active`, `failed_attempts`, `locked_until` | `role` thuộc `admin`, `content`, `ops`; email duy nhất |
 | `admin_sessions` | `id`, `admin_id`, `token_hash`, `expires_at` | Cascade theo `admin_id` |
 
@@ -85,7 +86,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 - `reports(owner_user_id, updated_at desc)` cho "Báo cáo của tôi".
 - `report_exports(report_id, created_at desc)` cho việc liệt kê bản xuất của một báo cáo, mới nhất trước.
 - `inquiries(status, created_at desc)`, `inquiries(kind, created_at desc)` cho CRM.
-- `otp_challenges(email, created_at desc)`, `rate_limits(window_start)` cho dọn dẹp và kiểm tra tần suất.
+- `otp_challenges(email, created_at desc)`, `rate_limits(window_start)`, `usage_budgets(window_start)` cho dọn dẹp và kiểm tra tần suất.
 - `questions(bank_id, group_id, position)`.
 
 ## 7.1 Học và chứng nhận (migration `0007_learning_content`, 14/12/2026)
@@ -121,7 +122,7 @@ Migration `0009_learning_practice`. Bài thực hành và rubric nằm trong `le
 | --- | --- | --- |
 | `otp_challenges` | Đã hết hạn hoặc đã dùng quá 1 ngày | Hằng giờ (đã làm GĐ 2) |
 | `user_sessions`, `admin_sessions` | Hết hạn | Hằng giờ (đã làm GĐ 2) |
-| `rate_limits` | `window_start` cũ hơn 2 ngày | Hằng ngày (đã làm GĐ 2) |
+| `rate_limits`, `usage_budgets` | `window_start` cũ hơn 2 ngày | Hằng ngày (đã làm GĐ 2; job `cleanup-rate-limits` dọn cả hai bảng) |
 | `files` chưa tham chiếu | `referenced_at` rỗng sau 24 giờ → xóa mềm, 7 ngày sau xóa tệp trên đĩa rồi xóa dòng | Hằng giờ (đã làm GĐ 4, `cleanup-orphan-files`) |
 | `companies` | Báo cáo cuối cùng bị xóa → xóa hồ sơ trong cùng giao dịch, chỉ khi hồ sơ chưa xác minh email (`user_id` rỗng) và không có dữ liệu chăm sóc (từ GĐ 7.6); kể cả `consents`; logo đánh dấu xóa; `inquiries.company_id` đặt null. Danh sách quản trị báo trước ngày xóa (GĐ 7.4). Quản trị viên xóa tay được mọi hồ sơ (GĐ 7.6, `backend-api.md` mục 6.6) | Cùng giao dịch xóa báo cáo |
 | `companies` không còn báo cáo | Chưa xác minh email, không có dữ liệu chăm sóc và `updated_at` cũ hơn 7 ngày → xóa hồ sơ, logo đánh dấu xóa | Hằng giờ (đã làm GĐ 7.5, trong `cleanup-unattached-exports`) |

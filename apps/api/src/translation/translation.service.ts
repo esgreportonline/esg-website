@@ -7,7 +7,7 @@ import type { AppEnv } from "../config/env.schema.js";
 import type { Database } from "../database/client.js";
 import { DATABASE, DATABASE_POOL } from "../database/database.constants.js";
 import { TRANSLATION_LOCALES, translations, type TranslationLocale } from "../database/schema/index.js";
-import { RateLimitService } from "../rate-limit/rate-limit.service.js";
+import { UsageBudgetService } from "../usage-budget/usage-budget.service.js";
 import { ContentSourcesService } from "./content-sources.service.js";
 import {
   exactTranslation,
@@ -22,7 +22,6 @@ import {
   TRANSLATION_BACKOFF_HOURS,
   TRANSLATION_BATCH_CHARS,
   TRANSLATION_BATCH_SIZE,
-  TRANSLATION_BUDGET_KEY,
   TRANSLATION_BUDGET_WINDOW_SECONDS,
   TRANSLATION_LOCK_NAME,
   TRANSLATION_MAX_FAILED_ATTEMPTS,
@@ -107,7 +106,7 @@ export class TranslationService {
     @Inject(APP_ENV) private readonly env: AppEnv,
     @Inject(TRANSLATOR) private readonly translator: Translator | null,
     @Inject(ContentSourcesService) private readonly sources: ContentSourcesService,
-    @Inject(RateLimitService) private readonly rateLimit: RateLimitService,
+    @Inject(UsageBudgetService) private readonly budgets: UsageBudgetService,
   ) {}
 
   get configured(): boolean {
@@ -134,8 +133,8 @@ export class TranslationService {
             stoppedReason = "time_budget";
             break;
           }
-          const budget = await this.rateLimit.hit({
-            key: TRANSLATION_BUDGET_KEY,
+          const budget = await this.budgets.consume({
+            scope: "translation",
             limit: this.env.TRANSLATION_DAILY_LIMIT,
             windowSeconds: TRANSLATION_BUDGET_WINDOW_SECONDS,
           });

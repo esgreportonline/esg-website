@@ -57,6 +57,7 @@ const EXPECTED_TABLES = [
   "reports",
   "settings",
   "translations",
+  "usage_budgets",
   "user_sessions",
   "users",
 ];
