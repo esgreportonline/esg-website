@@ -50,6 +50,7 @@ const EXPECTED_TABLES = [
   "posts",
   "question_banks",
   "question_groups",
+  "question_route_tags",
   "question_texts",
   "questions",
   "rate_limits",

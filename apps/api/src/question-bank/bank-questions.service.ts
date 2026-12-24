@@ -22,6 +22,7 @@ import type {
 } from "./bank-admin.schemas.js";
 import { defaultEvidenceCode, today } from "./bank-defaults.js";
 import { codePrefix, planLayout } from "./bank-layout.js";
+import { writeRoutes } from "./question-routes.js";
 import { loadStoredBank, type StoredBank, type StoredQuestion } from "./bank-records.js";
 import { BANK_NOT_FOUND, bankDetail, lockedCodes, nextCodes } from "./bank-view.js";
 import { BANK_TABS } from "./question-bank.constants.js";
@@ -165,7 +166,8 @@ export class BankQuestionsService {
       const approved = reviewStatus === "approved";
       const evidence = input.evidenceRule ?? { code: defaultEvidenceCode(inputType) };
 
-      await tx.insert(questions).values({
+      const route = trackOf(source) === "sector" ? { sector_any: [source], capability_any: capabilities } : {};
+      const [created] = await tx.insert(questions).values({
         bankId,
         groupId: place.groupId,
         position: place.position,
@@ -181,10 +183,6 @@ export class BankQuestionsService {
         unit: orNull(input.unit),
         required: input.required ?? true,
         declarationLevel: input.declarationLevel ?? "basic",
-        route:
-          trackOf(source) === "sector"
-            ? { sector_any: [source], capability_any: capabilities }
-            : {},
         reportSection: orNull(input.reportSection),
         sourceRef: orNull(input.sourceRef),
         reviewStatus,
@@ -193,7 +191,8 @@ export class BankQuestionsService {
         reviewedOn: orNull(input.reviewedOn) ?? (approved ? today() : null),
         rolloutStatus: input.rolloutStatus ?? "not_started",
         evidenceRule: cleanEvidence(evidence, stored.questions),
-      });
+      }).returning({ id: questions.id });
+      await writeRoutes(tx, [{ questionId: (created as { id: string }).id, route }]);
       await this.finish(tx, bankId, placements, "question_bank.question_add", admin, ip, { code });
     });
   }
@@ -271,10 +270,12 @@ export class BankQuestionsService {
                 stored.questions.filter((question) => question.id !== questionId),
               ),
       };
+      const { route: nextRoute, ...nextColumns } = next;
       await tx
         .update(questions)
-        .set({ ...next, updatedAt: sql`now()` })
+        .set({ ...nextColumns, updatedAt: sql`now()` })
         .where(eq(questions.id, questionId));
+      await writeRoutes(tx, [{ questionId, route: nextRoute }]);
       if (next.text !== current.text || next.guidance !== current.guidance) {
         await tx.delete(questionTexts).where(eq(questionTexts.questionId, questionId));
       }

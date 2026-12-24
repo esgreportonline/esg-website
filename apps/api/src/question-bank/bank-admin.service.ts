@@ -21,6 +21,7 @@ import { checkStoredBank, compareBanks } from "./bank-check.js";
 import { nextVersion } from "./bank-defaults.js";
 import { writeBankWorkbook } from "./bank-export.js";
 import { prepareImport, readImportFile } from "./bank-file-import.js";
+import { writeRoutes } from "./question-routes.js";
 import { loadStoredBank, toParsedBank, type BankReader } from "./bank-records.js";
 import { BANK_NOT_FOUND, bankDetail, bankSummaries } from "./bank-view.js";
 import { QuestionBankImporter } from "./question-bank-importer.js";
@@ -115,7 +116,7 @@ export class BankAdminService {
           .insert(questions)
           .values(
             part.map((question) => ({
-              ...omit(question, ["id", "createdAt", "updatedAt"]),
+              ...omit(question, ["id", "createdAt", "updatedAt", "route"]),
               bankId: created.id,
               groupId: groupIds.get(question.groupId) as string,
             })),
@@ -124,6 +125,13 @@ export class BankAdminService {
         for (const copy of copies) {
           questionIds.set(copy.code, copy.id);
         }
+        await writeRoutes(
+          tx,
+          part.flatMap((question) => {
+            const id = questionIds.get(question.code);
+            return id === undefined ? [] : [{ questionId: id, route: question.route }];
+          }),
+        );
       }
       const texts = await tx
         .select({

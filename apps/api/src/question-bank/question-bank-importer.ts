@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 
 import type { Database } from "../database/client.js";
 import { questionBanks, questionGroups, questions } from "../database/schema/index.js";
+import { writeRoutes } from "./question-routes.js";
 import type { ImportSummary, ParsedBank } from "./question-bank.types.js";
 
 export class QuestionBankLockedError extends Error {
@@ -71,7 +72,7 @@ export class QuestionBankImporter {
         .returning({ id: questionGroups.id, code: questionGroups.code });
       const groupIds = new Map(insertedGroups.map((group) => [group.code, group.id]));
 
-      await tx.insert(questions).values(
+      const inserted = await tx.insert(questions).values(
         bank.questions.map((question) => {
           const groupId = groupIds.get(question.saveGroup);
           if (groupId === undefined) {
@@ -93,7 +94,6 @@ export class QuestionBankImporter {
             improvementHint: question.improvementHint,
             reportSection: question.reportSection,
             declarationLevel: question.declarationLevel,
-            route: question.route,
             evidenceRule: question.evidenceRule,
             reviewStatus: question.reviewStatus,
             reviewNote: question.reviewNote,
@@ -103,6 +103,14 @@ export class QuestionBankImporter {
             position: question.position,
             sourceRef: question.sourceRef,
           };
+        }),
+      ).returning({ id: questions.id, code: questions.code });
+      const idByCode = new Map(inserted.map((row) => [row.code, row.id]));
+      await writeRoutes(
+        tx,
+        bank.questions.flatMap((question) => {
+          const id = idByCode.get(question.code);
+          return id === undefined ? [] : [{ questionId: id, route: question.route }];
         }),
       );
 

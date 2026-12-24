@@ -96,7 +96,7 @@ export const questions = pgTable(
     improvementHint: text(),
     reportSection: text(),
     declarationLevel: text().$type<QuestionTier>().notNull(),
-    route: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    legacyRoute: jsonb("route").$type<Record<string, unknown>>().notNull().default({}),
     evidenceRule: jsonb().$type<Record<string, unknown>>(),
     reviewStatus: text().$type<QuestionReviewStatus>().notNull().default("pending"),
     reviewNote: text(),
@@ -137,5 +137,27 @@ export const questionTexts = pgTable(
   (t) => [
     primaryKey({ name: "question_texts_pkey", columns: [t.questionId, t.locale] }),
     check("question_texts_locale_check", oneOf(t.locale, LOCALES)),
+  ],
+);
+
+export const QUESTION_ROUTE_KINDS = ["sector", "capability"] as const;
+export type QuestionRouteKind = (typeof QUESTION_ROUTE_KINDS)[number];
+
+export const questionRouteTags = pgTable(
+  "question_route_tags",
+  {
+    questionId: uuid()
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    kind: text().$type<QuestionRouteKind>().notNull(),
+    code: text().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ name: "question_route_tags_pkey", columns: [t.questionId, t.kind, t.code] }),
+    uniqueIndex("question_route_tags_position_key").on(t.questionId, t.kind, t.position),
+    check("question_route_tags_kind_check", oneOf(t.kind, QUESTION_ROUTE_KINDS)),
+    check("question_route_tags_code_check", sql`length(btrim(${t.code})) > 0`),
+    index("question_route_tags_lookup_idx").on(t.kind, t.code),
   ],
 );

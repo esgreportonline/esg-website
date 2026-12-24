@@ -2,12 +2,15 @@ import { asc, eq } from "drizzle-orm";
 
 import type { Database } from "../database/client.js";
 import { questionGroups, questions } from "../database/schema/index.js";
+import { loadBankRoutes, type RouteValue } from "./question-routes.js";
 import { BANK_TABS } from "./question-bank.constants.js";
 import type { ParsedBank } from "./question-bank.types.js";
 
 export type BankReader = Pick<Database, "select">;
 
-export type StoredQuestion = typeof questions.$inferSelect;
+export type StoredQuestion = Omit<typeof questions.$inferSelect, "legacyRoute"> & {
+  route: RouteValue;
+};
 export type StoredGroup = typeof questionGroups.$inferSelect;
 
 export interface StoredBank {
@@ -25,7 +28,13 @@ export async function loadStoredBank(db: BankReader, bankId: string): Promise<St
     .from(questionGroups)
     .where(eq(questionGroups.bankId, bankId))
     .orderBy(asc(questionGroups.position));
-  const rows = await db.select().from(questions).where(eq(questions.bankId, bankId));
+  const stored = await db.select().from(questions).where(eq(questions.bankId, bankId));
+  const routes = await loadBankRoutes(db, bankId);
+  const rows: StoredQuestion[] = stored.map((row) => {
+    const copy: Partial<typeof row> = { ...row };
+    delete copy.legacyRoute;
+    return { ...(copy as Omit<typeof row, "legacyRoute">), route: routes.get(row.id) ?? {} };
+  });
   rows.sort(
     (a, b) =>
       tabIndex(a.source) - tabIndex(b.source) ||

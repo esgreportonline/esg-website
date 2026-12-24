@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import type { Database } from "../database/client.js";
 import { questionGroups, questionTexts, questions, type Locale } from "../database/schema/index.js";
+import { loadBankRoutes } from "./question-routes.js";
 import type { BankQuestionRecord } from "./survey-bank.builder.js";
 
 export async function loadBankRecords(
@@ -26,7 +27,7 @@ export async function loadBankRecords(
       improvementHint: questions.improvementHint,
       declarationLevel: questions.declarationLevel,
       position: questions.position,
-      route: questions.route,
+      id: questions.id,
       translatedText: questionTexts.text,
       translatedGuidance: questionTexts.guidance,
     })
@@ -39,9 +40,11 @@ export async function loadBankRecords(
     .where(and(eq(questions.bankId, bankId), eq(questions.reviewStatus, "approved")))
     .orderBy(asc(questionGroups.position), asc(questions.position));
 
+  const routes = await loadBankRoutes(db, bankId);
   const useTranslation = locale !== "vi";
-  return rows.map(({ translatedText, translatedGuidance, ...row }) => ({
+  return rows.map(({ id, translatedText, translatedGuidance, ...row }) => ({
     ...row,
+    route: routes.get(id) ?? {},
     text: useTranslation && translatedText !== null ? translatedText : row.text,
     guidance: useTranslation && translatedGuidance !== null ? translatedGuidance : row.guidance,
   }));
