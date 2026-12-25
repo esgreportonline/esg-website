@@ -8,6 +8,7 @@ import {
   AchievementsView,
   StatsBand,
   getAchievementStats,
+  getCategoryOptions,
   getPosts,
 } from "@/features/about";
 
@@ -28,9 +29,10 @@ export const dynamic = "force-dynamic";
 export default async function AchievementsPage() {
   const t = await getT();
   const locale = await getLocale();
-  const [stats, posts] = await Promise.all([
+  const [stats, posts, categories] = await Promise.all([
     getAchievementStats(locale),
     getPosts("thanh-tuu", locale),
+    getCategoryOptions("thanh-tuu", locale),
   ]);
 
   return (
@@ -44,7 +46,7 @@ export default async function AchievementsPage() {
         </div>
       ) : null}
       <div className="mt-8">
-        <AchievementsView posts={posts} />
+        <AchievementsView posts={posts} categories={categories} />
       </div>
     </>
   );

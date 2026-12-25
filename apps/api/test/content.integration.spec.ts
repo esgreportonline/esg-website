@@ -55,7 +55,7 @@ function postInput(overrides: Record<string, unknown> = {}) {
   return {
     section: "tin-tuc",
     slug: "bai-thu",
-    category: "Tin ESG",
+    category: "Kiến thức ESG",
     title: "Bài thử nghiệm",
     summary: "Tóm tắt bài thử",
     coverUrl: "",
@@ -182,7 +182,7 @@ describe("quản trị bài viết", () => {
     expect(clash.body.error.code).toBe("slug_taken");
     expect(clash.body.error.fields.slug).toBeDefined();
 
-    await createPost({ section: "thanh-tuu" });
+    await createPost({ section: "thanh-tuu", category: "Sự kiện" });
     expect(await rows("select id from posts")).toHaveLength(2);
   });
 
@@ -268,7 +268,11 @@ describe("bài viết công khai", () => {
     await createPost({ slug: "cu", publishedAt: "2026-01-05" });
     await createPost({ slug: "moi", publishedAt: "2026-10-05" });
     await createPost({ slug: "nhap", status: "draft" });
-    await createPost({ section: "thanh-tuu", slug: "giai-thuong" });
+    await createPost({
+      section: "thanh-tuu",
+      slug: "giai-thuong",
+      category: "Sự kiện",
+    });
 
     const news = await api().get("/api/v1/posts?section=tin-tuc").expect(200);
     expect(news.body.total).toBe(2);

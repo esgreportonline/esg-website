@@ -25,6 +25,7 @@ import { detectFileType } from "../files/detect-file-type.js";
 import { FILE_RULES, type UploadKind } from "../files/file-rules.js";
 import type { StorageService } from "../files/storage.service.js";
 import { hashText } from "../translation/hash.js";
+import { ensurePostCategory } from "../post-categories/ensure-category.js";
 import { formatPublishDate, parsePublishDate } from "../posts/publish-date.js";
 import { DriveIndex, extractDriveId, readDriveFile } from "./drive-files.js";
 import { readWorkbook, type SheetRow, type SheetTable } from "./sheet-reader.js";
@@ -776,7 +777,7 @@ async function importPosts(context: Context, table: SheetTable | undefined): Pro
         slug: input.slug,
         locale: "vi",
         section: input.section,
-        category: input.category,
+        categoryId: await ensurePostCategory(tx, input.section, input.category),
         authorName: input.author,
         readMinutes: input.readMinutes,
         featured: input.featured,

@@ -411,10 +411,26 @@ Menu Nội dung → **Chuẩn tham chiếu** quản lý logo và thông tin các
 
 ### 5.7 Khách hàng và đối tác tiêu biểu (22/12/2026)
 
-Menu Nội dung → **Khách hàng và đối tác** quản lý khối "Khách hàng & đối tác tiêu biểu" hiện ở đầu trang Về ESG Report Online, trên cả hai tab Thành tựu và Tin tức (không hiện ở trang chi tiết bài viết).
+Menu Nội dung → **Khách hàng và đối tác** quản lý khối "Khách hàng & đối tác tiêu biểu" hiện ở đầu trang Về ESG Report Online, trên cả ba tab Thành tựu, Báo chí và Truyền hình, Tin tức (không hiện ở trang chi tiết bài viết).
 
 - **Tab ngành nghề:** thêm, sửa tên, xóa, đổi thứ tự bằng mũi tên lên, xuống. Không giới hạn số tab. Tên tab tối đa 60 ký tự, nhập tiếng Việt, được dịch ở mục Bản dịch. Tab chưa có logo không hiện trên website; không có tab nào thì cả khối ẩn.
 - **Logo trong tab:** nút **Thêm logo** chọn được nhiều ảnh cùng lúc, mỗi ảnh thành một logo, tên đơn vị lấy từ tên tệp (sửa được). Bấm ảnh nhỏ để đổi ảnh khác; mũi tên đổi thứ tự (trái sang phải, xuống hàng); thùng rác để xóa. Không giới hạn số logo. Tên đơn vị chỉ làm chữ mô tả ảnh, không hiện trên website.
 - **Ảnh:** PNG, JPG hoặc WEBP, tối đa 3 MB. Khuyến nghị ngang tỉ lệ 2:1 (ví dụ 600 × 300 px, rộng tối thiểu 300 px), cắt sát viền, nền trong suốt hoặc trắng. Logo hiện trong ô cố định, tự co vừa, không cắt hay méo; ảnh vuông hoặc quá dài hiện nhỏ hơn.
 - **Hiển thị:** hàng tab cuộn ngang khi hẹp (thanh cuộn mảnh), logo xếp 2, 4, 6, 8 cột tùy bề rộng và tự căn giữa hàng cuối. Tiêu đề khối cố định trong 4 ngôn ngữ; không có dòng tiếng Anh dưới tiếng Việt vì website tự đổi ngôn ngữ.
 - Chỉ lên website sau khi bấm **Lưu** (chậm tối đa khoảng 1 phút). Logo gỡ khỏi cấu hình bị đánh dấu xóa; logo đang dùng không bị việc dọn ảnh tự động đụng tới; logo tải lên mà chưa lưu bị xóa sau 24 giờ.
+
+Khung **Giao diện trên trang web** chọn cách hiện: **Chia tab theo ngành nghề** (khi đã có nhiều logo) hoặc **Hiện tất cả logo** (khi còn ít logo, website hiện mọi logo cùng lúc, không chia tab). Trang quản trị luôn chia tab ngành nghề và đổi thứ tự như cũ. Logo giãn cách rộng hơn từ 25/12/2026.
+
+### 5.8 Chuyên mục bài viết (25/12/2026)
+
+Menu Nội dung → **Chuyên mục bài viết**: thêm, đổi tên, đổi thứ tự (mũi tên lên, xuống) và xóa chuyên mục của mục Thành tựu và mục Tin tức. Thứ tự này là thứ tự các nút lọc trên website. Đổi tên chuyên mục đổi tên ở mọi bài thuộc chuyên mục, không bài nào bị mất. Chuyên mục đang có bài chỉ xóa được khi chọn chuyên mục khác cùng mục để chuyển bài sang; chuyên mục chưa có bài xóa ngay. Mỗi mục giữ ít nhất một chuyên mục, tối đa 30. Tên nhập tiếng Việt, được dịch ở mục Bản dịch. Chỉ lên website sau khi bấm **Lưu chuyên mục**.
+
+### 5.9 Báo chí và truyền hình (25/12/2026)
+
+Menu Nội dung → **Báo chí và truyền hình** quản lý tab Báo chí và Truyền hình của trang Về ESG Report Online (nằm giữa Thành tựu và Tin tức).
+
+- Hai loại mục: **Video** và **Bài báo ngoài**. Video đầu tiên là video nổi bật (khung lớn bên trái); bài báo hiện ở danh sách Bài viết về nền tảng bên phải; các video còn lại hiện bên dưới. Đổi thứ tự bằng mũi tên.
+- Video: dán thẳng link xem video YouTube, Vimeo hoặc Facebook (không cần lấy mã nhúng), hoặc tải tệp MP4/WEBM tối đa 50 MB. Chỉ dùng một trong hai cách cho mỗi video.
+- Bài báo ngoài: tiêu đề, nguồn, mô tả ngắn và link bài gốc (https), mở trong tab mới.
+- Tiêu đề, nguồn, mô tả được dịch ở mục Bản dịch. Video tải lên mà chưa lưu bị xóa sau 24 giờ; video gỡ khỏi danh sách bị đánh dấu xóa.
+- Chỉ lên website sau khi bấm **Lưu báo chí và truyền hình**.

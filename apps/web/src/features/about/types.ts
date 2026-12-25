@@ -7,6 +7,8 @@ export interface Post {
   slug: string;
   section: PostSection;
   category: string;
+  categoryCode: string;
+  categoryLabel: string | null;
   title: string;
   summary: string;
   coverUrl: string | null;
@@ -31,4 +33,10 @@ export interface Stat {
 export interface AchievementStats {
   items: Stat[];
   isSample: boolean;
+}
+
+export interface CategoryOption {
+  code: string;
+  name: string;
+  label: string | null;
 }

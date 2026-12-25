@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { flattenIssues, postImageId, postInputSchema, type PostInput } from "@esg/shared/node";
-import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, exists, ilike, or, sql, type SQL } from "drizzle-orm";
 
 import type { AdminIdentity } from "../admin/admin.types.js";
 import { AuditService } from "../audit/audit.service.js";
@@ -9,7 +9,7 @@ import { isUniqueViolation } from "../common/db-errors.js";
 import { escapeLike } from "../common/pagination.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { posts, type Locale } from "../database/schema/index.js";
+import { postCategories, posts, type Locale } from "../database/schema/index.js";
 import { applyRichTexts, collectRichTexts } from "../translation/rich-texts.js";
 import { TranslationMemoryService } from "../translation/translation-memory.service.js";
 import { collectPostImageRefs } from "./post-image-refs.js";
@@ -63,7 +63,6 @@ function columnsFrom(input: PostInput & { publishDate: Date }) {
   return {
     section: input.section,
     slug: input.slug,
-    category: input.category,
     title: input.title,
     excerpt: input.summary,
     body: { ...input.body },
@@ -77,6 +76,18 @@ function columnsFrom(input: PostInput & { publishDate: Date }) {
     spotlight: input.spotlight,
     status: input.status,
   };
+}
+
+async function resolveCategoryId(tx: Transaction, input: PostInput): Promise<string> {
+  const [row] = await tx
+    .select({ id: postCategories.id })
+    .from(postCategories)
+    .where(and(eq(postCategories.section, input.section), eq(postCategories.name, input.category)))
+    .limit(1);
+  if (row === undefined) {
+    throw invalidPost({ category: "Chuyên mục không còn tồn tại trong mục đã chọn. Vui lòng chọn lại." });
+  }
+  return row.id;
 }
 
 function slugTaken(error: unknown): unknown {
@@ -117,13 +128,14 @@ export class PostsService {
     const items = rows.map(toSummary);
     const map = await this.memory.lookup(
       locale,
-      items.flatMap((item) => [item.title, item.summary]),
+      items.flatMap((item) => [item.title, item.summary, item.category]),
     );
     return {
       posts: items.map((item) => ({
         ...item,
         title: map.get(item.title) ?? item.title,
         summary: map.get(item.summary) ?? item.summary,
+        categoryLabel: map.get(item.category) ?? null,
       })),
       total: totals?.total ?? 0,
     };
@@ -149,12 +161,14 @@ export class PostsService {
     const map = await this.memory.lookup(locale, [
       post.title,
       post.summary,
+      post.category,
       ...collectRichTexts(post.body),
     ]);
     return {
       ...post,
       title: map.get(post.title) ?? post.title,
       summary: map.get(post.summary) ?? post.summary,
+      categoryLabel: map.get(post.category) ?? null,
       body: applyRichTexts(post.body, map),
     };
   }
@@ -166,7 +180,16 @@ export class PostsService {
       query.status === undefined ? undefined : eq(posts.status, query.status),
       pattern === undefined
         ? undefined
-        : or(ilike(posts.title, pattern), ilike(posts.slug, pattern), ilike(posts.category, pattern)),
+        : or(
+            ilike(posts.title, pattern),
+            ilike(posts.slug, pattern),
+            exists(
+              this.db
+                .select({ one: sql`1` })
+                .from(postCategories)
+                .where(and(eq(postCategories.id, posts.categoryId), ilike(postCategories.name, pattern))),
+            ),
+          ),
     ];
     const filter = and(...conditions);
     const rows = await this.db
@@ -197,7 +220,12 @@ export class PostsService {
       const id = await this.db.transaction(async (tx) => {
         const [row] = await tx
           .insert(posts)
-          .values({ ...columnsFrom(input), coverFileId: null, authorAdminId: actor.adminId })
+          .values({
+            ...columnsFrom(input),
+            categoryId: await resolveCategoryId(tx, input),
+            coverFileId: null,
+            authorAdminId: actor.adminId,
+          })
           .returning({ id: posts.id });
         if (row === undefined) {
           throw new Error("Không tạo được bài viết");
@@ -232,7 +260,7 @@ export class PostsService {
         await this.attachImages(tx, id, input);
         await tx
           .update(posts)
-          .set({ ...columnsFrom(input), updatedAt: new Date() })
+          .set({ ...columnsFrom(input), categoryId: await resolveCategoryId(tx, input), updatedAt: new Date() })
           .where(eq(posts.id, id));
         await this.record(tx, "post.update", id, input, actor, ip, Object.keys(patch));
       });

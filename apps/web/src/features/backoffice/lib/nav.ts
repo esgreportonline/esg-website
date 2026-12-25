@@ -32,6 +32,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     roles: ["admin", "content"],
     items: [
       { href: "/quan-tri/bai-viet", label: "Bài viết" },
+      { href: "/quan-tri/chuyen-muc-bai-viet", label: "Chuyên mục bài viết" },
+      { href: "/quan-tri/bao-chi", label: "Báo chí và truyền hình" },
       { href: "/quan-tri/so-lieu", label: "Số liệu thành tựu" },
       { href: "/quan-tri/chuan-tham-chieu", label: "Chuẩn tham chiếu" },
       { href: "/quan-tri/khach-hang-doi-tac", label: "Khách hàng và đối tác" },
@@ -84,6 +86,8 @@ export const AUDIT_SCOPE_BY_HREF: Readonly<Record<string, string>> = {
   "/quan-tri/so-lieu": "so-lieu",
   "/quan-tri/chuan-tham-chieu": "chuan-tham-chieu",
   "/quan-tri/khach-hang-doi-tac": "khach-hang-doi-tac",
+  "/quan-tri/chuyen-muc-bai-viet": "chuyen-muc-bai-viet",
+  "/quan-tri/bao-chi": "bao-chi",
   "/quan-tri/ban-dich": "ban-dich",
   "/quan-tri/bo-cau-hoi": "bo-cau-hoi",
   "/quan-tri/hoc-tap": "hoc-tap",

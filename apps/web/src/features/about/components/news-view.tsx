@@ -4,15 +4,21 @@ import { useState } from "react";
 
 import { LocaleLink as Link, useT } from "@/features/locale";
 
-import { NEWS_CATEGORIES, NEWS_PAGE_SIZE, postPath } from "../constants";
+import { NEWS_PAGE_SIZE, postPath } from "../constants";
 import { matchesQuery, pageCount } from "../lib/search";
-import type { Post } from "../types";
+import type { CategoryOption, Post } from "../types";
 import { FilterChips } from "./filter-chips";
 import { Pagination } from "./pagination";
 import { PostCard } from "./post-card";
 import { SearchBox } from "./search-box";
 
-export function NewsView({ posts }: { posts: Post[] }) {
+export function NewsView({
+  posts,
+  categories,
+}: {
+  posts: Post[];
+  categories: CategoryOption[];
+}) {
   const t = useT();
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
@@ -21,7 +27,7 @@ export function NewsView({ posts }: { posts: Post[] }) {
   const isFiltering = category !== "" || query.trim() !== "";
   const filtered = posts.filter(
     (post) =>
-      (category === "" || post.category === category) &&
+      (category === "" || post.categoryCode === category) &&
       matchesQuery(post, query),
   );
   const featured = isFiltering
@@ -66,7 +72,7 @@ export function NewsView({ posts }: { posts: Post[] }) {
 
       <div className="mt-4 border-b border-border pb-3">
         <FilterChips
-          options={NEWS_CATEGORIES}
+          options={categories}
           value={category}
           onChange={resetPage(setCategory)}
         />

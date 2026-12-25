@@ -23,6 +23,8 @@ import { PostsModule } from "./posts/posts.module.js";
 import { ReportsModule } from "./reports/reports.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
 import { FeaturedClientsModule } from "./featured-clients/featured-clients.module.js";
+import { PostCategoriesModule } from "./post-categories/post-categories.module.js";
+import { PressModule } from "./press/press.module.js";
 import { ReferenceStandardsModule } from "./reference-standards/reference-standards.module.js";
 import { StatsModule } from "./stats/stats.module.js";
 import { SystemModule } from "./system/system.module.js";
@@ -47,6 +49,8 @@ import { TranslationModule } from "./translation/translation.module.js";
     PostsModule,
     StatsModule,
     FeaturedClientsModule,
+    PostCategoriesModule,
+    PressModule,
     ReferenceStandardsModule,
     JobsModule,
     QuestionBankModule,

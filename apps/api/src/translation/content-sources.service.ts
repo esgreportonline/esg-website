@@ -13,7 +13,9 @@ import {
   learningQuestions,
   learningPracticeReviews,
   learningReleases,
+  postCategories,
   posts,
+  pressItems,
   questionBanks,
   referenceGroupExtras,
   referenceStandardLinks,
@@ -76,6 +78,16 @@ export class ContentSourcesService {
       all.push(text);
     }
 
+    for (const text of await this.postCategoryTexts()) {
+      live.push(text);
+      all.push(text);
+    }
+
+    for (const text of await this.pressTexts()) {
+      live.push(text);
+      all.push(text);
+    }
+
     for (const text of await this.learningTexts()) {
       live.push(text);
       all.push(text);
@@ -98,6 +110,18 @@ export class ContentSourcesService {
     }
     const records = await loadBankRecords(this.db, bank.id, "vi");
     return collectSurveyContentTexts(buildSurveyContent(records));
+  }
+
+  private async postCategoryTexts(): Promise<string[]> {
+    const rows = await this.db.select({ name: postCategories.name }).from(postCategories);
+    return rows.map((row) => row.name).filter((text) => text.trim() !== "");
+  }
+
+  private async pressTexts(): Promise<string[]> {
+    const rows = await this.db
+      .select({ title: pressItems.title, description: pressItems.description })
+      .from(pressItems);
+    return rows.flatMap((row) => [row.title, row.description]).filter((text) => text.trim() !== "");
   }
 
   private async learningTexts(): Promise<string[]> {

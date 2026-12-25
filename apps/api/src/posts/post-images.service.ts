@@ -18,6 +18,7 @@ import { POST_IMAGE_RELEASE_GRACE_HOURS, POST_IMAGE_REVIVE_DAYS } from "./posts.
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const IMAGE_KINDS: FileKind[] = ["post_image", "post_cover"];
+const PUBLIC_KINDS: FileKind[] = [...IMAGE_KINDS, "press_video"];
 function usedBySiteConfig(db: Database) {
   return sql`(${exists(
     db.select({ one: sql`1` }).from(referenceStandards).where(eq(referenceStandards.logoFileId, files.id)),
@@ -39,12 +40,25 @@ export class PostImagesService {
     const [row] = await this.db
       .select({ sha256: files.sha256 })
       .from(files)
-      .where(and(eq(files.id, fileId), inArray(files.kind, IMAGE_KINDS), isNull(files.deletedAt)))
+      .where(and(eq(files.id, fileId), inArray(files.kind, PUBLIC_KINDS), isNull(files.deletedAt)))
       .limit(1);
     if (row === undefined) {
       return null;
     }
     const opened = await this.files.open(fileId);
+    return opened === null ? null : { ...opened, sha256: row.sha256 };
+  }
+
+  async openRange(fileId: string, start: number, end: number): Promise<PostImageFile | null> {
+    const [row] = await this.db
+      .select({ sha256: files.sha256 })
+      .from(files)
+      .where(and(eq(files.id, fileId), inArray(files.kind, PUBLIC_KINDS), isNull(files.deletedAt)))
+      .limit(1);
+    if (row === undefined) {
+      return null;
+    }
+    const opened = await this.files.openRange(fileId, start, end);
     return opened === null ? null : { ...opened, sha256: row.sha256 };
   }
 

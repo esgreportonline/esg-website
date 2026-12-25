@@ -1,7 +1,12 @@
 "use client";
 
 import { postInputSchema } from "@esg/shared";
-import { sanitizeRichDoc, type PostSection, type RichDoc } from "@esg/shared";
+import {
+  sanitizeRichDoc,
+  type PostCategoriesBySection,
+  type PostSection,
+  type RichDoc,
+} from "@esg/shared";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,14 +22,11 @@ import {
   Textarea,
 } from "@/components/ui";
 import { ArticleView } from "@/features/about/components/article-view";
-import {
-  SECTION_CATEGORIES,
-  SECTION_LABELS,
-  postPath,
-} from "@/features/about/constants";
+import { SECTION_LABELS, postPath } from "@/features/about/constants";
 import type { Post } from "@/features/about/types";
 import { useNotify } from "@/features/backoffice/components/toast";
 import { ApiError, sendJson } from "@/features/backoffice/lib/api";
+import { useResource } from "@/features/backoffice/lib/use-resource";
 import { useUnsavedWarning } from "@/features/backoffice/lib/use-unsaved-warning";
 
 import { toPost, type ApiPostDetail } from "../lib/posts";
@@ -83,7 +85,12 @@ export function PostEditor({ initial }: PostEditorProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
-  const categories = SECTION_CATEGORIES[section];
+  const categoryList = useResource<PostCategoriesBySection>(
+    "/admin/post-categories",
+  );
+  const categories = (categoryList.data?.[section] ?? []).map(
+    (entry) => entry.name,
+  );
   const categoryOptions = [
     ...categories,
     ...(category !== "" && !categories.includes(category) ? [category] : []),
@@ -110,7 +117,8 @@ export function PostEditor({ initial }: PostEditorProps) {
 
   function changeSection(next: PostSection) {
     setSection(next);
-    if (!SECTION_CATEGORIES[next].includes(category)) {
+    const names = (categoryList.data?.[next] ?? []).map((entry) => entry.name);
+    if (!names.includes(category)) {
       setCategory("");
     }
   }
@@ -197,6 +205,8 @@ export function PostEditor({ initial }: PostEditorProps) {
     slug: slug || "xem-truoc",
     section,
     category: category || "Chưa chọn chuyên mục",
+    categoryCode: "",
+    categoryLabel: null,
     title: title || "Tiêu đề bài viết",
     summary: summary || "Tóm tắt bài viết",
     coverUrl: coverUrl === "" ? null : coverUrl,
@@ -345,6 +355,7 @@ export function PostEditor({ initial }: PostEditorProps) {
               <Field
                 label="Chuyên mục"
                 htmlFor="post-category"
+                hint="Thêm, đổi tên hoặc xóa chuyên mục ở mục Chuyên mục bài viết trong menu Nội dung."
                 required
                 error={errors["category"]}
               >

@@ -1,7 +1,7 @@
 import { postImagePath, sanitizeRichDoc, type PostSection, type RichDoc } from "@esg/shared/node";
 import { sql } from "drizzle-orm";
 
-import { postLikes, posts, type PostStatus } from "../database/schema/index.js";
+import { postCategories, postLikes, posts, type PostStatus } from "../database/schema/index.js";
 import { formatPublishDate } from "./publish-date.js";
 
 export interface PostSummary {
@@ -9,6 +9,8 @@ export interface PostSummary {
   section: PostSection;
   slug: string;
   category: string;
+  categoryCode: string;
+  categoryLabel: string | null;
   title: string;
   summary: string;
   coverUrl: string;
@@ -30,11 +32,20 @@ export const likesColumn = sql<number>`(${posts.likeBase} + (
   select count(*) from ${postLikes} where ${postLikes.postId} = ${posts.id}
 ))::int`;
 
+const categoryNameColumn = sql<string>`coalesce((
+  select ${postCategories.name} from ${postCategories} where ${postCategories.id} = ${posts.categoryId}
+), '')`;
+
+const categoryCodeColumn = sql<string>`coalesce((
+  select ${postCategories.code} from ${postCategories} where ${postCategories.id} = ${posts.categoryId}
+), '')`;
+
 export const summaryColumns = {
   id: posts.id,
   section: posts.section,
   slug: posts.slug,
-  category: posts.category,
+  category: categoryNameColumn,
+  categoryCode: categoryCodeColumn,
   title: posts.title,
   excerpt: posts.excerpt,
   coverFileId: posts.coverFileId,
@@ -58,6 +69,7 @@ export interface PostRow {
   section: PostSection;
   slug: string;
   category: string;
+  categoryCode: string;
   title: string;
   excerpt: string | null;
   coverFileId: string | null;
@@ -80,6 +92,8 @@ export function toSummary(row: PostRow): PostSummary {
     section: row.section,
     slug: row.slug,
     category: row.category,
+    categoryCode: row.categoryCode,
+    categoryLabel: null,
     title: row.title,
     summary: row.excerpt ?? "",
     coverUrl: row.coverFileId === null ? (row.coverUrl ?? "") : postImagePath(row.coverFileId),

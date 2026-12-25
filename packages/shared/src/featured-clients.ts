@@ -9,6 +9,10 @@ const idSchema = z
   .max(40, "Mã quá dài")
   .regex(/^[a-z0-9-]+$/, "Mã chỉ gồm chữ thường, số và dấu gạch ngang");
 
+export const FEATURED_CLIENT_DISPLAY_MODES = ["tabs", "all"] as const;
+
+export type FeaturedClientDisplayMode = (typeof FEATURED_CLIENT_DISPLAY_MODES)[number];
+
 function buildSchemas(limited: boolean) {
   const cap = <T extends z.ZodString>(schema: T, max: number, message: string) =>
     limited ? schema.max(max, message) : schema;
@@ -31,7 +35,7 @@ function buildSchemas(limited: boolean) {
   });
 
   const input = z
-    .object({ tabs: z.array(tab) })
+    .object({ displayMode: z.enum(FEATURED_CLIENT_DISPLAY_MODES).default("tabs"), tabs: z.array(tab) })
     .superRefine((value, context) => {
       const tabIds = new Set<string>();
       const logoIds = new Set<string>();
@@ -68,7 +72,7 @@ export type FeaturedClientLogo = z.infer<typeof featuredClientLogoSchema>;
 export type FeaturedClientTab = z.infer<typeof featuredClientTabSchema>;
 export type FeaturedClientsInput = z.infer<typeof featuredClientsInputSchema>;
 
-export const EMPTY_FEATURED_CLIENTS: FeaturedClientsInput = { tabs: [] };
+export const EMPTY_FEATURED_CLIENTS: FeaturedClientsInput = { displayMode: "tabs", tabs: [] };
 
 export function collectFeaturedClientTexts(config: FeaturedClientsInput): string[] {
   return config.tabs.map((tab) => tab.name).filter((text) => text.trim() !== "");

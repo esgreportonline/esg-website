@@ -16,15 +16,15 @@ import { cn } from "@/lib/cn";
 import type { Post } from "../types";
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  "Giới thiệu ESG Report Online": Info,
-  "Kiến thức ESG": FileText,
-  "Môi trường": Leaf,
-  "Xã hội": Users,
-  "Quản trị": Landmark,
-  "Thị trường & chính sách": Droplets,
-  "Sự kiện": Handshake,
-  "Dấu mốc": Newspaper,
-  "Giải thưởng & ghi nhận": Trophy,
+  "gioi-thieu-esg-report-online": Info,
+  "kien-thuc-esg": FileText,
+  "moi-truong": Leaf,
+  "xa-hoi": Users,
+  "quan-tri": Landmark,
+  "thi-truong-chinh-sach": Droplets,
+  "su-kien": Handshake,
+  "dau-moc": Newspaper,
+  "giai-thuong-ghi-nhan": Trophy,
 };
 
 const TONES = [
@@ -43,7 +43,7 @@ function toneIndex(slug: string): number {
 }
 
 interface CoverProps {
-  post: Pick<Post, "slug" | "title" | "category" | "coverUrl">;
+  post: Pick<Post, "slug" | "title" | "categoryCode" | "coverUrl">;
   className?: string;
 }
 
@@ -61,7 +61,7 @@ export function Cover({ post, className }: CoverProps) {
       />
     );
   }
-  const Icon = CATEGORY_ICONS[post.category] ?? FileText;
+  const Icon = CATEGORY_ICONS[post.categoryCode] ?? FileText;
   return (
     <div
       aria-hidden

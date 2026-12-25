@@ -49,7 +49,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
     expect(Number(result.rows[0]?.major)).toBe(18);
   });
 
-  it("tạo đủ 55 bảng và chạy lại không lỗi", async () => {
+  it("tạo đủ 58 bảng và chạy lại không lỗi", async () => {
     await runMigrations(database.pool);
 
     const tables = await database.pool.query<{ table_name: string }>(
@@ -59,8 +59,8 @@ describe("migration đầu tiên trên PostgreSQL", () => {
       "select count(*) from drizzle.__drizzle_migrations",
     );
 
-    expect(tables.rowCount).toBe(55);
-    expect(Number(applied.rows[0]?.count)).toBe(20);
+    expect(tables.rowCount).toBe(58);
+    expect(Number(applied.rows[0]?.count)).toBe(21);
   });
 
   it("hai tiến trình chạy migration cùng lúc không xung đột", async () => {
@@ -70,7 +70,7 @@ describe("migration đầu tiên trên PostgreSQL", () => {
       const applied = await other.pool.query<{ count: string }>(
         "select count(*) from drizzle.__drizzle_migrations",
       );
-      expect(Number(applied.rows[0]?.count)).toBe(20);
+      expect(Number(applied.rows[0]?.count)).toBe(21);
     } finally {
       await other.drop();
     }

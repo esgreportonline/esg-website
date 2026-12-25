@@ -4,6 +4,7 @@ export const CONTENT_READ_RATE_LIMIT = { limit: 600, windowSeconds: 60 } as cons
 export const CONTENT_CACHE_CONTROL = "public, max-age=60, must-revalidate";
 export const POST_IMAGE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 export const POST_IMAGE_UPLOAD_RATE_LIMIT = { limit: 120, windowSeconds: 600 } as const;
+export const PRESS_VIDEO_UPLOAD_RATE_LIMIT = { limit: 20, windowSeconds: 600 } as const;
 export const LIKE_IP_RATE_LIMIT = { limit: 60, windowSeconds: 600 } as const;
 export const LIKE_IP_POST_RATE_LIMIT = { limit: 20, windowSeconds: 86_400 } as const;
 export const VIEWER_COOKIE_NAME = "esg-viewer";

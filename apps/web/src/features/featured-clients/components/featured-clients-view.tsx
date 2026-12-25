@@ -1,13 +1,32 @@
 "use client";
 
-import type { FeaturedClientTab } from "@esg/shared";
+import type { FeaturedClientDisplayMode, FeaturedClientTab } from "@esg/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { useT } from "@/features/locale";
 import { cn } from "@/lib/cn";
 
-export function FeaturedClientsView({ tabs }: { tabs: readonly FeaturedClientTab[] }) {
+const LOGO_CELL =
+  "flex h-16 w-[calc((100%-2rem)/2)] items-center justify-center px-2 sm:h-20 sm:w-[calc((100%-6rem)/4)] lg:w-[calc((100%-10rem)/6)] xl:w-[calc((100%-14rem)/8)]";
+
+const LOGO_GRID = "flex flex-wrap justify-center gap-x-8 gap-y-6 px-4 py-8 sm:px-8";
+
+function LogoCell({ name, url }: { name: string; url: string }) {
+  return (
+    <div className={LOGO_CELL}>
+      <img src={url} alt={name} loading="lazy" className="max-h-full max-w-full object-contain" />
+    </div>
+  );
+}
+
+export function FeaturedClientsView({
+  tabs,
+  displayMode,
+}: {
+  tabs: readonly FeaturedClientTab[];
+  displayMode: FeaturedClientDisplayMode;
+}) {
   const t = useT();
   const baseId = useId();
   const [activeId, setActiveId] = useState(tabs[0]?.id ?? "");
@@ -21,6 +40,27 @@ export function FeaturedClientsView({ tabs }: { tabs: readonly FeaturedClientTab
 
   if (active === undefined) {
     return null;
+  }
+
+  if (displayMode === "all") {
+    return (
+      <section aria-labelledby={`${baseId}-title`} className="mb-6">
+        <h2 id={`${baseId}-title`} className="text-center text-2xl font-bold text-primary-800 sm:text-3xl">
+          {t("Khách hàng & đối tác tiêu biểu")}
+        </h2>
+        <div className="mt-5 overflow-hidden rounded-card border border-border bg-surface shadow-card">
+          <ul className={LOGO_GRID}>
+            {tabs.flatMap((tab) =>
+              tab.logos.map((logo) => (
+                <li key={`${tab.id}-${logo.id}`} className="contents">
+                  <LogoCell name={logo.name} url={logo.logoUrl} />
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
+      </section>
+    );
   }
 
   function select(index: number) {
@@ -90,20 +130,10 @@ export function FeaturedClientsView({ tabs }: { tabs: readonly FeaturedClientTab
           role="tabpanel"
           id={`${baseId}-panel`}
           aria-labelledby={`${baseId}-tab-${active.id}`}
-          className="flex flex-wrap justify-center gap-x-4 gap-y-4 px-4 py-6 sm:px-6"
+          className={LOGO_GRID}
         >
           {active.logos.map((logo) => (
-            <div
-              key={logo.id}
-              className="flex h-16 w-[calc((100%-1.1rem)/2)] items-center justify-center sm:h-20 sm:w-[calc((100%-3.1rem)/4)] lg:w-[calc((100%-5.1rem)/6)] xl:w-[calc((100%-7.1rem)/8)]"
-            >
-              <img
-                src={logo.logoUrl}
-                alt={logo.name}
-                loading="lazy"
-                className="max-h-full max-w-full object-contain"
-              />
-            </div>
+            <LogoCell key={logo.id} name={logo.name} url={logo.logoUrl} />
           ))}
         </div>
       </div>

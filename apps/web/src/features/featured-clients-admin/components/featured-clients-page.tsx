@@ -24,8 +24,8 @@ export function FeaturedClientsPage() {
         title="Khách hàng và đối tác"
         description={
           <>
-            Logo khách hàng và đối tác tiêu biểu, chia theo tab ngành nghề, hiện ở đầu trang Về ESG Report Online (trên cả
-            hai tab Thành tựu và Tin tức).
+            Logo khách hàng và đối tác tiêu biểu hiện ở đầu trang Về ESG Report Online (trên cả ba tab Thành tựu, Báo chí và
+            Truyền hình, Tin tức).
             {resource.data?.updatedAt ? ` Lưu lần cuối ${formatDateTime(resource.data.updatedAt)}.` : ""}
           </>
         }
@@ -33,6 +33,11 @@ export function FeaturedClientsPage() {
       <Card className="space-y-2 p-4 text-sm">
         <p className="font-semibold">Cách dùng</p>
         <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>
+            Ở khung Giao diện trên trang web, chọn &quot;Chia tab theo ngành nghề&quot; khi đã có nhiều logo, hoặc &quot;Hiện
+            tất cả logo&quot; khi còn ít logo (website hiện mọi logo cùng lúc, không chia tab). Trang này luôn quản lý logo
+            theo tab ngành nghề.
+          </li>
           <li>
             Mỗi tab là một ngành nghề. Bấm mũi tên lên, xuống để đổi thứ tự tab và logo: thứ tự ở đây chính là thứ tự trên
             website (tab từ trái sang phải, logo từ trái sang phải rồi xuống hàng).

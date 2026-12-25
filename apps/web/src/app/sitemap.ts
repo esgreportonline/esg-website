@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { ABOUT_PATH, postPath } from "@/features/about/constants";
+import { ABOUT_PATH, PRESS_PATH, postPath } from "@/features/about/constants";
 import { getPosts } from "@/features/about/lib/content";
 import { INDEXABLE_LOCALES } from "@/features/locale/constants";
 import { localizePath } from "@/features/locale/lib/path";
@@ -74,6 +74,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(newest ? { lastModified: newest } : {}),
       changeFrequency: "daily",
       priority: 0.8,
+    },
+    {
+      path: PRESS_PATH,
+      changeFrequency: "monthly",
+      priority: 0.6,
     },
     ...posts,
   ];

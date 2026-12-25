@@ -141,6 +141,13 @@
       "when": 1798077081001,
       "tag": "0019_question_route_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798100710754,
+      "tag": "0020_site_press_post_categories",
+      "breakpoints": true
     }
   ]
 }

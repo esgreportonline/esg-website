@@ -10,5 +10,5 @@ export async function FeaturedClientsSection() {
   if (tabs.length === 0) {
     return null;
   }
-  return <FeaturedClientsView tabs={tabs} />;
+  return <FeaturedClientsView tabs={tabs} displayMode={config.displayMode} />;
 }

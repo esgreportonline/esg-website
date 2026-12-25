@@ -4,15 +4,21 @@ import { useState } from "react";
 
 import { useT } from "@/features/locale";
 
-import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS_PAGE_SIZE } from "../constants";
+import { ACHIEVEMENTS_PAGE_SIZE } from "../constants";
 import { matchesQuery, pageCount } from "../lib/search";
-import type { Post } from "../types";
+import type { CategoryOption, Post } from "../types";
 import { FilterChips } from "./filter-chips";
 import { Pagination } from "./pagination";
 import { PostCard } from "./post-card";
 import { SearchBox } from "./search-box";
 
-export function AchievementsView({ posts }: { posts: Post[] }) {
+export function AchievementsView({
+  posts,
+  categories,
+}: {
+  posts: Post[];
+  categories: CategoryOption[];
+}) {
   const t = useT();
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
@@ -21,7 +27,7 @@ export function AchievementsView({ posts }: { posts: Post[] }) {
   const isFiltering = category !== "" || query.trim() !== "";
   const filtered = posts.filter(
     (post) =>
-      (category === "" || post.category === category) &&
+      (category === "" || post.categoryCode === category) &&
       matchesQuery(post, query),
   );
   const featured = isFiltering ? [] : posts.filter((post) => post.featured).slice(0, 3);
@@ -46,7 +52,7 @@ export function AchievementsView({ posts }: { posts: Post[] }) {
     <div>
       <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <FilterChips
-          options={ACHIEVEMENT_CATEGORIES}
+          options={categories}
           value={category}
           onChange={resetPage(setCategory)}
         />

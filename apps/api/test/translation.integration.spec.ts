@@ -18,8 +18,15 @@ import {
   type Translator,
 } from "../src/translation/translator.js";
 import { adminSession } from "./helpers/admin-session.js";
-import { createTestApp, resetState, type TestApp } from "./helpers/create-test-app.js";
-import { createTemporaryDatabase, type TemporaryDatabase } from "./helpers/test-database.js";
+import {
+  createTestApp,
+  resetState,
+  type TestApp,
+} from "./helpers/create-test-app.js";
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from "./helpers/test-database.js";
 
 class FakeTranslator implements Translator {
   readonly requests: TranslationRequest[] = [];
@@ -31,7 +38,9 @@ class FakeTranslator implements Translator {
     if (this.failure !== null) {
       throw this.failure;
     }
-    return input.texts.map((text) => (this.rejected.has(text) ? null : `[${input.locale}] ${text}`));
+    return input.texts.map((text) =>
+      this.rejected.has(text) ? null : `[${input.locale}] ${text}`,
+    );
   }
 
   reset(): void {
@@ -53,7 +62,10 @@ function api() {
   return request(testApp.app.getHttpServer());
 }
 
-async function rows<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+async function rows<T extends Record<string, unknown>>(
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
   return (await database.pool.query<T>(sql, params)).rows;
 }
 
@@ -71,7 +83,10 @@ async function row(text: string, locale: string) {
 }
 
 function run(body: Record<string, unknown> = {}) {
-  return api().post("/api/v1/admin/translations/run").set("Cookie", editor).send(body);
+  return api()
+    .post("/api/v1/admin/translations/run")
+    .set("Cookie", editor)
+    .send(body);
 }
 
 function setManual(locale: string, text: string, manualText: string | null) {
@@ -96,7 +111,7 @@ async function createPost(overrides: Record<string, unknown> = {}) {
     .send({
       section: "tin-tuc",
       slug: "bai-dich",
-      category: "Tin ESG",
+      category: "Kiến thức ESG",
       title: "Bài cần dịch",
       summary: "Tóm tắt cần dịch",
       coverUrl: "",
@@ -136,7 +151,10 @@ async function createPost(overrides: Record<string, unknown> = {}) {
 }
 
 async function publishBank() {
-  await importQuestionBank(createDatabase(database.pool), { source: QUESTION_BANK_XLSX, publish: true });
+  await importQuestionBank(createDatabase(database.pool), {
+    source: QUESTION_BANK_XLSX,
+    publish: true,
+  });
 }
 
 beforeAll(async () => {
@@ -168,24 +186,35 @@ describe("chạy dịch", () => {
     const before = await api().get("/api/v1/survey-bank?locale=en").expect(200);
 
     const result = await run().expect(200);
-    expect(result.body).toMatchObject({ configured: true, stoppedReason: null });
+    expect(result.body).toMatchObject({
+      configured: true,
+      stoppedReason: null,
+    });
     for (const locale of ["en", "fr", "zh"]) {
       const progress = result.body.locales[locale];
       expect(progress.total).toBeGreaterThan(300);
       expect(progress.remaining).toBe(0);
     }
-    expect(translator.requests.every((item) => item.texts.length <= 40)).toBe(true);
-    expect(translator.requests.some((item) => item.texts.includes("Môi trường"))).toBe(false);
+    expect(translator.requests.every((item) => item.texts.length <= 40)).toBe(
+      true,
+    );
+    expect(
+      translator.requests.some((item) => item.texts.includes("Môi trường")),
+    ).toBe(false);
 
     const vietnamese = await api().get("/api/v1/survey-bank").expect(200);
-    const english = await api().get("/api/v1/survey-bank?locale=en").expect(200);
+    const english = await api()
+      .get("/api/v1/survey-bank?locale=en")
+      .expect(200);
     expect(english.headers["etag"]).not.toBe(before.headers["etag"]);
     expect(english.body.survey[0].name).toBe("Environmental");
     const viQuestion = vietnamese.body.survey[0].groups[0].questions[0];
     const enQuestion = english.body.survey[0].groups[0].questions[0];
     expect(enQuestion.id).toBe(viQuestion.id);
     expect(enQuestion.text).toBe(`[en] ${viQuestion.text}`);
-    expect(english.body.profile[0].text).toBe(`[en] ${vietnamese.body.profile[0].text}`);
+    expect(english.body.profile[0].text).toBe(
+      `[en] ${vietnamese.body.profile[0].text}`,
+    );
 
     translator.reset();
     const again = await run().expect(200);
@@ -194,10 +223,16 @@ describe("chạy dịch", () => {
 
   it("dịch bài đã đăng và nhãn số liệu, bỏ qua bản nháp", async () => {
     await createPost();
-    await createPost({ slug: "nhap", title: "Bản nháp bí mật", status: "draft" });
+    await createPost({
+      slug: "nhap",
+      title: "Bản nháp bí mật",
+      status: "draft",
+    });
     await saveStats(STAT_LABEL);
 
-    const untranslated = await api().get("/api/v1/posts/tin-tuc/bai-dich?locale=en").expect(200);
+    const untranslated = await api()
+      .get("/api/v1/posts/tin-tuc/bai-dich?locale=en")
+      .expect(200);
     expect(untranslated.body.title).toBe("Bài cần dịch");
 
     const result = await run({ locale: "en" }).expect(200);
@@ -205,9 +240,13 @@ describe("chạy dịch", () => {
     expect(await row("Bản nháp bí mật", "en")).toBeUndefined();
     expect((await row("Bài cần dịch", "fr"))?.auto_text).toBeNull();
 
-    const detail = await api().get("/api/v1/posts/tin-tuc/bai-dich?locale=en").expect(200);
+    const detail = await api()
+      .get("/api/v1/posts/tin-tuc/bai-dich?locale=en")
+      .expect(200);
     expect(detail.body.title).toBe("[en] Bài cần dịch");
-    expect(detail.body.body.content[0].content[0].text).toBe("[en] Đoạn mở đầu ");
+    expect(detail.body.body.content[0].content[0].text).toBe(
+      "[en] Đoạn mở đầu ",
+    );
     expect(detail.body.body.content[0].content[1]).toMatchObject({
       text: "[en] in đậm",
       marks: [{ type: "bold" }],
@@ -220,7 +259,10 @@ describe("chạy dịch", () => {
     const list = await api().get("/api/v1/posts?locale=en").expect(200);
     expect(list.body.posts[0].summary).toBe("[en] Tóm tắt cần dịch");
     const stats = await api().get("/api/v1/stats?locale=en").expect(200);
-    expect(stats.body.items[0]).toEqual({ value: "120+", label: `[en] ${STAT_LABEL}` });
+    expect(stats.body.items[0]).toEqual({
+      value: "120+",
+      label: `[en] ${STAT_LABEL}`,
+    });
   });
 
   it("câu trả về không hợp lệ thì chờ rồi mới thử lại", async () => {
@@ -229,7 +271,11 @@ describe("chạy dịch", () => {
 
     const first = await run({ locale: "en" }).expect(200);
     expect(first.body.locales.en.remaining).toBe(1);
-    expect(await row(STAT_LABEL, "en")).toMatchObject({ auto_text: null, failed_attempts: 1, waiting: true });
+    expect(await row(STAT_LABEL, "en")).toMatchObject({
+      auto_text: null,
+      failed_attempts: 1,
+      waiting: true,
+    });
 
     const waiting = await run({ locale: "en" }).expect(200);
     expect(waiting.body.requests).toBe(0);
@@ -237,44 +283,63 @@ describe("chạy dịch", () => {
     translator.rejected.clear();
     const retried = await run({ locale: "en", retryFailed: true }).expect(200);
     expect(retried.body.locales.en.remaining).toBe(0);
-    expect(await row(STAT_LABEL, "en")).toMatchObject({ failed_attempts: 0, waiting: null });
+    expect(await row(STAT_LABEL, "en")).toMatchObject({
+      failed_attempts: 0,
+      waiting: null,
+    });
   });
 
   it("dừng khi nhà cung cấp báo quá hạn mức hoặc lỗi, không tính là lỗi của câu", async () => {
     await saveStats(STAT_LABEL);
     translator.failure = new TranslatorError("quá hạn mức", true);
     const limited = await run().expect(200);
-    expect(limited.body).toMatchObject({ stoppedReason: "rate_limited", requests: 1 });
+    expect(limited.body).toMatchObject({
+      stoppedReason: "rate_limited",
+      requests: 1,
+    });
 
     translator.failure = new TranslatorError("hỏng");
     const failed = await run().expect(200);
     expect(failed.body.stoppedReason).toBe("error");
-    expect(await row(STAT_LABEL, "en")).toMatchObject({ auto_text: null, failed_attempts: 0 });
+    expect(await row(STAT_LABEL, "en")).toMatchObject({
+      auto_text: null,
+      failed_attempts: 0,
+    });
   });
 
   it("không chạy chồng hai lượt", async () => {
     const client = await database.pool.connect();
     try {
-      await client.query("select pg_advisory_lock(hashtext('translation:run'))");
+      await client.query(
+        "select pg_advisory_lock(hashtext('translation:run'))",
+      );
       const busy = await run().expect(409);
       expect(busy.body.error.code).toBe("translation_running");
       await run({ prune: true }).expect(409);
     } finally {
-      await client.query("select pg_advisory_unlock(hashtext('translation:run'))");
+      await client.query(
+        "select pg_advisory_unlock(hashtext('translation:run'))",
+      );
       client.release();
     }
   });
 
   it("việc nền dịch phần còn thiếu", async () => {
     await saveStats(STAT_LABEL);
-    expect(await testApp.app.get(JobScheduler).runOnce("translate-content")).toBe("ran");
+    expect(
+      await testApp.app.get(JobScheduler).runOnce("translate-content"),
+    ).toBe("ran");
     expect((await row(STAT_LABEL, "zh"))?.auto_text).toBe(`[zh] ${STAT_LABEL}`);
   });
 
   it("chỉ vai trò nội dung được dùng và từ chối tham số lạ", async () => {
     await api().get("/api/v1/admin/translations?locale=en").expect(401);
     const ops = await adminSession(testApp.app, database.pool, "ops");
-    await api().post("/api/v1/admin/translations/run").set("Cookie", ops).send({}).expect(403);
+    await api()
+      .post("/api/v1/admin/translations/run")
+      .set("Cookie", ops)
+      .send({})
+      .expect(403);
     await run({ locale: "vi" }).expect(400);
     await run({ other: true }).expect(400);
   });
@@ -291,7 +356,10 @@ describe("bản dịch sửa tay", () => {
       .set("Cookie", editor)
       .expect(200);
     expect(listed.body).toMatchObject({ total: 1, configured: true });
-    expect(listed.body.items[0]).toMatchObject({ sourceText: STAT_LABEL, status: "auto" });
+    expect(listed.body.items[0]).toMatchObject({
+      sourceText: STAT_LABEL,
+      status: "auto",
+    });
 
     await setManual("en", STAT_LABEL, "Participating businesses").expect(200);
     await setManual("en", "Môi trường", "Environment").expect(200);
@@ -300,8 +368,12 @@ describe("bản dịch sửa tay", () => {
     const posts = await api().get("/api/v1/posts?locale=en").expect(200);
     expect(posts.body.posts[0].title).toBe("Environment");
 
-    const dictionary = await api().get("/api/v1/translations?locale=en").expect(200);
-    expect(dictionary.body.items[hashText(STAT_LABEL)]).toBe("Participating businesses");
+    const dictionary = await api()
+      .get("/api/v1/translations?locale=en")
+      .expect(200);
+    expect(dictionary.body.items[hashText(STAT_LABEL)]).toBe(
+      "Participating businesses",
+    );
     expect(dictionary.body.items[hashText("Môi trường")]).toBe("Environment");
     expect(dictionary.body.items[hashText("Xã hội")]).toBe("Social");
     await api()
@@ -355,7 +427,11 @@ describe("dọn bản dịch thừa", () => {
     await publishBank();
     await saveStats("Nhãn cũ thứ nhất");
     await run({ locale: "en" }).expect(200);
-    await createPost({ slug: "nhap", title: "Bản nháp còn giữ", status: "draft" });
+    await createPost({
+      slug: "nhap",
+      title: "Bản nháp còn giữ",
+      status: "draft",
+    });
     await database.pool.query(
       "insert into translations (source_hash, locale, source_text, auto_text) values ($1, 'en', $2, 'Kept draft')",
       [hashText("Bản nháp còn giữ"), "Bản nháp còn giữ"],
@@ -363,15 +439,21 @@ describe("dọn bản dịch thừa", () => {
     await setManual("fr", "Nhãn cũ thứ nhất", "Ancien libellé").expect(200);
     await saveStats("Nhãn mới");
 
-    expect(await testApp.app.get(JobScheduler).runOnce("prune-translations")).toBe("ran");
+    expect(
+      await testApp.app.get(JobScheduler).runOnce("prune-translations"),
+    ).toBe("ran");
     expect(await row("Nhãn cũ thứ nhất", "en")).toBeDefined();
 
     const pruned = await run({ prune: true }).expect(200);
     expect(pruned.body).toEqual({ removed: 2, keptManual: 1, skipped: false });
     expect(await row("Nhãn cũ thứ nhất", "en")).toBeUndefined();
-    expect((await row("Nhãn cũ thứ nhất", "fr"))?.manual_text).toBe("Ancien libellé");
+    expect((await row("Nhãn cũ thứ nhất", "fr"))?.manual_text).toBe(
+      "Ancien libellé",
+    );
     expect(await row("Bản nháp còn giữ", "en")).toBeDefined();
-    expect((await rows("select 1 from translations")).length).toBeGreaterThan(300);
+    expect((await rows("select 1 from translations")).length).toBeGreaterThan(
+      300,
+    );
   });
 
   it("không xóa gì khi chưa có bộ câu hỏi xuất bản", async () => {
@@ -388,7 +470,9 @@ describe("dọn bản dịch thừa", () => {
 describe("cấu hình", () => {
   it("chưa có khóa Gemini thì chỉ đồng bộ câu nguồn", async () => {
     await saveStats(STAT_LABEL);
-    const plain = await createTestApp(database.url, { STORAGE_DIR: storageDir });
+    const plain = await createTestApp(database.url, {
+      STORAGE_DIR: storageDir,
+    });
     try {
       const cookie = await adminSession(plain.app, database.pool, "content");
       const result = await request(plain.app.getHttpServer())
@@ -396,9 +480,17 @@ describe("cấu hình", () => {
         .set("Cookie", cookie)
         .send({})
         .expect(200);
-      expect(result.body).toMatchObject({ configured: false, requests: 0, stoppedReason: null });
-      expect(result.body.locales.en).toEqual({ total: 1, translated: 0, remaining: 1 });
-      expect(await rows("select 1 from translations")).toHaveLength(3);
+      expect(result.body).toMatchObject({
+        configured: false,
+        requests: 0,
+        stoppedReason: null,
+      });
+      expect(result.body.locales.en).toEqual({
+        total: 10,
+        translated: 3,
+        remaining: 7,
+      });
+      expect(await rows("select 1 from translations")).toHaveLength(30);
     } finally {
       await plain.close();
     }
@@ -418,7 +510,10 @@ describe("cấu hình", () => {
         .set("Cookie", cookie)
         .send({})
         .expect(200);
-      expect(result.body).toMatchObject({ stoppedReason: "daily_limit", requests: 1 });
+      expect(result.body).toMatchObject({
+        stoppedReason: "daily_limit",
+        requests: 1,
+      });
       expect(translator.requests).toHaveLength(1);
     } finally {
       await limited.close();

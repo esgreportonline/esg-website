@@ -27,6 +27,7 @@ export const FILE_KINDS = [
   "post_cover",
   "learning_media",
   "practice_file",
+  "press_video",
 ] as const;
 export const EVIDENCE_REVIEW_STATUSES = ["pending", "valid", "invalid", "unchecked"] as const;
 export const EVIDENCE_REVIEW_REASONS = [
@@ -71,6 +72,8 @@ export const INQUIRY_PRIORITIES = ["normal", "high", "urgent"] as const;
 export const CONTACT_CONSENTS = ["yes", "no", "unconfirmed"] as const;
 export const POST_STATUSES = ["draft", "published"] as const;
 export const POST_SECTION_CODES = ["thanh-tuu", "tin-tuc"] as const;
+export const PRESS_KINDS = ["video", "article"] as const;
+export const FEATURED_CLIENT_DISPLAY_MODES = ["tabs", "all"] as const;
 export const EMAIL_STATUSES = ["pending", "sent", "failed"] as const;
 export const CARE_STATUSES = ["new", "contacting", "following_up", "converted", "closed"] as const;
 export const FEEDBACK_KINDS = ["direct", "invite"] as const;
@@ -112,6 +115,8 @@ export type InquiryPriority = (typeof INQUIRY_PRIORITIES)[number];
 export type ContactConsent = (typeof CONTACT_CONSENTS)[number];
 export type PostStatus = (typeof POST_STATUSES)[number];
 export type PostSectionCode = (typeof POST_SECTION_CODES)[number];
+export type PressKind = (typeof PRESS_KINDS)[number];
+export type FeaturedClientDisplayMode = (typeof FEATURED_CLIENT_DISPLAY_MODES)[number];
 export type EmailStatus = (typeof EMAIL_STATUSES)[number];
 export type CareStatus = (typeof CARE_STATUSES)[number];
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];

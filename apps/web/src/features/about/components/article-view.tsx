@@ -3,6 +3,7 @@
 import { LocaleLink as Link, useT } from "@/features/locale";
 
 import { postPath } from "../constants";
+import { categoryText } from "../lib/category-text";
 import type { Post } from "../types";
 import { Cover } from "./cover";
 import { LikeButton } from "./like-button";
@@ -20,7 +21,7 @@ export function ArticleView({ post, related }: ArticleViewProps) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <article className="min-w-0">
-        <Tag>{t(post.category)}</Tag>
+        <Tag>{categoryText(post, t)}</Tag>
         <h1 className="mt-4 text-4xl font-bold leading-tight text-primary-800">
           {post.title}
         </h1>

@@ -2,6 +2,7 @@
 
 import {
   featuredClientsInputSchema,
+  type FeaturedClientDisplayMode,
   type FeaturedClientLogo,
   type FeaturedClientTab,
   type FeaturedClientsInput,
@@ -63,6 +64,7 @@ export function FeaturedClientsEditor({ initial, onSaved }: FeaturedClientsEdito
 
   function changeTab(tabId: string, change: (tab: FeaturedClientTab) => FeaturedClientTab) {
     setConfig((current) => ({
+      ...current,
       tabs: current.tabs.map((tab) => (tab.id === tabId ? change(tab) : tab)),
     }));
   }
@@ -70,16 +72,16 @@ export function FeaturedClientsEditor({ initial, onSaved }: FeaturedClientsEdito
   function addTab() {
     setConfig((current) => {
       const id = uniqueId("tab", new Set(current.tabs.map((tab) => tab.id)));
-      return { tabs: [...current.tabs, { id, name: "", logos: [] }] };
+      return { ...current, tabs: [...current.tabs, { id, name: "", logos: [] }] };
     });
   }
 
   function moveTab(index: number, direction: -1 | 1) {
-    setConfig((current) => ({ tabs: moveItem(current.tabs, index, direction) }));
+    setConfig((current) => ({ ...current, tabs: moveItem(current.tabs, index, direction) }));
   }
 
   function removeTab(tabId: string) {
-    setConfig((current) => ({ tabs: current.tabs.filter((tab) => tab.id !== tabId) }));
+    setConfig((current) => ({ ...current, tabs: current.tabs.filter((tab) => tab.id !== tabId) }));
   }
 
   function addLogos(tabId: string, items: readonly NewLogo[]) {
@@ -92,6 +94,7 @@ export function FeaturedClientsEditor({ initial, onSaved }: FeaturedClientsEdito
         created.push({ id, name: item.name, logoUrl: item.logoUrl });
       }
       return {
+        ...current,
         tabs: current.tabs.map((tab) => (tab.id === tabId ? { ...tab, logos: [...tab.logos, ...created] } : tab)),
       };
     });
@@ -131,8 +134,49 @@ export function FeaturedClientsEditor({ initial, onSaved }: FeaturedClientsEdito
     }
   }
 
+  const modes: readonly { value: FeaturedClientDisplayMode; title: string; hint: string }[] = [
+    {
+      value: "tabs",
+      title: "Chia tab theo ngành nghề",
+      hint: "Khách hàng xem từng tab ngành nghề. Nên chọn khi đã có nhiều logo.",
+    },
+    {
+      value: "all",
+      title: "Hiện tất cả logo",
+      hint: "Hiện toàn bộ logo cùng lúc, không chia tab, theo thứ tự các tab bên dưới. Nên chọn khi còn ít logo.",
+    },
+  ];
+
   return (
     <div className="space-y-4">
+      <fieldset className="rounded-card border border-border bg-surface p-4">
+        <legend className="px-1 text-base font-semibold">Giao diện trên trang web</legend>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          {modes.map((mode) => (
+            <label
+              key={mode.value}
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 has-[:checked]:border-primary-700 has-[:checked]:bg-primary-50"
+            >
+              <input
+                type="radio"
+                name="featured-display-mode"
+                value={mode.value}
+                checked={config.displayMode === mode.value}
+                onChange={() => setConfig((current) => ({ ...current, displayMode: mode.value }))}
+                className="mt-1 size-4 accent-primary-700"
+              />
+              <span>
+                <span className="block text-sm font-semibold">{mode.title}</span>
+                <span className="mt-0.5 block text-sm text-muted">{mode.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          Dù chọn giao diện nào, ở đây bạn vẫn quản lý logo theo tab ngành nghề và đổi thứ tự như bình thường.
+        </p>
+      </fieldset>
+
       <section aria-labelledby="clients-tabs" className="space-y-3">
         <h2 id="clients-tabs" className="text-base font-semibold">
           Các tab ngành nghề

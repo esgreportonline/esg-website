@@ -12,7 +12,8 @@ import { z } from "zod";
 import type { Locale } from "@/features/locale";
 import { ServerApiError, serverApiJson } from "@/server/api-server";
 
-import type { AchievementStats, Post, PostSection } from "../types";
+import { DEFAULT_CATEGORY_CODES, DEFAULT_CATEGORY_OPTIONS } from "../constants";
+import type { AchievementStats, CategoryOption, Post, PostSection } from "../types";
 
 const REVALIDATE_SECONDS = 60;
 
@@ -21,6 +22,8 @@ const summarySchema = z.object({
   section: z.enum(POST_SECTIONS),
   slug: z.string().min(1),
   category: z.string(),
+  categoryCode: z.string().default(""),
+  categoryLabel: z.string().nullable().default(null),
   title: z.string(),
   summary: z.string(),
   coverUrl: z.string(),
@@ -63,6 +66,8 @@ function toPost(value: z.infer<typeof summarySchema>, body: Post["body"]): Post 
     slug: value.slug,
     section: value.section,
     category: value.category,
+    categoryCode: value.categoryCode === "" ? (DEFAULT_CATEGORY_CODES[value.category] ?? "") : value.categoryCode,
+    categoryLabel: value.categoryLabel,
     title: value.title,
     summary: value.summary,
     coverUrl: value.coverUrl === "" ? null : value.coverUrl,
@@ -118,6 +123,28 @@ export async function getPost(
     return null;
   }
   return toPost(parsed.data, sanitizeRichDoc(payload["body"]));
+}
+
+const categoryOptionSchema = z.object({
+  code: z.string().min(1),
+  name: z.string().min(1),
+  label: z.string().nullable(),
+});
+
+export async function getCategoryOptions(
+  section: PostSection,
+  locale: Locale = "vi",
+): Promise<CategoryOption[]> {
+  try {
+    const payload = await fetchWithStale(`/post-categories?locale=${locale}`);
+    const list = z
+      .array(categoryOptionSchema)
+      .safeParse(isRecord(payload) ? payload[section] : null);
+    return list.success && list.data.length > 0 ? list.data : DEFAULT_CATEGORY_OPTIONS[section];
+  } catch (error) {
+    console.error(error);
+    return DEFAULT_CATEGORY_OPTIONS[section];
+  }
 }
 
 export async function getAchievementStats(

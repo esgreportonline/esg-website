@@ -2,6 +2,7 @@ import { LocaleLink as Link, useT } from "@/features/locale";
 import { cn } from "@/lib/cn";
 
 import { postPath } from "../constants";
+import { categoryText } from "../lib/category-text";
 import type { Post } from "../types";
 import { Cover } from "./cover";
 import { Tag } from "./tag";
@@ -28,7 +29,7 @@ export function PostCard({
       </Link>
       {showTag ? (
         <div>
-          <Tag>{t(post.category)}</Tag>
+          <Tag>{categoryText(post, t)}</Tag>
         </div>
       ) : null}
       <h3

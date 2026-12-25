@@ -17,6 +17,7 @@ import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import {
   featuredClientLogos,
+  featuredClientSettings,
   featuredClientTabs,
   files,
   type Locale,
@@ -49,17 +50,23 @@ export class FeaturedClientsService {
       config.tabs.map((tab) => tab.name).filter((text) => text !== ""),
     );
     return {
+      displayMode: config.displayMode,
       tabs: config.tabs.map((tab) => ({ ...tab, name: map.get(tab.name) ?? tab.name })),
     };
   }
 
   async current(): Promise<AdminFeaturedClients> {
-    const [tabs, logos] = await Promise.all([
+    const [tabs, logos, [settings]] = await Promise.all([
       this.db.select().from(featuredClientTabs).orderBy(asc(featuredClientTabs.position)),
       this.db.select().from(featuredClientLogos).orderBy(asc(featuredClientLogos.position)),
+      this.db.select().from(featuredClientSettings).limit(1),
     ]);
+    const displayMode = settings?.displayMode ?? "tabs";
     if (tabs.length === 0) {
-      return { config: EMPTY_FEATURED_CLIENTS, updatedAt: null };
+      return {
+        config: { ...EMPTY_FEATURED_CLIENTS, displayMode },
+        updatedAt: settings?.updatedAt.toISOString() ?? null,
+      };
     }
     const byTab = new Map<string, { id: string; name: string; logoUrl: string }[]>();
     for (const logo of logos) {
@@ -67,10 +74,15 @@ export class FeaturedClientsService {
       list.push({ id: logo.code, name: logo.name, logoUrl: postImagePath(logo.fileId) });
       byTab.set(logo.tabId, list);
     }
-    const stamps = [...tabs.map((tab) => tab.updatedAt), ...logos.map((logo) => logo.createdAt)];
+    const stamps = [
+      ...tabs.map((tab) => tab.updatedAt),
+      ...logos.map((logo) => logo.createdAt),
+      ...(settings === undefined ? [] : [settings.updatedAt]),
+    ];
     const latest = stamps.reduce((a, b) => (a.getTime() >= b.getTime() ? a : b));
     return {
       config: {
+        displayMode,
         tabs: tabs.map((tab) => ({ id: tab.code, name: tab.name, logos: byTab.get(tab.id) ?? [] })),
       },
       updatedAt: latest.toISOString(),
@@ -95,6 +107,13 @@ export class FeaturedClientsService {
       const previous = await tx.select({ fileId: featuredClientLogos.fileId }).from(featuredClientLogos);
       const nextSet = new Set(nextIds);
       const removed = [...new Set(previous.map((row) => row.fileId))].filter((id) => !nextSet.has(id));
+      await tx
+        .insert(featuredClientSettings)
+        .values({ singleton: true, displayMode: config.displayMode })
+        .onConflictDoUpdate({
+          target: featuredClientSettings.singleton,
+          set: { displayMode: config.displayMode, updatedAt: new Date() },
+        });
       await tx.delete(featuredClientTabs);
       for (const [tabIndex, tab] of config.tabs.entries()) {
         const [row] = await tx
@@ -126,6 +145,7 @@ export class FeaturedClientsService {
           entity: "featured_clients",
           entityId: FEATURED_CLIENTS_KEY,
           meta: {
+            displayMode: config.displayMode,
             tabs: config.tabs.length,
             logos: config.tabs.reduce((sum, tab) => sum + tab.logos.length, 0),
           },

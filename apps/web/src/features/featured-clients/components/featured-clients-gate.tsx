@@ -7,7 +7,8 @@ import { ABOUT_PATH } from "@/features/about/constants";
 
 export function FeaturedClientsGate({ children }: { children: ReactNode }) {
   const pathname = useBarePathname().replace(/\/+$/, "");
-  if (pathname !== ABOUT_PATH && pathname !== `${ABOUT_PATH}/tin-tuc`) {
+  const visible = [ABOUT_PATH, `${ABOUT_PATH}/tin-tuc`, `${ABOUT_PATH}/bao-chi`];
+  if (!visible.includes(pathname)) {
     return null;
   }
   return <>{children}</>;

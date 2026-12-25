@@ -49,7 +49,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 
 | Bảng | Cột chính | Ghi chú |
 | --- | --- | --- |
-| `files` | `id`, `storage_key`, `kind` (`logo`/`evidence`/`export_pdf`/`export_docx`/`post_image`/`post_cover`), `mime`, `size`, `sha256`, `owner_user_id`, `original_name`, `referenced_at`, `deleted_at` | `storage_key` duy nhất; tệp chưa được tham chiếu sau 24 giờ bị dọn |
+| `files` | `id`, `storage_key`, `kind` (`logo`/`evidence`/`export_pdf`/`export_docx`/`post_image`/`post_cover`/`press_video`), `mime`, `size`, `sha256`, `owner_user_id`, `original_name`, `referenced_at`, `deleted_at` | `storage_key` duy nhất; tệp chưa được tham chiếu sau 24 giờ bị dọn |
 | `evidence_files` | `id`, `report_id`, `question_code`, `file_id`, `uploaded_by_user_id` | `(report_id, question_code, file_id)` duy nhất; tối đa số tệp theo QĐ-01; chỉ người dùng đã xác thực |
 | `evidence_reviews` | `id`, `evidence_file_id`, `status` (`pending`/`valid`/`invalid`/`unchecked`), `reason`, `confidence`, `note`, `model`, `prompt_version`, `attempts`, `reviewed_at` | `evidence_file_id` duy nhất; xóa theo `evidence_files`; xem `ai-kiem-tra-minh-chung.md` (migration `0012`, 21/12/2026) |
 
@@ -69,6 +69,9 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | `reference_placements` | `placement` (`general`/`strip`/`group_e`/`group_s`/`group_g`), `standard_id` (`cascade`), `position` | Vị trí hiển thị của chuẩn; khóa chính `(placement, standard_id)`, duy nhất `(placement, position)` |
 | `reference_group_extras` | `group_code` (`E`/`S`/`G`), `extra`, `updated_at` | Dòng chữ bổ sung dưới mỗi nhóm môi trường, xã hội, quản trị |
 | `featured_client_tabs` | `id`, `code` (duy nhất), `name`, `position` (duy nhất), `created_at`, `updated_at` | Tab ngành nghề của khối khách hàng và đối tác (migration `0013`), thay khóa `featured-clients` |
+| `featured_client_settings` | `singleton` (khóa, luôn `true`), `display_mode` (`tabs` hoặc `all`), `updated_at` | Một dòng duy nhất: chế độ hiển thị khối khách hàng, đối tác trên website (migration `0020`) |
+| `post_categories` | `id`, `code` (duy nhất, mã ASCII cố định, không đổi khi đổi tên), `section` (`thanh-tuu`/`tin-tuc`), `name`, `position`, `created_at`, `updated_at` | Chuyên mục bài viết do quản trị viên quản lý; duy nhất `(section, name)`; `posts.category_id` trỏ tới đây (`restrict`), cột `posts.category` cũ giữ lại một bản phát hành, không còn đọc, ghi |
+| `press_items` | `id`, `code` (duy nhất), `kind` (`video`/`article`), `title`, `source`, `description`, `article_url`, `video_file_id` (khóa ngoại `files`, `cascade`), `video_link`, `position` (duy nhất) | Mục tab Báo chí và Truyền hình; ràng buộc: bài báo có `article_url`, không có video; video có đúng một trong tệp hoặc link |
 | `featured_client_logos` | `id`, `code` (duy nhất), `tab_id` (`cascade`), `file_id` (khóa ngoại `files`, `cascade`), `name`, `position` | Logo thuộc tab; duy nhất `(tab_id, position)` |
 | `translations` | `source_hash`, `locale` (`en`/`fr`/`zh`), `source_text`, `auto_text`, `manual_text`, `failed_attempts`, `retry_after`, `updated_at` | Khóa chính `(source_hash, locale)`; `source_hash` là 16 ký tự đầu của sha256 trên văn bản NFC như hiện tại, để dữ liệu cũ nhập vào nguyên vẹn; thứ tự ưu tiên: `manual_text` > bảng thuật ngữ `apps/api/data/glossary.json` (`exact`) > `auto_text` > tiếng Việt; `failed_attempts` và `retry_after` giãn cách các lần thử lại khi bản máy trả về không hợp lệ (1, 6, 24, 72 giờ, sau 5 lần thì dừng tới khi bấm thử lại) |
 

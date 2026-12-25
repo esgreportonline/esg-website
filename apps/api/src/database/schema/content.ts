@@ -26,6 +26,27 @@ import {
 } from "./enums.js";
 import { files } from "./files.js";
 
+export const postCategories = pgTable(
+  "post_categories",
+  {
+    id: uuidPk(),
+    code: text().notNull(),
+    section: text().$type<PostSectionCode>().notNull(),
+    name: text().notNull(),
+    position: integer().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("post_categories_section_check", oneOf(t.section, POST_SECTION_CODES)),
+    check("post_categories_position_check", sql`${t.position} >= 0`),
+    check("post_categories_name_check", sql`length(btrim(${t.name})) > 0`),
+    uniqueIndex("post_categories_code_key").on(t.code),
+    uniqueIndex("post_categories_section_name_key").on(t.section, t.name),
+    index("post_categories_section_position_idx").on(t.section, t.position),
+  ],
+);
+
 export const posts = pgTable(
   "posts",
   {
@@ -33,7 +54,8 @@ export const posts = pgTable(
     slug: text().notNull(),
     locale: text().$type<Locale>().notNull().default("vi"),
     section: text().$type<PostSectionCode>().notNull().default("tin-tuc"),
-    category: text().notNull().default(""),
+    legacyCategory: text("category").notNull().default(""),
+    categoryId: uuid().references(() => postCategories.id, { onDelete: "restrict" }),
     authorName: text().notNull().default(""),
     readMinutes: integer().notNull().default(1),
     featured: boolean().notNull().default(false),
@@ -61,6 +83,7 @@ export const posts = pgTable(
     uniqueIndex("posts_locale_section_slug_key").on(t.locale, t.section, t.slug),
     index("posts_status_published_at_idx").on(t.status, t.publishedAt.desc()),
     index("posts_cover_file_id_idx").on(t.coverFileId),
+    index("posts_category_id_idx").on(t.categoryId),
   ],
 );
 

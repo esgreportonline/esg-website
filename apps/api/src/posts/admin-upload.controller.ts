@@ -22,7 +22,7 @@ import { firstFile, type UploadedFiles as UploadedFileMap } from "../common/uplo
 import { FILE_RULES } from "../files/file-rules.js";
 import { FilesService } from "../files/files.service.js";
 import { RateLimitService } from "../rate-limit/rate-limit.service.js";
-import { POST_IMAGE_UPLOAD_RATE_LIMIT } from "./posts.constants.js";
+import { POST_IMAGE_UPLOAD_RATE_LIMIT, PRESS_VIDEO_UPLOAD_RATE_LIMIT } from "./posts.constants.js";
 
 @Controller("admin/upload")
 @UseGuards(AdminSessionGuard)
@@ -61,6 +61,40 @@ export class AdminUploadController {
       actorType: "admin",
       actorId: admin.adminId,
       action: "post.image_upload",
+      entity: "file",
+      entityId: stored.id,
+      meta: { size: stored.size, mime: stored.mime },
+      ip: clientIp(request),
+    });
+    return { id: stored.id, url: postImagePath(stored.id) };
+  }
+  @Post("video")
+  @HttpCode(201)
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: "video", maxCount: 1 }], {
+      limits: { fileSize: FILE_RULES.press_video.maxBytes + 1, files: 1, fields: 2, fieldSize: 1000 },
+    }),
+  )
+  async uploadVideo(
+    @UploadedFiles() uploads: UploadedFileMap | undefined,
+    @CurrentAdmin() admin: AdminIdentity,
+    @Req() request: Request,
+  ): Promise<{ id: string; url: string }> {
+    await enforceRate(this.rateLimit, `press-video:${admin.adminId}`, PRESS_VIDEO_UPLOAD_RATE_LIMIT);
+    const file = firstFile(uploads, "video");
+    if (file === null) {
+      throw new AppError(400, "invalid_file", "Vui lòng chọn một video.");
+    }
+    const stored = await this.files.upload({
+      buffer: file.buffer,
+      kind: "press_video",
+      ownerUserId: null,
+      originalName: file.originalname,
+    });
+    await this.audit.record({
+      actorType: "admin",
+      actorId: admin.adminId,
+      action: "press.video_upload",
       entity: "file",
       entityId: stored.id,
       meta: { size: stored.size, mime: stored.mime },
