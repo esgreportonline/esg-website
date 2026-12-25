@@ -64,7 +64,7 @@ export class PostCategoriesService {
         code: postCategories.code,
         section: postCategories.section,
         name: postCategories.name,
-        postCount: sql<number>`(select count(*) from ${posts} where ${posts.categoryId} = ${postCategories.id})::int`,
+        postCount: sql<number>`(select count(*) from posts as counted where counted.category_id = post_categories.id)::int`,
       })
       .from(postCategories)
       .orderBy(asc(postCategories.section), asc(postCategories.position));

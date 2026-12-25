@@ -210,6 +210,9 @@ describe("chuyên mục, báo chí và chế độ logo qua API", () => {
       throw new Error("Thiếu chuyên mục mẫu");
     }
     await api().post("/api/v1/admin/posts").set("Cookie", editor).send(postBody(first.name, "bai-1")).expect(201);
+    const counted = await categories();
+    expect(counted["tin-tuc"].find((item) => item.id === first.id)?.postCount).toBe(1);
+    expect(counted["tin-tuc"].find((item) => item.id === second.id)?.postCount).toBe(0);
     const without = before["tin-tuc"].slice(1).map((item) => ({ id: item.id, name: item.name }));
 
     const blocked = await api()

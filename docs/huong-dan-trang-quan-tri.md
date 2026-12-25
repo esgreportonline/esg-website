@@ -430,6 +430,7 @@ Menu Nội dung → **Chuyên mục bài viết**: thêm, đổi tên, đổi th
 Menu Nội dung → **Báo chí và truyền hình** quản lý tab Báo chí và Truyền hình của trang Về ESG Report Online (nằm giữa Thành tựu và Tin tức).
 
 - Hai loại mục: **Video** và **Bài báo ngoài**. Video đầu tiên là video nổi bật (khung lớn bên trái); bài báo hiện ở danh sách Bài viết về nền tảng bên phải; các video còn lại hiện bên dưới. Đổi thứ tự bằng mũi tên.
+- Mỗi mục là một thẻ đóng/mở: bấm vào tiêu đề để xổ ra hoặc thu lại; mục có sẵn mặc định thu gọn, mục vừa thêm tự mở. Các nút mũi tên và thùng rác nằm ngay trên thẻ.
 - Video: dán thẳng link xem video YouTube, Vimeo hoặc Facebook (không cần lấy mã nhúng), hoặc tải tệp MP4/WEBM tối đa 50 MB. Chỉ dùng một trong hai cách cho mỗi video.
 - Bài báo ngoài: tiêu đề, nguồn, mô tả ngắn và link bài gốc (https), mở trong tab mới.
 - Tiêu đề, nguồn, mô tả được dịch ở mục Bản dịch. Video tải lên mà chưa lưu bị xóa sau 24 giờ; video gỡ khỏi danh sách bị đánh dấu xóa.

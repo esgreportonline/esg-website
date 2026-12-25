@@ -149,9 +149,11 @@ export function FeaturedClientsEditor({ initial, onSaved }: FeaturedClientsEdito
 
   return (
     <div className="space-y-4">
-      <fieldset className="rounded-card border border-border bg-surface p-4">
-        <legend className="px-1 text-base font-semibold">Giao diện trên trang web</legend>
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+      <section aria-labelledby="clients-display" role="group" className="rounded-card border border-border bg-surface p-4">
+        <h2 id="clients-display" className="text-base font-semibold">
+          Giao diện trên trang web
+        </h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {modes.map((mode) => (
             <label
               key={mode.value}
@@ -175,7 +177,7 @@ export function FeaturedClientsEditor({ initial, onSaved }: FeaturedClientsEdito
         <p className="mt-3 text-sm text-muted">
           Dù chọn giao diện nào, ở đây bạn vẫn quản lý logo theo tab ngành nghề và đổi thứ tự như bình thường.
         </p>
-      </fieldset>
+      </section>
 
       <section aria-labelledby="clients-tabs" className="space-y-3">
         <h2 id="clients-tabs" className="text-base font-semibold">
