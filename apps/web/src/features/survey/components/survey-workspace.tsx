@@ -44,6 +44,10 @@ import { useSurveyNavigation } from "../hooks/use-survey-navigation";
 import { clearDraft, getDraftRaw, parseDraft } from "../lib/draft-storage";
 import { restoreDraft } from "../lib/draft-state";
 import { clearBrandTheme } from "../lib/brand-theme-storage";
+import {
+  planSampleEvidence,
+  renderSampleEvidence,
+} from "../lib/sample-evidence";
 import { createSampleAnswers, createSampleCompany } from "../lib/sample-fill";
 import { clearPlan, loadPlan, savePlan } from "../lib/plan-storage";
 import { countCompleted } from "../lib/progress";
@@ -270,8 +274,8 @@ function LoadedSurveyWorkspace({
     savePlan(next);
   }
 
-  const reportExport = useReportExport({ company, entries, answers, logo });
-  const reportPreview = useReportPreview({ company, entries, answers, logo });
+  const reportExport = useReportExport({ company, entries, answers, logo, evidenceReviews });
+  const reportPreview = useReportPreview({ company, entries, answers, logo, evidenceReviews });
   const draftState = useMemo(
     () => getReportDraftState({ company, entries, answers }, t),
     [company, entries, answers, t],
@@ -317,11 +321,23 @@ function LoadedSurveyWorkspace({
       (entry) => entry.group.questions,
     );
     setCompany(sampleCompany);
-    for (const answer of createSampleAnswers(questions)) {
+    const sampleAnswers = createSampleAnswers(questions);
+    for (const answer of sampleAnswers) {
       actions.select(answer.questionId, answer.value);
       actions.setNumber(answer.questionId, answer.number);
       actions.describe(answer.questionId, answer.description);
     }
+    const plans = planSampleEvidence(questions, sampleAnswers);
+    void Promise.all(
+      plans.map((plan, index) => renderSampleEvidence(plan, index)),
+    ).then((files) => {
+      files.forEach((file, index) => {
+        const plan = plans[index];
+        if (file !== null && plan !== undefined) {
+          actions.addEvidence(plan.questionId, file);
+        }
+      });
+    });
   }
 
   function jumpToQuestion(issue: QuestionIssue) {
