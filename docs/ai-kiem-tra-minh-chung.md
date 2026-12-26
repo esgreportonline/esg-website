@@ -2,6 +2,17 @@
 
 Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, hiện trạng thái trên thẻ câu hỏi, đã lên production). **Giai đoạn 2 xong** (đưa kết quả vào báo cáo PDF và Word, mục 8). **Giai đoạn 3 xong** (trang quản trị Minh chứng, ghi đè, công tắc và giới hạn ngày, mục 9; không làm bộ ca thử riêng vì AI tự đọc câu hỏi và minh chứng để đánh giá).
 
+## 0. Luồng mới (giai đoạn 4, backend xong ngày 26/12/2026, web làm ở giai đoạn 2 của đợt này)
+
+- AI chạy **một lượt khi người dùng bấm Tạo hoặc Xuất báo cáo**, không chạy lúc tải lên. Tải lên chỉ giữ tệp, ghi `unchecked/awaiting_report` (hoặc `ai_unavailable` nếu AI tắt).
+- Người đã đăng nhập: `POST /evidence/reviews` với `{ reportCode }` đưa mọi tệp `unchecked` (chưa ghi đè, dưới 5 lượt) của báo cáo vào hàng đợi, trả `{ queued, reserved }`.
+- Người chưa đăng nhập: tệp ở trình duyệt, gửi qua `POST /evidence/screen/start` (xin phiếu, báo số tệp), `POST /evidence/screen` (từng tệp, trả `{status, reason}`), `POST /evidence/screen/finish` (hoàn lượt chưa dùng). Không lưu tệp, không ghi cơ sở dữ liệu; người dùng được nhận diện bằng băm IP. Quản trị không thấy các tệp này.
+- **Giữ chỗ trọn bộ**: hạn mức (hệ thống + người hoặc IP) được trừ trước cho cả lượt. Không đủ cho cả lượt thì không tệp nào được kiểm tra, tất cả ghi `ai_quota`, `reserved=false`; không bao giờ kiểm tra dở dang. Lượt không dùng hết, hoặc lần gọi AI lỗi, được hoàn lại. Phiếu chưa `finish` thì không hoàn.
+- Chuỗi model: danh sách model có thứ tự (trang quản trị), mỗi model giãn cách `spacingMs` giữa hai lần gọi (mặc định 4,5 giây, khoảng 13 lần mỗi phút), gặp 429 thì model nghỉ 60 giây, 5 phút, 30 phút rồi chuyển model kế; chờ tối đa 5 phút (màn hình chưa đăng nhập 120 giây vì proxy cắt ở 180 giây).
+- Hạn mức mặc định: 300 tệp mỗi IP, 300 mỗi người, 2000 toàn hệ thống mỗi 24 giờ. Tính theo **tệp**, không theo báo cáo.
+- Lưu ý một tiến trình API: phiếu, nhịp gọi và thời gian nghỉ model nằm trong bộ nhớ.
+- Phần mô tả bên dưới (mục 2) là luồng cũ kiểm tra lúc tải lên; mục 5 và 9 đã cập nhật số liệu mới.
+
 ## 1. Mục tiêu
 
 Tệp minh chứng người dùng tải lên được AI (Gemini) sàng lọc. Đây là **sàng lọc**, không phải chứng thực: AI xem tệp có đọc được không, có liên quan đến câu hỏi không, có dấu hiệu rõ là mẫu hoặc giả không. Nó không chứng minh được một giấy tờ giả mạo tinh vi. Chữ cho người dùng dùng "chưa xác minh được", không dùng chữ "giả".
@@ -28,7 +39,7 @@ Ghi chú chỉ hiện ở câu có ô minh chứng (câu trả lời Có, Có m�
 - AI trả `invalid` với độ tin cậy từ 60 trở lên → `invalid`. Hằng số `EVIDENCE_REJECT_MIN_CONFIDENCE` ở `packages/shared/src/evidence-review.ts`.
 - AI nghi ngờ nhưng dưới 60 → vẫn `valid` (nghiêng về chấp nhận để tránh loại nhầm).
 - Lý do `invalid`: `blank_or_unreadable`, `unrelated`, `contradicts_answer`, `looks_fabricated`. Chữ giải thích nằm ở web (`features/evidence/lib/review-text.ts`, dịch vi/en/fr/zh); câu `note` AI viết bằng tiếng Việt chỉ lưu cho quản trị, không hiện cho người dùng.
-- Lý do `unchecked`: `ai_unavailable` (chưa bật hoặc chưa có khóa; tệp cũ trước tính năng cũng tính vậy), `ai_quota` (hết hạn mức ngày hoặc Gemini trả 429), `ai_error` (lỗi gọi AI, không đọc được tệp, hoặc việc chờ quá 5 phút do API khởi động lại).
+- Lý do `unchecked`: `awaiting_report` (đã tải lên, chờ bấm tạo báo cáo), `ai_unavailable` (chưa bật hoặc chưa có khóa; tệp cũ trước tính năng cũng tính vậy), `ai_quota` (hết hạn mức ngày hoặc Gemini trả 429), `ai_error` (lỗi gọi AI, không đọc được tệp, hoặc việc chờ quá 5 phút do API khởi động lại).
 - Nội dung tệp và câu hỏi được coi là dữ liệu; chỉ dẫn nằm trong tệp bị bỏ qua.
 
 ## 4. Dữ liệu
@@ -43,8 +54,11 @@ Dọn mồ côi: dòng kiểm tra xóa theo khi xóa tệp minh chứng (`DELETE
 | --- | --- | --- |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_API_BASE_URL` | (dùng chung với dịch) | Khóa, mô hình và địa chỉ Gemini |
 | `EVIDENCE_AI_ENABLED` | `true` | Tắt thì mọi tệp mới ghi `unchecked/ai_unavailable` |
-| `EVIDENCE_AI_DAILY_LIMIT` | `200` | Số tệp kiểm tra tối đa mỗi 24 giờ toàn hệ thống (`0` là tắt) |
-| `EVIDENCE_AI_USER_DAILY_LIMIT` | `60` | Số tệp kiểm tra tối đa mỗi người mỗi 24 giờ |
+| `EVIDENCE_AI_DAILY_LIMIT` | `2000` | Số tệp kiểm tra tối đa mỗi 24 giờ toàn hệ thống (`0` là tắt) |
+| `EVIDENCE_AI_USER_DAILY_LIMIT` | `300` | Số tệp kiểm tra tối đa mỗi người mỗi 24 giờ |
+| `EVIDENCE_AI_IP_DAILY_LIMIT` | `300` | Số tệp tối đa mỗi IP mỗi 24 giờ (người chưa đăng nhập) |
+| `EVIDENCE_AI_SPACING_MS` | `4500` | Giãn cách giữa hai lần gọi cùng một model |
+| `EVIDENCE_AI_MODELS` | (rỗng, dùng `GEMINI_MODEL`) | Danh sách model cách nhau dấu phẩy; trang quản trị ghi đè |
 
 Gói Gemini miễn phí (AI Studio) có hạn mức thấp (theo mô hình, có thể chỉ vài chục lượt mỗi ngày) và Google có thể dùng dữ liệu gửi qua gói này để cải thiện sản phẩm. Hết hạn mức thì tệp chỉ ghi `ai_quota`, không chặn báo cáo. Khi lượng người dùng tăng nên đổi sang khóa có tính phí (chỉ đổi biến môi trường). Quyết định (21/12/2026): không hiện thông báo quyền riêng tư cho người dùng.
 
@@ -73,5 +87,5 @@ Gói Gemini miễn phí (AI Studio) có hạn mức thấp (theo mô hình, có 
 - **Ghi đè** chọn Hợp lệ hoặc Không hợp lệ, bắt buộc nhập lý do từ 5 ký tự; **Bỏ ghi đè** quay về kết quả AI. Kết quả ghi đè được ưu tiên: người dùng bấm kiểm tra lại cũng không đổi, báo cáo dùng kết quả ghi đè. Ghi đè Không hợp lệ hiện cho người dùng "Tệp chưa được chấp nhận sau khi nhân viên xem xét" (lý do `admin_rejected`, không lưu ở cột `reason`).
 - Dữ liệu: bốn cột ghi đè ở `evidence_reviews` (migration `0021`), xóa theo khi xóa tệp minh chứng hoặc báo cáo. Xóa tài khoản quản trị chỉ làm trống người ghi đè.
 - Nhật ký (mục **Lịch sử** của trang): `evidence.override`, `evidence.override_clear`, `evidence.download`. Tải tệp của doanh nghiệp chỉ cho `admin` và `ops`.
-- Trang **Trạng thái và cài đặt** có khung **AI kiểm tra minh chứng**: công tắc bật/tắt, giới hạn mỗi 24 giờ toàn hệ thống và mỗi người. Để trống thì dùng giá trị của `EVIDENCE_AI_ENABLED`, `EVIDENCE_AI_DAILY_LIMIT`, `EVIDENCE_AI_USER_DAILY_LIMIT`. Có hiệu lực ngay.
+- Trang **Trạng thái và cài đặt** có khung **AI kiểm tra minh chứng**: công tắc bật/tắt, giới hạn mỗi 24 giờ toàn hệ thống, mỗi người, mỗi IP, giãn cách giữa hai lần gọi (giây) và danh sách model có thứ tự (thêm, xóa, lên, xuống). Để trống thì dùng giá trị của `EVIDENCE_AI_ENABLED`, `EVIDENCE_AI_DAILY_LIMIT`, `EVIDENCE_AI_USER_DAILY_LIMIT`, `EVIDENCE_AI_IP_DAILY_LIMIT`, `EVIDENCE_AI_SPACING_MS`, `EVIDENCE_AI_MODELS`. Có hiệu lực ngay.
 - Không làm bộ ca thử đo chất lượng riêng (quyết định 26/12/2026): AI đọc câu hỏi và tệp để đánh giá; chất lượng theo dõi qua danh sách và ghi đè của quản trị.

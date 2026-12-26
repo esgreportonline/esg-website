@@ -18,7 +18,7 @@ Quy ước chung:
 | `user_sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `user_agent`, `ip_hash` | `token_hash` duy nhất; xóa theo `user_id` cascade; hết hạn sau 30 ngày |
 | `otp_challenges` | `id`, `email`, `code_hash`, `purpose`, `expires_at`, `attempts`, `consumed_at` | Mã 6 số chỉ lưu băm; hạn 600 giây; tối đa 5 lần thử; gửi lại cách 60 giây; 3 lần/giờ/email |
 | `rate_limits` | `key`, `window_start`, `hits` | Khóa chính `(key, window_start)`; chỉ đếm tần suất thật (đăng nhập, gửi mã, tải lên, kiểm tra lại); thay cho `createRateWindow` trong RAM |
-| `usage_budgets` | `scope`, `subject`, `window_start`, `used`, `created_at`, `updated_at` | Khóa chính `(scope, subject, window_start)`; `scope` thuộc `translation`, `evidence_review`, `evidence_review_user`; `subject` là mã người dùng ở phạm vi theo người, còn lại rỗng. Hạn mức gọi AI theo ngày, tách khỏi `rate_limits` từ migration `0015` |
+| `usage_budgets` | `scope`, `subject`, `window_start`, `used`, `created_at`, `updated_at` | Khóa chính `(scope, subject, window_start)`; `scope` thuộc `translation`, `evidence_review`, `evidence_review_user`, `evidence_review_ip`; `subject` là mã người dùng (hoặc băm IP) ở phạm vi theo người hoặc IP, còn lại rỗng. Giữ chỗ trọn bộ bằng `reserve`, hoàn bằng `release` (migration `0022`, chỉ nới ràng buộc `scope` và `reason`). Hạn mức gọi AI theo ngày, tách khỏi `rate_limits` từ migration `0015` |
 | `admin_users` | `id`, `email`, `name`, `password_hash`, `role`, `active`, `failed_attempts`, `locked_until` | `role` thuộc `admin`, `content`, `ops`; email duy nhất |
 | `admin_sessions` | `id`, `admin_id`, `token_hash`, `expires_at` | Cascade theo `admin_id` |
 
@@ -51,7 +51,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | --- | --- | --- |
 | `files` | `id`, `storage_key`, `kind` (`logo`/`evidence`/`export_pdf`/`export_docx`/`post_image`/`post_cover`/`press_video`), `mime`, `size`, `sha256`, `owner_user_id`, `original_name`, `referenced_at`, `deleted_at` | `storage_key` duy nhất; tệp chưa được tham chiếu sau 24 giờ bị dọn |
 | `evidence_files` | `id`, `report_id`, `question_code`, `file_id`, `uploaded_by_user_id` | `(report_id, question_code, file_id)` duy nhất; tối đa số tệp theo QĐ-01; chỉ người dùng đã xác thực |
-| `evidence_reviews` | `id`, `evidence_file_id`, `status` (`pending`/`valid`/`invalid`/`unchecked`), `reason`, `confidence`, `note`, `model`, `prompt_version`, `attempts`, `reviewed_at`, `override_status` (`valid`/`invalid`/null), `override_note`, `overridden_by_admin_id` (set null khi xóa tài khoản), `overridden_at` | `evidence_file_id` duy nhất; ghi đè do quản trị (migration `0021`, 26/12/2026, chỉ thêm cột); xóa theo `evidence_files`; xem `ai-kiem-tra-minh-chung.md` (migration `0012`, 21/12/2026) |
+| `evidence_reviews` | `id`, `evidence_file_id`, `status` (`pending`/`valid`/`invalid`/`unchecked`), `reason` (thêm `awaiting_report`), `confidence`, `note`, `model`, `prompt_version`, `attempts`, `reviewed_at`, `override_status` (`valid`/`invalid`/null), `override_note`, `overridden_by_admin_id` (set null khi xóa tài khoản), `overridden_at` | `evidence_file_id` duy nhất; ghi đè do quản trị (migration `0021`, 26/12/2026, chỉ thêm cột); xóa theo `evidence_files`; xem `ai-kiem-tra-minh-chung.md` (migration `0012`, 21/12/2026) |
 
 ## 5. CRM, phản hồi, nội dung
 

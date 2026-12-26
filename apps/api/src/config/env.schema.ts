@@ -59,8 +59,14 @@ const baseEnvSchema = z.object({
   LEARNING_ALLOW_PENDING_CONTENT: booleanFromString.default(false),
   TRANSLATION_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
   EVIDENCE_AI_ENABLED: booleanFromString.default(true),
-  EVIDENCE_AI_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(200),
-  EVIDENCE_AI_USER_DAILY_LIMIT: z.coerce.number().int().min(0).max(10_000).default(60),
+  EVIDENCE_AI_DAILY_LIMIT: z.coerce.number().int().min(0).max(100_000).default(2000),
+  EVIDENCE_AI_USER_DAILY_LIMIT: z.coerce.number().int().min(0).max(10_000).default(300),
+  EVIDENCE_AI_IP_DAILY_LIMIT: z.coerce.number().int().min(0).max(10_000).default(300),
+  EVIDENCE_AI_SPACING_MS: z.coerce.number().int().min(0).max(60_000).default(4500),
+  EVIDENCE_AI_MODELS: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9._-]{1,63}(,[a-z0-9][a-z0-9._-]{1,63})*$/, { message: "danh sách model cách nhau bằng dấu phẩy, không có dấu cách" })
+    .optional(),
 });
 
 export const envSchema = baseEnvSchema

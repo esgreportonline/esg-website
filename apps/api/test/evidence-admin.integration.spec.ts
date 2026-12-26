@@ -138,6 +138,11 @@ async function uploadRejected(): Promise<{
     .field("questionCode", await firstQuestionCode())
     .attach("file", PDF, { filename: "mc.pdf" })
     .expect(200);
+  await api()
+    .post("/api/v1/evidence/reviews")
+    .set("Cookie", owner)
+    .send({ reportCode })
+    .expect(200);
   const [item] = await settle(owner, reportCode);
   return { owner, reportCode, id: item?.id ?? "" };
 }
@@ -291,6 +296,11 @@ describe("Quản trị minh chứng", () => {
       .field("questionCode", await firstQuestionCode())
       .attach("file", PDF, { filename: "tot.pdf" })
       .expect(200);
+    await api()
+      .post("/api/v1/evidence/reviews")
+      .set("Cookie", owner)
+      .send({ reportCode })
+      .expect(200);
     const items = await settle(owner, reportCode);
     const good = items.find((item) => item.id !== id);
 
@@ -363,12 +373,18 @@ describe("Quản trị minh chứng", () => {
       .expect(200);
     expect(initial.body).toMatchObject({
       evidenceAiEnabled: true,
-      evidenceAiDailyLimit: 200,
-      evidenceAiUserDailyLimit: 60,
+      evidenceAiDailyLimit: 2000,
+      evidenceAiUserDailyLimit: 300,
+      evidenceAiIpDailyLimit: 300,
+      evidenceAiSpacingMs: 4500,
+      evidenceAiModels: ["gemini-3.5-flash-lite"],
       defaults: {
         evidenceAiEnabled: true,
-        evidenceAiDailyLimit: 200,
-        evidenceAiUserDailyLimit: 60,
+        evidenceAiDailyLimit: 2000,
+        evidenceAiUserDailyLimit: 300,
+        evidenceAiIpDailyLimit: 300,
+        evidenceAiSpacingMs: 4500,
+        evidenceAiModels: ["gemini-3.5-flash-lite"],
       },
     });
 
@@ -405,20 +421,18 @@ describe("Quản trị minh chứng", () => {
       .field("questionCode", await firstQuestionCode())
       .attach("file", PDF, { filename: "b.pdf" })
       .expect(200);
-    await settle(owner, reportCode);
-    await api()
-      .post("/api/v1/evidence")
+    const started = await api()
+      .post("/api/v1/evidence/reviews")
       .set("Cookie", owner)
-      .field("reportCode", reportCode)
-      .field("questionCode", await firstQuestionCode())
-      .attach("file", PDF, { filename: "c.pdf" })
+      .send({ reportCode })
       .expect(200);
+    expect(started.body).toEqual({ queued: 0, reserved: false });
     const items = await settle(owner, reportCode);
-    expect(items.map((item) => item.review.reason).sort()).toEqual([
+    expect(items.map((item) => item.review.reason)).toEqual([
       "ai_quota",
-      "ai_unavailable",
-      "unrelated",
+      "ai_quota",
     ]);
+    expect(fake.calls).toHaveLength(0);
 
     await api()
       .patch("/api/v1/admin/settings")
@@ -430,6 +444,6 @@ describe("Quản trị minh chứng", () => {
       .set("Cookie", admin)
       .send({ evidenceAiUserDailyLimit: null })
       .expect(200);
-    expect(reset.body.evidenceAiUserDailyLimit).toBe(60);
+    expect(reset.body.evidenceAiUserDailyLimit).toBe(300);
   });
 });

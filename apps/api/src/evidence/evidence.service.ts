@@ -20,7 +20,10 @@ import {
   EVIDENCE_REVIEW_MAX_ATTEMPTS,
   MAX_EVIDENCE_PER_QUESTION,
 } from "./evidence.constants.js";
-import { EvidenceReviewService } from "./evidence-review.service.js";
+import {
+  EvidenceReviewService,
+  type ReportReviewStart,
+} from "./evidence-review.service.js";
 
 export interface EvidenceItem {
   id: string;
@@ -95,7 +98,7 @@ export class EvidenceService {
       ownerUserId: user.userId,
       originalName: input.file.originalname,
     });
-    const initial = await this.reviews.initialReview();
+    const initial = await this.reviews.uploadReview();
     let created: { item: EvidenceItem; reviewId: string | null };
     try {
       created = await this.db.transaction(async (tx) => {
@@ -206,6 +209,14 @@ export class EvidenceService {
         }),
       ),
     };
+  }
+
+  async startReviews(
+    user: AuthUser,
+    reportCode: string,
+  ): Promise<ReportReviewStart> {
+    const report = await requireOwnedReport(this.db, reportCode, user.userId);
+    return this.reviews.queueReport(user.userId, report.id);
   }
 
   async recheck(user: AuthUser, evidenceId: string): Promise<EvidenceItem> {

@@ -18,6 +18,9 @@ export interface EvidenceAiSettings {
   enabled: boolean;
   dailyLimit: number;
   userDailyLimit: number;
+  ipDailyLimit: number;
+  spacingMs: number;
+  models: string[];
 }
 
 type SettingsExecutor = Pick<Database, "insert" | "delete">;
@@ -48,12 +51,18 @@ export class SettingsService {
       evidenceAiEnabled: ai.enabled,
       evidenceAiDailyLimit: ai.dailyLimit,
       evidenceAiUserDailyLimit: ai.userDailyLimit,
+      evidenceAiIpDailyLimit: ai.ipDailyLimit,
+      evidenceAiSpacingMs: ai.spacingMs,
+      evidenceAiModels: ai.models,
       defaults: {
         feedbackInviteDelayDays: FEEDBACK_INVITE_DELAY_DAYS,
         inquiryNotifyEmail: this.env.ADMIN_NOTIFY_EMAIL ?? null,
         evidenceAiEnabled: this.env.EVIDENCE_AI_ENABLED,
         evidenceAiDailyLimit: this.env.EVIDENCE_AI_DAILY_LIMIT,
         evidenceAiUserDailyLimit: this.env.EVIDENCE_AI_USER_DAILY_LIMIT,
+        evidenceAiIpDailyLimit: this.env.EVIDENCE_AI_IP_DAILY_LIMIT,
+        evidenceAiSpacingMs: this.env.EVIDENCE_AI_SPACING_MS,
+        evidenceAiModels: this.defaultModels(),
       },
     };
   }
@@ -67,6 +76,9 @@ export class SettingsService {
           SETTING_KEYS.evidenceAiEnabled,
           SETTING_KEYS.evidenceAiDailyLimit,
           SETTING_KEYS.evidenceAiUserDailyLimit,
+          SETTING_KEYS.evidenceAiIpDailyLimit,
+          SETTING_KEYS.evidenceAiSpacingMs,
+          SETTING_KEYS.evidenceAiModels,
         ]),
       );
     return this.evidenceAiFrom(
@@ -87,11 +99,27 @@ export class SettingsService {
       settingsPatchSchema.shape.evidenceAiUserDailyLimit.safeParse(
         stored.get(SETTING_KEYS.evidenceAiUserDailyLimit),
       );
+    const ip = settingsPatchSchema.shape.evidenceAiIpDailyLimit.safeParse(
+      stored.get(SETTING_KEYS.evidenceAiIpDailyLimit),
+    );
+    const spacing = settingsPatchSchema.shape.evidenceAiSpacingMs.safeParse(
+      stored.get(SETTING_KEYS.evidenceAiSpacingMs),
+    );
+    const models = settingsPatchSchema.shape.evidenceAiModels.safeParse(
+      stored.get(SETTING_KEYS.evidenceAiModels),
+    );
     return {
+      ipDailyLimit: ip.data ?? this.env.EVIDENCE_AI_IP_DAILY_LIMIT,
+      spacingMs: spacing.data ?? this.env.EVIDENCE_AI_SPACING_MS,
+      models: models.data ?? this.defaultModels(),
       enabled: enabled.data ?? this.env.EVIDENCE_AI_ENABLED,
       dailyLimit: daily.data ?? this.env.EVIDENCE_AI_DAILY_LIMIT,
       userDailyLimit: perUser.data ?? this.env.EVIDENCE_AI_USER_DAILY_LIMIT,
     };
+  }
+
+  private defaultModels(): string[] {
+    return this.env.EVIDENCE_AI_MODELS?.split(",") ?? [this.env.GEMINI_MODEL];
   }
 
   async write(

@@ -9,6 +9,7 @@ export const REVIEW_REASON_TEXT: Readonly<Record<EvidenceReviewReason, string>> 
   looks_fabricated: msg("Tệp có dấu hiệu là mẫu hoặc chưa hoàn chỉnh."),
   admin_rejected: msg("Tệp chưa được chấp nhận sau khi nhân viên xem xét."),
   ai_unavailable: msg("Tệp này chưa được kiểm tra."),
+  awaiting_report: msg("Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo."),
   ai_quota: msg("Hệ thống đang bận nên chưa kiểm tra được tệp này."),
   ai_error: msg("Chưa kiểm tra được tệp này."),
 };

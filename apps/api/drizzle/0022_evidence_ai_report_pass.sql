@@ -1,0 +1,4 @@
+ALTER TABLE "usage_budgets" DROP CONSTRAINT "usage_budgets_scope_check";--> statement-breakpoint
+ALTER TABLE "evidence_reviews" DROP CONSTRAINT "evidence_reviews_reason_check";--> statement-breakpoint
+ALTER TABLE "usage_budgets" ADD CONSTRAINT "usage_budgets_scope_check" CHECK ("usage_budgets"."scope" in ('translation', 'evidence_review', 'evidence_review_user', 'evidence_review_ip'));--> statement-breakpoint
+ALTER TABLE "evidence_reviews" ADD CONSTRAINT "evidence_reviews_reason_check" CHECK ("evidence_reviews"."reason" is null or "evidence_reviews"."reason" in ('blank_or_unreadable', 'unrelated', 'contradicts_answer', 'looks_fabricated', 'ai_unavailable', 'ai_quota', 'ai_error', 'awaiting_report'));

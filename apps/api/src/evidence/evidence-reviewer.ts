@@ -10,6 +10,7 @@ export interface EvidenceReviewRequest {
   evidenceHint: string | null;
   mime: string;
   data: Buffer;
+  maxWaitMs?: number;
 }
 
 export interface EvidenceVerdict {
@@ -17,6 +18,7 @@ export interface EvidenceVerdict {
   confidence: number;
   reason: EvidenceInvalidReason | null;
   note: string;
+  model?: string;
 }
 
 export interface EvidenceReviewer {
@@ -39,7 +41,10 @@ export type EvidenceDecision =
   | { status: "invalid"; reason: EvidenceInvalidReason };
 
 export function decideEvidence(verdict: EvidenceVerdict): EvidenceDecision {
-  if (verdict.verdict === "invalid" && verdict.confidence >= EVIDENCE_REJECT_MIN_CONFIDENCE) {
+  if (
+    verdict.verdict === "invalid" &&
+    verdict.confidence >= EVIDENCE_REJECT_MIN_CONFIDENCE
+  ) {
     return { status: "invalid", reason: verdict.reason ?? "unrelated" };
   }
   return { status: "valid", reason: null };

@@ -1,7 +1,7 @@
 import type { Readable } from "node:stream";
 
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
@@ -18,11 +18,15 @@ import {
   SettingsService,
   type EvidenceAiSettings,
 } from "../settings/settings.service.js";
-import { UsageBudgetService } from "../usage-budget/usage-budget.service.js";
+import {
+  UsageBudgetService,
+  type UsageBudgetRule,
+} from "../usage-budget/usage-budget.service.js";
 import { ConcurrencyLimiter } from "./concurrency-limiter.js";
 import {
   EVIDENCE_REVIEW_BUDGET_WINDOW_SECONDS,
   EVIDENCE_REVIEW_CONCURRENCY,
+  EVIDENCE_REVIEW_MAX_ATTEMPTS,
   EVIDENCE_REVIEW_PROMPT_VERSION,
   EVIDENCE_REVIEW_RETRY_DELAY_MS,
   EVIDENCE_REVIEW_STALE_MINUTES,
@@ -37,7 +41,12 @@ import {
 
 export interface InitialReview {
   status: Extract<EvidenceReviewStatus, "pending" | "unchecked">;
-  reason: Extract<EvidenceReviewReason, "ai_unavailable"> | null;
+  reason: Extract<EvidenceReviewReason, "ai_unavailable" | "awaiting_report"> | null;
+}
+
+export interface ReportReviewStart {
+  queued: number;
+  reserved: boolean;
 }
 
 interface Outcome {
@@ -87,9 +96,102 @@ export class EvidenceReviewService {
       : { status: "unchecked", reason: "ai_unavailable" };
   }
 
-  schedule(reviewId: string, userId: string): void {
+  async uploadReview(): Promise<InitialReview> {
+    return (await this.isAvailable())
+      ? { status: "unchecked", reason: "awaiting_report" }
+      : { status: "unchecked", reason: "ai_unavailable" };
+  }
+
+  async queueReport(
+    userId: string,
+    reportId: string,
+  ): Promise<ReportReviewStart> {
+    if (!(await this.isAvailable())) {
+      return { queued: 0, reserved: false };
+    }
+    const waiting = await this.db
+      .select({ id: evidenceReviews.id })
+      .from(evidenceReviews)
+      .innerJoin(
+        evidenceFiles,
+        eq(evidenceFiles.id, evidenceReviews.evidenceFileId),
+      )
+      .where(
+        and(
+          eq(evidenceFiles.reportId, reportId),
+          eq(evidenceReviews.status, "unchecked"),
+          isNull(evidenceReviews.overrideStatus),
+          lt(evidenceReviews.attempts, EVIDENCE_REVIEW_MAX_ATTEMPTS),
+        ),
+      );
+    if (waiting.length === 0) {
+      return { queued: 0, reserved: true };
+    }
+    const claimed = await this.db
+      .update(evidenceReviews)
+      .set({
+        status: "pending",
+        reason: null,
+        confidence: null,
+        note: null,
+        reviewedAt: null,
+      })
+      .where(
+        and(
+          inArray(
+            evidenceReviews.id,
+            waiting.map((row) => row.id),
+          ),
+          eq(evidenceReviews.status, "unchecked"),
+        ),
+      )
+      .returning({ id: evidenceReviews.id });
+    if (claimed.length === 0) {
+      return { queued: 0, reserved: true };
+    }
+    const ai = await this.settings.evidenceAi();
+    const reserved = await this.budgets.reserve(
+      this.reserveRules(ai, userId),
+      claimed.length,
+    );
+    const ids = claimed.map((row) => row.id);
+    if (!reserved) {
+      await this.db
+        .update(evidenceReviews)
+        .set({ status: "unchecked", reason: "ai_quota", reviewedAt: new Date() })
+        .where(
+          and(
+            inArray(evidenceReviews.id, ids),
+            eq(evidenceReviews.status, "pending"),
+          ),
+        );
+      return { queued: 0, reserved: false };
+    }
+    for (const id of ids) {
+      this.schedule(id, userId, true);
+    }
+    return { queued: ids.length, reserved: true };
+  }
+
+  reserveRules(ai: EvidenceAiSettings, userId: string): UsageBudgetRule[] {
+    return [
+      {
+        scope: "evidence_review",
+        limit: ai.dailyLimit,
+        windowSeconds: EVIDENCE_REVIEW_BUDGET_WINDOW_SECONDS,
+      },
+      {
+        scope: "evidence_review_user",
+        subject: userId,
+        limit: ai.userDailyLimit,
+        windowSeconds: EVIDENCE_REVIEW_BUDGET_WINDOW_SECONDS,
+      },
+    ];
+  }
+
+  schedule(reviewId: string, userId: string, reserved = false): void {
     void this.limiter
-      .run(() => this.process(reviewId, userId))
+      .run(() => this.process(reviewId, userId, reserved))
       .catch((error: unknown) => {
         this.logger.error(
           `Kiểm tra minh chứng ${reviewId} lỗi: ${error instanceof Error ? error.message : "không rõ"}`,
@@ -119,7 +221,23 @@ export class EvidenceReviewService {
       );
   }
 
-  async process(reviewId: string, userId: string): Promise<void> {
+  async process(
+    reviewId: string,
+    userId: string,
+    reserved = false,
+  ): Promise<void> {
+    const outcome = await this.run(reviewId, userId, reserved);
+    if (reserved && outcome === "refund") {
+      const ai = await this.settings.evidenceAi();
+      await this.budgets.release(this.reserveRules(ai, userId), 1);
+    }
+  }
+
+  private async run(
+    reviewId: string,
+    userId: string,
+    reserved: boolean,
+  ): Promise<"done" | "refund"> {
     const [row] = await this.db
       .select({
         status: evidenceReviews.status,
@@ -136,7 +254,7 @@ export class EvidenceReviewService {
       .where(eq(evidenceReviews.id, reviewId))
       .limit(1);
     if (row === undefined || row.status !== "pending") {
-      return;
+      return "refund";
     }
     const reviewer = this.reviewer;
     const ai = await this.settings.evidenceAi();
@@ -146,16 +264,16 @@ export class EvidenceReviewService {
         status: "unchecked",
         reason: "ai_unavailable",
       });
-      return;
+      return "refund";
     }
-    if (!(await this.withinBudget(userId, ai))) {
+    if (!reserved && !(await this.withinBudget(userId, ai))) {
       await this.finish(reviewId, {
         ...EMPTY_OUTCOME,
         status: "unchecked",
         reason: "ai_quota",
         model: reviewer.model,
       });
-      return;
+      return "refund";
     }
     const [question] = await this.db
       .select({ text: questions.text, hint: questions.evidenceHint })
@@ -175,7 +293,7 @@ export class EvidenceReviewService {
         reason: "ai_error",
         model: reviewer.model,
       });
-      return;
+      return "refund";
     }
     let data: Buffer;
     try {
@@ -187,7 +305,7 @@ export class EvidenceReviewService {
         reason: "ai_error",
         model: reviewer.model,
       });
-      return;
+      return "refund";
     }
     const request = {
       questionText: question.text,
@@ -203,7 +321,7 @@ export class EvidenceReviewService {
         reason: "ai_quota",
         model: reviewer.model,
       });
-      return;
+      return "refund";
     }
     if (verdict === "error") {
       await this.finish(reviewId, {
@@ -212,7 +330,7 @@ export class EvidenceReviewService {
         reason: "ai_error",
         model: reviewer.model,
       });
-      return;
+      return "refund";
     }
     const decision = decideEvidence(verdict);
     await this.finish(reviewId, {
@@ -220,8 +338,9 @@ export class EvidenceReviewService {
       reason: decision.reason,
       confidence: verdict.confidence,
       note: verdict.note === "" ? null : verdict.note,
-      model: reviewer.model,
+      model: verdict.model ?? reviewer.model,
     });
+    return "done";
   }
 
   private async callWithRetry(

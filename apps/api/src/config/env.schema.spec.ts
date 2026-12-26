@@ -200,8 +200,13 @@ describe("biến quản trị", () => {
   it("có mặc định cho AI kiểm tra minh chứng và từ chối giá trị sai", () => {
     const env = loadEnv(validSource);
     expect(env.EVIDENCE_AI_ENABLED).toBe(true);
-    expect(env.EVIDENCE_AI_DAILY_LIMIT).toBe(200);
-    expect(env.EVIDENCE_AI_USER_DAILY_LIMIT).toBe(60);
+    expect(env.EVIDENCE_AI_DAILY_LIMIT).toBe(2000);
+    expect(env.EVIDENCE_AI_USER_DAILY_LIMIT).toBe(300);
+    expect(env.EVIDENCE_AI_IP_DAILY_LIMIT).toBe(300);
+    expect(env.EVIDENCE_AI_SPACING_MS).toBe(4500);
+    expect(env.EVIDENCE_AI_MODELS).toBeUndefined();
+    expect(loadEnv({ ...validSource, EVIDENCE_AI_MODELS: "a1,b2.x" }).EVIDENCE_AI_MODELS).toBe("a1,b2.x");
+    expect(() => loadEnv({ ...validSource, EVIDENCE_AI_MODELS: "a1, b2" })).toThrow(/EVIDENCE_AI_MODELS/);
     expect(loadEnv({ ...validSource, EVIDENCE_AI_ENABLED: "false" }).EVIDENCE_AI_ENABLED).toBe(false);
     expect(() => loadEnv({ ...validSource, EVIDENCE_AI_DAILY_LIMIT: "-1" })).toThrow(/EVIDENCE_AI_DAILY_LIMIT/);
   });

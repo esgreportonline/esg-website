@@ -11,7 +11,7 @@ export const EVIDENCE_INVALID_REASONS = [
 
 export const EVIDENCE_ADMIN_REASONS = ["admin_rejected"] as const;
 
-export const EVIDENCE_UNCHECKED_REASONS = ["ai_unavailable", "ai_quota", "ai_error"] as const;
+export const EVIDENCE_UNCHECKED_REASONS = ["ai_unavailable", "ai_quota", "ai_error", "awaiting_report"] as const;
 
 export const EVIDENCE_REVIEW_REASONS = [
   ...EVIDENCE_INVALID_REASONS,

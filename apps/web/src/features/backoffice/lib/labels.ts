@@ -113,6 +113,7 @@ export const EVIDENCE_REASON_LABELS: Readonly<Record<string, string>> = {
   looks_fabricated: "Có dấu hiệu là mẫu hoặc giả",
   admin_rejected: "Nhân viên đã loại",
   ai_unavailable: "AI đang tắt hoặc chưa cấu hình",
+  awaiting_report: "Chờ kiểm tra khi tạo báo cáo",
   ai_quota: "Hết hạn mức AI",
   ai_error: "Lỗi khi gọi AI",
 };
