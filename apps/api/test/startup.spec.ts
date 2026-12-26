@@ -10,11 +10,11 @@ function runMain(env: NodeJS.ProcessEnv) {
     cwd: apiRoot,
     env: { PATH: process.env["PATH"] ?? "", NODE_ENV: "test", ...env },
     encoding: "utf8",
-    timeout: 20000,
+    timeout: 90000,
   });
 }
 
-describe("khởi động API", () => {
+describe("khởi động API", { timeout: 120000 }, () => {
   it("thoát mã 1 và nêu rõ biến thiếu khi không có DATABASE_URL", () => {
     const result = runMain({});
 

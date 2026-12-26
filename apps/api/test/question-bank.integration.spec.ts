@@ -275,6 +275,11 @@ describe("GET /api/v1/survey-bank", () => {
   });
 
   it("giới hạn 120 lượt mỗi phút cho mỗi địa chỉ", async () => {
+    const toNextMinute = 60_000 - (Date.now() % 60_000);
+    if (toNextMinute < 40_000) {
+      await new Promise((resolve) => setTimeout(resolve, toNextMinute + 50));
+    }
+
     await importFixture({ version: "0.1", publish: true });
     const server = testApp.app.getHttpServer();
     const first = await request(server).get("/api/v1/survey-bank");
