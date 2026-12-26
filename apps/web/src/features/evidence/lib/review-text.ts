@@ -7,6 +7,7 @@ export const REVIEW_REASON_TEXT: Readonly<Record<EvidenceReviewReason, string>> 
   unrelated: msg("Nội dung chưa liên quan đến câu hỏi."),
   contradicts_answer: msg("Nội dung chưa khớp với câu trả lời."),
   looks_fabricated: msg("Tệp có dấu hiệu là mẫu hoặc chưa hoàn chỉnh."),
+  admin_rejected: msg("Tệp chưa được chấp nhận sau khi nhân viên xem xét."),
   ai_unavailable: msg("Tệp này chưa được kiểm tra."),
   ai_quota: msg("Hệ thống đang bận nên chưa kiểm tra được tệp này."),
   ai_error: msg("Chưa kiểm tra được tệp này."),

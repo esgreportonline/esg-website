@@ -51,7 +51,7 @@ Khi admin xuất bản một bản nháp, hệ thống kiểm tra tính hợp l�
 | --- | --- | --- |
 | `files` | `id`, `storage_key`, `kind` (`logo`/`evidence`/`export_pdf`/`export_docx`/`post_image`/`post_cover`/`press_video`), `mime`, `size`, `sha256`, `owner_user_id`, `original_name`, `referenced_at`, `deleted_at` | `storage_key` duy nhất; tệp chưa được tham chiếu sau 24 giờ bị dọn |
 | `evidence_files` | `id`, `report_id`, `question_code`, `file_id`, `uploaded_by_user_id` | `(report_id, question_code, file_id)` duy nhất; tối đa số tệp theo QĐ-01; chỉ người dùng đã xác thực |
-| `evidence_reviews` | `id`, `evidence_file_id`, `status` (`pending`/`valid`/`invalid`/`unchecked`), `reason`, `confidence`, `note`, `model`, `prompt_version`, `attempts`, `reviewed_at` | `evidence_file_id` duy nhất; xóa theo `evidence_files`; xem `ai-kiem-tra-minh-chung.md` (migration `0012`, 21/12/2026) |
+| `evidence_reviews` | `id`, `evidence_file_id`, `status` (`pending`/`valid`/`invalid`/`unchecked`), `reason`, `confidence`, `note`, `model`, `prompt_version`, `attempts`, `reviewed_at`, `override_status` (`valid`/`invalid`/null), `override_note`, `overridden_by_admin_id` (set null khi xóa tài khoản), `overridden_at` | `evidence_file_id` duy nhất; ghi đè do quản trị (migration `0021`, 26/12/2026, chỉ thêm cột); xóa theo `evidence_files`; xem `ai-kiem-tra-minh-chung.md` (migration `0012`, 21/12/2026) |
 
 ## 5. CRM, phản hồi, nội dung
 

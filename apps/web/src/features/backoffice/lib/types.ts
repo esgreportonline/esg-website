@@ -145,6 +145,42 @@ export interface FeedbackList {
   averageRating: number | null;
 }
 
+export type EvidenceResult = "valid" | "invalid" | "unchecked" | "pending";
+
+export interface AdminEvidence {
+  id: string;
+  questionCode: string;
+  questionText: string | null;
+  name: string;
+  mime: string;
+  size: number;
+  createdAt: string;
+  reportCode: string;
+  companyId: string;
+  companyName: string;
+  ai: {
+    status: EvidenceResult;
+    reason: string | null;
+    confidence: number | null;
+    note: string | null;
+    model: string | null;
+    reviewedAt: string | null;
+  };
+  override: {
+    status: "valid" | "invalid";
+    note: string;
+    adminName: string | null;
+    at: string | null;
+  } | null;
+  effective: { status: EvidenceResult; reason: string | null };
+}
+
+export interface AdminEvidenceList {
+  items: AdminEvidence[];
+  total: number;
+  counts: Record<EvidenceResult, number>;
+}
+
 export interface Paged<T> {
   items: T[];
   total: number;

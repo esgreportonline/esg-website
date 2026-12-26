@@ -1,6 +1,6 @@
 # AI kiểm tra tệp minh chứng
 
-Trạng thái (21/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, hiện trạng thái trên thẻ câu hỏi). Giai đoạn 2 (đưa kết quả vào báo cáo PDF và Word) và giai đoạn 3 (quản trị, ghi đè kết quả, công tắc, bộ ca thử) chưa làm.
+Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, hiện trạng thái trên thẻ câu hỏi, đã lên production). **Giai đoạn 2 xong** (đưa kết quả vào báo cáo PDF và Word, mục 8). **Giai đoạn 3 xong** (trang quản trị Minh chứng, ghi đè, công tắc và giới hạn ngày, mục 9; không làm bộ ca thử riêng vì AI tự đọc câu hỏi và minh chứng để đánh giá).
 
 ## 1. Mục tiêu
 
@@ -58,3 +58,20 @@ Gói Gemini miễn phí (AI Studio) có hạn mức thấp (theo mô hình, có 
 - Tệp của người chưa xác thực email nằm trong trình duyệt, không qua AI; ở giai đoạn 2 chúng được tính là "chưa kiểm tra".
 - Hàng đợi nằm trong bộ nhớ một tiến trình API; khởi động lại giữa chừng thì dòng `pending` được dọn như mục 4.
 - Chưa có công cụ đo chất lượng. Ca thử tab 19 của bộ câu hỏi dự kiến dùng ở giai đoạn 3.
+
+## 8. Trong báo cáo (giai đoạn 2)
+
+- Báo cáo (PDF, Word, bản xem trước) được tạo ở trình duyệt. Mỗi tệp minh chứng mang trạng thái `valid`, `invalid` hoặc `unchecked` (`pending` và tệp không có dòng kiểm tra tính là `unchecked`) vào `ReportEvidenceInput.review` (`packages/shared/src/report-types.ts`).
+- Tệp `invalid` bị loại hoàn toàn: không vào bảng căn cứ (mã EV-...), không vào mục hình ảnh, không tính vào số tài liệu đính kèm, và câu chỉ có tệp `invalid` ghi "Chưa đính kèm bằng chứng" (kể cả mục nhắc bổ sung căn cứ). Mã EV-... được đánh lại liên tục theo tệp còn lại, khớp giữa bảng và hình.
+- Tệp `valid` ghi "đã sàng lọc, chưa xác minh độc lập"; chỉ có tệp `unchecked` thì ghi "chưa được kiểm tra" nhưng vẫn vào báo cáo.
+- Trước khi xem trước hoặc xuất, web chờ tối đa 30 giây cho tệp còn `pending` (`settle()` ở `use-evidence-reviews.ts`), rồi dùng kết quả hiện có. Khóa bộ nhớ đệm file đã tạo gồm cả trạng thái kiểm tra, nên kiểm tra lại xong thì báo cáo được tạo lại.
+- Không đổi API, cơ sở dữ liệu hay biến môi trường. Câu chữ "Không có xác minh độc lập, chứng nhận..." của báo cáo giữ nguyên.
+
+## 9. Quản trị (giai đoạn 3)
+
+- Trang **Minh chứng** (`/quan-tri/minh-chung`, vai trò `admin` và `ops`): danh sách mọi tệp đã kiểm tra, lọc theo kết quả áp dụng, đã ghi đè hay chưa, tìm theo doanh nghiệp, mã báo cáo, tên tệp, mã câu. Mỗi dòng có kết quả AI (lý do, độ tin cậy, nhận xét), kết quả áp dụng, nút **Tải về** và **Ghi đè**.
+- **Ghi đè** chọn Hợp lệ hoặc Không hợp lệ, bắt buộc nhập lý do từ 5 ký tự; **Bỏ ghi đè** quay về kết quả AI. Kết quả ghi đè được ưu tiên: người dùng bấm kiểm tra lại cũng không đổi, báo cáo dùng kết quả ghi đè. Ghi đè Không hợp lệ hiện cho người dùng "Tệp chưa được chấp nhận sau khi nhân viên xem xét" (lý do `admin_rejected`, không lưu ở cột `reason`).
+- Dữ liệu: bốn cột ghi đè ở `evidence_reviews` (migration `0021`), xóa theo khi xóa tệp minh chứng hoặc báo cáo. Xóa tài khoản quản trị chỉ làm trống người ghi đè.
+- Nhật ký (mục **Lịch sử** của trang): `evidence.override`, `evidence.override_clear`, `evidence.download`. Tải tệp của doanh nghiệp chỉ cho `admin` và `ops`.
+- Trang **Trạng thái và cài đặt** có khung **AI kiểm tra minh chứng**: công tắc bật/tắt, giới hạn mỗi 24 giờ toàn hệ thống và mỗi người. Để trống thì dùng giá trị của `EVIDENCE_AI_ENABLED`, `EVIDENCE_AI_DAILY_LIMIT`, `EVIDENCE_AI_USER_DAILY_LIMIT`. Có hiệu lực ngay.
+- Không làm bộ ca thử đo chất lượng riêng (quyết định 26/12/2026): AI đọc câu hỏi và tệp để đánh giá; chất lượng theo dõi qua danh sách và ghi đè của quản trị.

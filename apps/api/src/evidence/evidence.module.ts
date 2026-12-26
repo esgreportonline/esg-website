@@ -4,15 +4,20 @@ import { AuthModule } from "../auth/auth.module.js";
 import { APP_ENV } from "../config/config.constants.js";
 import type { AppEnv } from "../config/env.schema.js";
 import { GEMINI_DEFAULT_BASE_URL } from "../translation/translation.constants.js";
+import { AdminEvidenceController } from "./admin-evidence.controller.js";
+import { AdminEvidenceService } from "./admin-evidence.service.js";
 import { EvidenceController } from "./evidence.controller.js";
 import { EvidenceService } from "./evidence.service.js";
 import { EvidenceReviewService } from "./evidence-review.service.js";
-import { EVIDENCE_REVIEWER, type EvidenceReviewer } from "./evidence-reviewer.js";
+import {
+  EVIDENCE_REVIEWER,
+  type EvidenceReviewer,
+} from "./evidence-reviewer.js";
 import { GeminiEvidenceReviewer } from "./gemini-evidence-reviewer.js";
 
 @Module({
   imports: [AuthModule],
-  controllers: [EvidenceController],
+  controllers: [EvidenceController, AdminEvidenceController],
   providers: [
     {
       provide: EVIDENCE_REVIEWER,
@@ -28,6 +33,7 @@ import { GeminiEvidenceReviewer } from "./gemini-evidence-reviewer.js";
     },
     EvidenceReviewService,
     EvidenceService,
+    AdminEvidenceService,
   ],
 })
 export class EvidenceModule {}

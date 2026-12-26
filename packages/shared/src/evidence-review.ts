@@ -9,10 +9,13 @@ export const EVIDENCE_INVALID_REASONS = [
   "looks_fabricated",
 ] as const;
 
+export const EVIDENCE_ADMIN_REASONS = ["admin_rejected"] as const;
+
 export const EVIDENCE_UNCHECKED_REASONS = ["ai_unavailable", "ai_quota", "ai_error"] as const;
 
 export const EVIDENCE_REVIEW_REASONS = [
   ...EVIDENCE_INVALID_REASONS,
+  ...EVIDENCE_ADMIN_REASONS,
   ...EVIDENCE_UNCHECKED_REASONS,
 ] as const;
 
@@ -30,6 +33,36 @@ export const evidenceReviewSchema = z.object({
 
 export type EvidenceReview = z.infer<typeof evidenceReviewSchema>;
 
+export type EvidenceOverrideStatus = Extract<EvidenceReviewStatus, "valid" | "invalid">;
+
+export function effectiveEvidenceReview(row: {
+  status: EvidenceReviewStatus | null;
+  reason: EvidenceReviewReason | null;
+  overrideStatus: EvidenceOverrideStatus | null;
+}): EvidenceReview {
+  if (row.overrideStatus === "valid") {
+    return { status: "valid", reason: null };
+  }
+  if (row.overrideStatus === "invalid") {
+    return { status: "invalid", reason: "admin_rejected" };
+  }
+  return {
+    status: row.status ?? "unchecked",
+    reason: row.status === null ? "ai_unavailable" : row.reason,
+  };
+}
+
 export function isEvidenceAccepted(status: EvidenceReviewStatus): boolean {
   return status === "valid";
+}
+
+export const REPORT_EVIDENCE_REVIEWS = ["valid", "invalid", "unchecked"] as const;
+
+export type ReportEvidenceReview = (typeof REPORT_EVIDENCE_REVIEWS)[number];
+
+export function toReportEvidenceReview(status: EvidenceReviewStatus | null): ReportEvidenceReview {
+  if (status === "valid" || status === "invalid") {
+    return status;
+  }
+  return "unchecked";
 }

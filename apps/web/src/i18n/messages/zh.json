@@ -1094,6 +1094,7 @@
   "Tên thương hiệu / tên giao dịch": "品牌名称 / 经营名称",
   "Tệp bằng chứng đã tải lên chưa thể lưu vào bản nháp, bạn sẽ cần tải lại sau khi quay lại.": "已上传的佐证文件无法保存到草稿中，返回后需要重新上传。",
   "Tệp bằng chứng sẽ không được giữ lại": "佐证文件不会被保留",
+  "Tệp chưa được chấp nhận sau khi nhân viên xem xét.": "该文件经工作人员审核后未被接受。",
   "Tệp có dấu hiệu là mẫu hoặc chưa hoàn chỉnh.": "文件看起来是模板或内容不完整。",
   "Tệp đính kèm (PDF, Word, PNG, JPG; tối đa {max} tệp, mỗi tệp 10 MB)": "附件（PDF、Word、PNG、JPG；最多 {max} 个文件，每个 10 MB）",
   "Tệp khác của câu này, không hiển thị hình trong báo cáo:": "另一个与此句子相关的文件，该文件中的报告不显示图片：",

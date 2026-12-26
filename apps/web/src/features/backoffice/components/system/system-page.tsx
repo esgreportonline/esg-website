@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "../page-header";
+import { EvidenceAiCard } from "./evidence-ai-card";
 import { FilesSection } from "./files-section";
 import { JobsSection } from "./jobs-section";
 import { OutboxSection } from "./outbox-section";
@@ -14,6 +15,7 @@ export function SystemPage() {
         description="Chỉ quản trị viên nhìn thấy mục này."
       />
       <SettingsCard />
+      <EvidenceAiCard />
       <JobsSection />
       <OutboxSection />
       <FilesSection />

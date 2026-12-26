@@ -1094,6 +1094,7 @@
   "Tên thương hiệu / tên giao dịch": "Brand name / trading name",
   "Tệp bằng chứng đã tải lên chưa thể lưu vào bản nháp, bạn sẽ cần tải lại sau khi quay lại.": "Uploaded evidence files cannot be saved to the draft, so you will need to upload them again when you return.",
   "Tệp bằng chứng sẽ không được giữ lại": "Evidence files will not be kept",
+  "Tệp chưa được chấp nhận sau khi nhân viên xem xét.": "This file was not accepted after review by our staff.",
   "Tệp có dấu hiệu là mẫu hoặc chưa hoàn chỉnh.": "The file looks like a template or is incomplete.",
   "Tệp đính kèm (PDF, Word, PNG, JPG; tối đa {max} tệp, mỗi tệp 10 MB)": "Attachments (PDF, Word, PNG, JPG; up to {max} files, 10 MB each)",
   "Tệp khác của câu này, không hiển thị hình trong báo cáo:": "Another file for this sentence, which doesn't display images in the report:",

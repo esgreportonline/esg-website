@@ -123,6 +123,7 @@ export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export type ActorType = (typeof ACTOR_TYPES)[number];
 export type JobStatus = (typeof JOB_STATUSES)[number];
 export type EvidenceReviewStatus = (typeof EVIDENCE_REVIEW_STATUSES)[number];
+export type EvidenceOverrideStatus = Extract<EvidenceReviewStatus, "valid" | "invalid">;
 export type EvidenceReviewReason = (typeof EVIDENCE_REVIEW_REASONS)[number];
 export type ReferencePlacement = (typeof REFERENCE_PLACEMENTS)[number];
 export type ReferenceGroup = (typeof REFERENCE_GROUPS)[number];

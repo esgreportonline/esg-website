@@ -435,3 +435,12 @@ Menu Nội dung → **Báo chí và truyền hình** quản lý tab Báo chí v�
 - Bài báo ngoài: tiêu đề, nguồn, mô tả ngắn và link bài gốc (https), mở trong tab mới.
 - Tiêu đề, nguồn, mô tả được dịch ở mục Bản dịch. Video tải lên mà chưa lưu bị xóa sau 24 giờ; video gỡ khỏi danh sách bị đánh dấu xóa.
 - Chỉ lên website sau khi bấm **Lưu báo chí và truyền hình**.
+
+### 5.10 Minh chứng và AI kiểm tra (26/12/2026)
+
+Menu Khách hàng → **Minh chứng** (quản trị viên và vận hành). AI chỉ sàng lọc tệp minh chứng doanh nghiệp tải lên, không chứng thực giấy tờ.
+
+- Lọc theo **Kết quả áp dụng** (Hợp lệ, Không hợp lệ, Chưa kiểm tra, Đang kiểm tra), theo **Ghi đè**, hoặc tìm theo tên doanh nghiệp, mã báo cáo, tên tệp, mã câu. Bốn ô số ở trên đếm theo bộ lọc tìm kiếm.
+- **Tải về** mở tệp gốc để bạn tự xem; mỗi lượt tải được ghi vào lịch sử. Tệp chứa thông tin của doanh nghiệp: chỉ tải khi cần.
+- **Ghi đè**: chọn Hợp lệ hoặc Không hợp lệ và nhập lý do (ít nhất 5 ký tự, chỉ quản trị thấy). Kết quả ghi đè được ưu tiên hơn AI, kể cả khi người dùng bấm kiểm tra lại. Không hợp lệ thì tệp bị loại khỏi báo cáo. **Bỏ ghi đè** để quay lại kết quả AI.
+- Khung **AI kiểm tra minh chứng** ở **Trạng thái và cài đặt**: bật hoặc tắt AI và đặt giới hạn số tệp kiểm tra mỗi 24 giờ (toàn hệ thống, mỗi người). Tắt hoặc hết hạn mức thì tệp mới ghi là chưa kiểm tra và vẫn vào báo cáo. Để trống ô giới hạn để dùng mặc định.

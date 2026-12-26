@@ -8,7 +8,17 @@ import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
 import { settings } from "../database/schema/index.js";
 import { FEEDBACK_INVITE_DELAY_DAYS } from "../feedback/feedback.constants.js";
-import { SETTING_KEYS, settingsPatchSchema, type SettingsPatch } from "./settings.schemas.js";
+import {
+  SETTING_KEYS,
+  settingsPatchSchema,
+  type SettingsPatch,
+} from "./settings.schemas.js";
+
+export interface EvidenceAiSettings {
+  enabled: boolean;
+  dailyLimit: number;
+  userDailyLimit: number;
+}
 
 type SettingsExecutor = Pick<Database, "insert" | "delete">;
 
@@ -31,17 +41,63 @@ export class SettingsService {
     const email = settingsPatchSchema.shape.inquiryNotifyEmail.safeParse(
       stored.get(SETTING_KEYS.inquiryNotifyEmail),
     );
+    const ai = this.evidenceAiFrom(stored);
     return {
       feedbackInviteDelayDays: delay.data ?? FEEDBACK_INVITE_DELAY_DAYS,
       inquiryNotifyEmail: email.data ?? null,
+      evidenceAiEnabled: ai.enabled,
+      evidenceAiDailyLimit: ai.dailyLimit,
+      evidenceAiUserDailyLimit: ai.userDailyLimit,
       defaults: {
         feedbackInviteDelayDays: FEEDBACK_INVITE_DELAY_DAYS,
         inquiryNotifyEmail: this.env.ADMIN_NOTIFY_EMAIL ?? null,
+        evidenceAiEnabled: this.env.EVIDENCE_AI_ENABLED,
+        evidenceAiDailyLimit: this.env.EVIDENCE_AI_DAILY_LIMIT,
+        evidenceAiUserDailyLimit: this.env.EVIDENCE_AI_USER_DAILY_LIMIT,
       },
     };
   }
 
-  async write(patch: SettingsPatch, executor: SettingsExecutor = this.db): Promise<void> {
+  async evidenceAi(): Promise<EvidenceAiSettings> {
+    const rows = await this.db
+      .select({ key: settings.key, value: settings.value })
+      .from(settings)
+      .where(
+        inArray(settings.key, [
+          SETTING_KEYS.evidenceAiEnabled,
+          SETTING_KEYS.evidenceAiDailyLimit,
+          SETTING_KEYS.evidenceAiUserDailyLimit,
+        ]),
+      );
+    return this.evidenceAiFrom(
+      new Map(rows.map((row) => [row.key, row.value])),
+    );
+  }
+
+  private evidenceAiFrom(
+    stored: ReadonlyMap<string, unknown>,
+  ): EvidenceAiSettings {
+    const enabled = settingsPatchSchema.shape.evidenceAiEnabled.safeParse(
+      stored.get(SETTING_KEYS.evidenceAiEnabled),
+    );
+    const daily = settingsPatchSchema.shape.evidenceAiDailyLimit.safeParse(
+      stored.get(SETTING_KEYS.evidenceAiDailyLimit),
+    );
+    const perUser =
+      settingsPatchSchema.shape.evidenceAiUserDailyLimit.safeParse(
+        stored.get(SETTING_KEYS.evidenceAiUserDailyLimit),
+      );
+    return {
+      enabled: enabled.data ?? this.env.EVIDENCE_AI_ENABLED,
+      dailyLimit: daily.data ?? this.env.EVIDENCE_AI_DAILY_LIMIT,
+      userDailyLimit: perUser.data ?? this.env.EVIDENCE_AI_USER_DAILY_LIMIT,
+    };
+  }
+
+  async write(
+    patch: SettingsPatch,
+    executor: SettingsExecutor = this.db,
+  ): Promise<void> {
     for (const [field, key] of Object.entries(SETTING_KEYS)) {
       const value = patch[field as keyof SettingsPatch];
       if (value === undefined) {
@@ -54,7 +110,10 @@ export class SettingsService {
       await executor
         .insert(settings)
         .values({ key, value })
-        .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: sql`now()` } });
+        .onConflictDoUpdate({
+          target: settings.key,
+          set: { value, updatedAt: sql`now()` },
+        });
     }
   }
 }

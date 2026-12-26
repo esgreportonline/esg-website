@@ -90,6 +90,39 @@ export const FEEDBACK_KIND_LABELS = {
   invite: "Qua thư mời",
 } as const;
 
+export const EVIDENCE_RESULT_LABELS = {
+  valid: "Hợp lệ",
+  invalid: "Không hợp lệ",
+  unchecked: "Chưa kiểm tra",
+  pending: "Đang kiểm tra",
+} as const;
+
+export const EVIDENCE_RESULT_TONES: Readonly<
+  Record<keyof typeof EVIDENCE_RESULT_LABELS, Tone>
+> = {
+  valid: "green",
+  invalid: "red",
+  unchecked: "amber",
+  pending: "blue",
+};
+
+export const EVIDENCE_REASON_LABELS: Readonly<Record<string, string>> = {
+  blank_or_unreadable: "Tệp trống hoặc không đọc được",
+  unrelated: "Không liên quan đến câu hỏi",
+  contradicts_answer: "Không khớp câu trả lời",
+  looks_fabricated: "Có dấu hiệu là mẫu hoặc giả",
+  admin_rejected: "Nhân viên đã loại",
+  ai_unavailable: "AI đang tắt hoặc chưa cấu hình",
+  ai_quota: "Hết hạn mức AI",
+  ai_error: "Lỗi khi gọi AI",
+};
+
+export const EVIDENCE_OVERRIDE_LABELS = {
+  all: "Tất cả",
+  yes: "Đã ghi đè",
+  no: "Chưa ghi đè",
+} as const;
+
 const HEADCOUNT_LABELS: Readonly<Record<string, string>> = {
   "lt-10": "Dưới 10 người",
   "10-49": "10–49 người",

@@ -1,11 +1,12 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 
-import { users } from "./auth.js";
+import { adminUsers, users } from "./auth.js";
 import { createdAt, oneOf, timestamptz, updatedAt, uuidPk } from "./columns.js";
 import {
   EVIDENCE_REVIEW_REASONS,
   EVIDENCE_REVIEW_STATUSES,
+  type EvidenceOverrideStatus,
   type EvidenceReviewReason,
   type EvidenceReviewStatus,
 } from "./enums.js";
@@ -47,6 +48,10 @@ export const evidenceReviews = pgTable(
     promptVersion: text(),
     attempts: integer().notNull().default(0),
     reviewedAt: timestamptz(),
+    overrideStatus: text().$type<EvidenceOverrideStatus>(),
+    overrideNote: text(),
+    overriddenByAdminId: uuid().references(() => adminUsers.id, { onDelete: "set null" }),
+    overriddenAt: timestamptz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -56,6 +61,10 @@ export const evidenceReviews = pgTable(
     check(
       "evidence_reviews_reason_check",
       sql`${t.reason} is null or ${t.reason} in (${sql.raw(EVIDENCE_REVIEW_REASONS.map((value) => `'${value}'`).join(", "))})`,
+    ),
+    check(
+      "evidence_reviews_override_check",
+      sql`${t.overrideStatus} is null or ${t.overrideStatus} in ('valid', 'invalid')`,
     ),
     check(
       "evidence_reviews_confidence_check",

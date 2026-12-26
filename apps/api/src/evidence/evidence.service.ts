@@ -1,4 +1,4 @@
-import type { EvidenceReview } from "@esg/shared/node";
+import { effectiveEvidenceReview, type EvidenceReview } from "@esg/shared/node";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, eq } from "drizzle-orm";
 
@@ -7,10 +7,19 @@ import { AppError } from "../common/app-error.js";
 import type { UploadedFile } from "../common/uploads.js";
 import type { Database } from "../database/client.js";
 import { DATABASE } from "../database/database.constants.js";
-import { evidenceFiles, evidenceReviews, files, questions, reports } from "../database/schema/index.js";
+import {
+  evidenceFiles,
+  evidenceReviews,
+  files,
+  questions,
+  reports,
+} from "../database/schema/index.js";
 import { FilesService, type OpenedFile } from "../files/files.service.js";
 import { requireOwnedReport } from "../reports/owned-report.js";
-import { EVIDENCE_REVIEW_MAX_ATTEMPTS, MAX_EVIDENCE_PER_QUESTION } from "./evidence.constants.js";
+import {
+  EVIDENCE_REVIEW_MAX_ATTEMPTS,
+  MAX_EVIDENCE_PER_QUESTION,
+} from "./evidence.constants.js";
 import { EvidenceReviewService } from "./evidence-review.service.js";
 
 export interface EvidenceItem {
@@ -23,37 +32,61 @@ export interface EvidenceItem {
   review: EvidenceReview;
 }
 
-const notFound = (): AppError => new AppError(404, "evidence_not_found", "Không tìm thấy tệp minh chứng.");
+const notFound = (): AppError =>
+  new AppError(404, "evidence_not_found", "Không tìm thấy tệp minh chứng.");
 
 @Injectable()
 export class EvidenceService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(FilesService) private readonly files: FilesService,
-    @Inject(EvidenceReviewService) private readonly reviews: EvidenceReviewService,
+    @Inject(EvidenceReviewService)
+    private readonly reviews: EvidenceReviewService,
   ) {}
 
   async upload(
     user: AuthUser,
     input: { reportCode: string; questionCode: string; file: UploadedFile },
   ): Promise<EvidenceItem> {
-    const report = await requireOwnedReport(this.db, input.reportCode, user.userId);
+    const report = await requireOwnedReport(
+      this.db,
+      input.reportCode,
+      user.userId,
+    );
 
     const [question] = await this.db
       .select({ id: questions.id })
       .from(questions)
-      .where(and(eq(questions.bankId, report.bankVersionId), eq(questions.code, input.questionCode)))
+      .where(
+        and(
+          eq(questions.bankId, report.bankVersionId),
+          eq(questions.code, input.questionCode),
+        ),
+      )
       .limit(1);
     if (question === undefined) {
-      throw new AppError(400, "invalid_question", "Mã câu hỏi không tồn tại trong bộ câu hỏi của báo cáo.");
+      throw new AppError(
+        400,
+        "invalid_question",
+        "Mã câu hỏi không tồn tại trong bộ câu hỏi của báo cáo.",
+      );
     }
 
     const [existing] = await this.db
       .select({ total: count() })
       .from(evidenceFiles)
-      .where(and(eq(evidenceFiles.reportId, report.id), eq(evidenceFiles.questionCode, input.questionCode)));
+      .where(
+        and(
+          eq(evidenceFiles.reportId, report.id),
+          eq(evidenceFiles.questionCode, input.questionCode),
+        ),
+      );
     if ((existing?.total ?? 0) >= MAX_EVIDENCE_PER_QUESTION) {
-      throw new AppError(409, "evidence_limit", `Mỗi câu hỏi chỉ đính kèm tối đa ${MAX_EVIDENCE_PER_QUESTION} tệp.`);
+      throw new AppError(
+        409,
+        "evidence_limit",
+        `Mỗi câu hỏi chỉ đính kèm tối đa ${MAX_EVIDENCE_PER_QUESTION} tệp.`,
+      );
     }
 
     const stored = await this.files.upload({
@@ -62,16 +95,30 @@ export class EvidenceService {
       ownerUserId: user.userId,
       originalName: input.file.originalname,
     });
+    const initial = await this.reviews.initialReview();
     let created: { item: EvidenceItem; reviewId: string | null };
     try {
       created = await this.db.transaction(async (tx) => {
-        await tx.select({ id: reports.id }).from(reports).where(eq(reports.id, report.id)).for("update");
+        await tx
+          .select({ id: reports.id })
+          .from(reports)
+          .where(eq(reports.id, report.id))
+          .for("update");
         const [again] = await tx
           .select({ total: count() })
           .from(evidenceFiles)
-          .where(and(eq(evidenceFiles.reportId, report.id), eq(evidenceFiles.questionCode, input.questionCode)));
+          .where(
+            and(
+              eq(evidenceFiles.reportId, report.id),
+              eq(evidenceFiles.questionCode, input.questionCode),
+            ),
+          );
         if ((again?.total ?? 0) >= MAX_EVIDENCE_PER_QUESTION) {
-          throw new AppError(409, "evidence_limit", `Mỗi câu hỏi chỉ đính kèm tối đa ${MAX_EVIDENCE_PER_QUESTION} tệp.`);
+          throw new AppError(
+            409,
+            "evidence_limit",
+            `Mỗi câu hỏi chỉ đính kèm tối đa ${MAX_EVIDENCE_PER_QUESTION} tệp.`,
+          );
         }
         const [row] = await tx
           .insert(evidenceFiles)
@@ -81,12 +128,14 @@ export class EvidenceService {
             fileId: stored.id,
             uploadedByUserId: user.userId,
           })
-          .returning({ id: evidenceFiles.id, createdAt: evidenceFiles.createdAt });
+          .returning({
+            id: evidenceFiles.id,
+            createdAt: evidenceFiles.createdAt,
+          });
         if (row === undefined) {
           throw new Error("Không ghi được minh chứng");
         }
         await this.files.markReferenced(tx, [stored.id]);
-        const initial = this.reviews.initialReview();
         const [review] = await tx
           .insert(evidenceReviews)
           .values({
@@ -122,7 +171,10 @@ export class EvidenceService {
     return created.item;
   }
 
-  async list(user: AuthUser, reportCode: string): Promise<{ evidence: EvidenceItem[] }> {
+  async list(
+    user: AuthUser,
+    reportCode: string,
+  ): Promise<{ evidence: EvidenceItem[] }> {
     const report = await requireOwnedReport(this.db, reportCode, user.userId);
     await this.reviews.expireStale(report.id);
     const rows = await this.db
@@ -135,33 +187,52 @@ export class EvidenceService {
         createdAt: evidenceFiles.createdAt,
         status: evidenceReviews.status,
         reason: evidenceReviews.reason,
+        overrideStatus: evidenceReviews.overrideStatus,
       })
       .from(evidenceFiles)
       .innerJoin(files, eq(files.id, evidenceFiles.fileId))
-      .leftJoin(evidenceReviews, eq(evidenceReviews.evidenceFileId, evidenceFiles.id))
+      .leftJoin(
+        evidenceReviews,
+        eq(evidenceReviews.evidenceFileId, evidenceFiles.id),
+      )
       .where(eq(evidenceFiles.reportId, report.id))
       .orderBy(asc(evidenceFiles.createdAt), asc(evidenceFiles.id));
     return {
-      evidence: rows.map(({ status, reason, createdAt, ...row }) => ({
-        ...row,
-        createdAt: createdAt.toISOString(),
-        review: { status: status ?? "unchecked", reason: status === null ? "ai_unavailable" : reason },
-      })),
+      evidence: rows.map(
+        ({ status, reason, overrideStatus, createdAt, ...row }) => ({
+          ...row,
+          createdAt: createdAt.toISOString(),
+          review: effectiveEvidenceReview({ status, reason, overrideStatus }),
+        }),
+      ),
     };
   }
 
   async recheck(user: AuthUser, evidenceId: string): Promise<EvidenceItem> {
     const row = await this.findOwned(user, evidenceId);
     const [review] = await this.db
-      .select({ id: evidenceReviews.id, status: evidenceReviews.status, attempts: evidenceReviews.attempts })
+      .select({
+        id: evidenceReviews.id,
+        status: evidenceReviews.status,
+        attempts: evidenceReviews.attempts,
+        overrideStatus: evidenceReviews.overrideStatus,
+      })
       .from(evidenceReviews)
       .where(eq(evidenceReviews.evidenceFileId, row.id))
       .limit(1);
-    if (review !== undefined && review.status !== "pending") {
+    if (
+      review !== undefined &&
+      review.overrideStatus === null &&
+      review.status !== "pending"
+    ) {
       if (review.attempts >= EVIDENCE_REVIEW_MAX_ATTEMPTS) {
-        throw new AppError(409, "evidence_review_limit", "Tệp này đã được kiểm tra lại quá nhiều lần.");
+        throw new AppError(
+          409,
+          "evidence_review_limit",
+          "Tệp này đã được kiểm tra lại quá nhiều lần.",
+        );
       }
-      const initial = this.reviews.initialReview();
+      const initial = await this.reviews.initialReview();
       await this.db
         .update(evidenceReviews)
         .set({
@@ -190,20 +261,24 @@ export class EvidenceService {
         createdAt: evidenceFiles.createdAt,
         status: evidenceReviews.status,
         reason: evidenceReviews.reason,
+        overrideStatus: evidenceReviews.overrideStatus,
       })
       .from(evidenceFiles)
       .innerJoin(files, eq(files.id, evidenceFiles.fileId))
-      .leftJoin(evidenceReviews, eq(evidenceReviews.evidenceFileId, evidenceFiles.id))
+      .leftJoin(
+        evidenceReviews,
+        eq(evidenceReviews.evidenceFileId, evidenceFiles.id),
+      )
       .where(eq(evidenceFiles.id, evidenceId))
       .limit(1);
     if (row === undefined) {
       throw notFound();
     }
-    const { status, reason, createdAt, ...rest } = row;
+    const { status, reason, overrideStatus, createdAt, ...rest } = row;
     return {
       ...rest,
       createdAt: createdAt.toISOString(),
-      review: { status: status ?? "unchecked", reason: status === null ? "ai_unavailable" : reason },
+      review: effectiveEvidenceReview({ status, reason, overrideStatus }),
     };
   }
 
@@ -224,12 +299,20 @@ export class EvidenceService {
     });
   }
 
-  private async findOwned(user: AuthUser, evidenceId: string): Promise<{ id: string; fileId: string }> {
+  private async findOwned(
+    user: AuthUser,
+    evidenceId: string,
+  ): Promise<{ id: string; fileId: string }> {
     const [row] = await this.db
       .select({ id: evidenceFiles.id, fileId: evidenceFiles.fileId })
       .from(evidenceFiles)
       .innerJoin(reports, eq(reports.id, evidenceFiles.reportId))
-      .where(and(eq(evidenceFiles.id, evidenceId), eq(reports.ownerUserId, user.userId)))
+      .where(
+        and(
+          eq(evidenceFiles.id, evidenceId),
+          eq(reports.ownerUserId, user.userId),
+        ),
+      )
       .limit(1);
     if (row === undefined) {
       throw notFound();

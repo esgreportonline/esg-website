@@ -1,11 +1,19 @@
 export interface AdminSettingsView {
   feedbackInviteDelayDays: number;
   inquiryNotifyEmail: string | null;
+  evidenceAiEnabled: boolean;
+  evidenceAiDailyLimit: number;
+  evidenceAiUserDailyLimit: number;
   defaults: {
     feedbackInviteDelayDays: number;
     inquiryNotifyEmail: string | null;
+    evidenceAiEnabled: boolean;
+    evidenceAiDailyLimit: number;
+    evidenceAiUserDailyLimit: number;
   };
 }
+
+export const EVIDENCE_AI_LIMITS = { daily: 100_000, user: 10_000 } as const;
 
 export const FEEDBACK_INVITE_DELAY_LIMITS = { min: 1, max: 29 } as const;
 

@@ -1,6 +1,7 @@
 export const AUDIT_SCOPE_KEYS = [
   "yeu-cau",
   "doanh-nghiep",
+  "minh-chung",
   "phan-hoi",
   "bai-viet",
   "so-lieu",
@@ -28,7 +29,11 @@ export interface AuditScope {
 
 export const AUDIT_SCOPES: Readonly<Record<AuditScopeKey, AuditScope>> = {
   "yeu-cau": { entities: ["inquiry"] },
-  "doanh-nghiep": { entities: ["company"], excludeActions: ["customer.retention_hold"] },
+  "doanh-nghiep": {
+    entities: ["company"],
+    excludeActions: ["customer.retention_hold"],
+  },
+  "minh-chung": { entities: ["evidence"] },
   "phan-hoi": { entities: ["feedback"] },
   "bai-viet": { entities: ["post"], actions: ["post.image_upload"] },
   "so-lieu": { entities: ["achievement_stats", "site_stats"] },
@@ -42,7 +47,10 @@ export const AUDIT_SCOPES: Readonly<Record<AuditScopeKey, AuditScope>> = {
   "hoc-tap-thuc-hanh": { entities: ["learning_practice_submission"] },
   "hoc-tap-chung-nhan": { entities: ["learning_credential"] },
   "tai-khoan": { entities: ["admin_user"] },
-  "he-thong": { entities: ["settings", "job", "email_outbox"], actions: ["files.remove_untracked"] },
+  "he-thong": {
+    entities: ["settings", "job", "email_outbox"],
+    actions: ["files.remove_untracked"],
+  },
   "du-lieu-tu-xoa": { entities: [], actions: ["customer.retention_hold"] },
 };
 
@@ -59,6 +67,9 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
   "customer.report_download": "Tải báo cáo của doanh nghiệp",
   "customer.retention_hold": "Giữ hoặc bỏ giữ hồ sơ khỏi việc tự xóa",
   "customer.update": "Cập nhật hồ sơ doanh nghiệp",
+  "evidence.download": "Tải tệp minh chứng của doanh nghiệp",
+  "evidence.override": "Ghi đè kết quả kiểm tra minh chứng",
+  "evidence.override_clear": "Bỏ ghi đè kết quả kiểm tra minh chứng",
   "feedback.export": "Xuất phản hồi",
   "inquiry.create": "Có yêu cầu tư vấn mới",
   "inquiry.export": "Xuất yêu cầu tư vấn",
