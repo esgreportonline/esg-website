@@ -1366,5 +1366,6 @@
   "Ý nghĩa của trạng thái": "国家的意义",
   "Yêu cầu ngành": "行业要求",
   "Yêu cầu thị trường": "市场需求",
-  "Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo.": "创建报告时，AI 将检查此文件。"
+  "Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo.": "创建报告时，AI 将检查此文件。",
+  "Đang kiểm tra minh chứng ({done}/{total})": "正在检查证明材料（{done}/{total}）"
 }

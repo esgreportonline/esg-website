@@ -17,6 +17,7 @@ interface ReportActionsProps {
   draftState?: ReportDraftState | null;
   onJump?: (target: DraftJumpTarget) => void;
   disabled?: boolean;
+  evidenceProgress?: { done: number; total: number } | null;
 }
 
 function DraftNotice({
@@ -78,6 +79,7 @@ export function ReportActions({
   draftState = null,
   onJump,
   disabled = false,
+  evidenceProgress = null,
 }: ReportActionsProps) {
   const t = useT();
   return (
@@ -108,6 +110,28 @@ export function ReportActions({
           {isExporting ? t("Đang tạo báo cáo...") : t("Tạo báo cáo")}
         </Button>
       </div>
+      {evidenceProgress !== null && evidenceProgress.total > 0 ? (
+        <div className="w-full sm:w-80" role="status">
+          <p className="text-xs text-muted">
+            {t("Đang kiểm tra minh chứng ({done}/{total})", {
+              done: evidenceProgress.done,
+              total: evidenceProgress.total,
+            })}
+          </p>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={evidenceProgress.total}
+            aria-valuenow={evidenceProgress.done}
+            className="mt-1 h-2 overflow-hidden rounded-full bg-surface-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary-600 transition-[width] duration-300"
+              style={{ width: `${Math.round((evidenceProgress.done / evidenceProgress.total) * 100)}%` }}
+            />
+          </div>
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-danger-600">
           {error}

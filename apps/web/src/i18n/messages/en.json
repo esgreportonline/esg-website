@@ -1366,5 +1366,6 @@
   "Ý nghĩa của trạng thái": "The meaning of state",
   "Yêu cầu ngành": "Industry requirements",
   "Yêu cầu thị trường": "Market demand",
-  "Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo.": "The file will be checked by AI when you create the report."
+  "Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo.": "The file will be checked by AI when you create the report.",
+  "Đang kiểm tra minh chứng ({done}/{total})": "Checking evidence ({done}/{total})"
 }

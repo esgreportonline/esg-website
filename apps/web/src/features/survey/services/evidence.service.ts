@@ -1,5 +1,5 @@
 import { evidenceReviewSchema } from "@esg/shared";
-import type { EvidenceReview } from "@esg/shared";
+import type { EvidenceReview, EvidenceUncheckedReason } from "@esg/shared";
 
 import { apiFetch, apiJson, apiSend } from "@/lib/api-client";
 
@@ -72,4 +72,56 @@ export async function listEvidence(reportCode: string): Promise<ServerEvidence[]
     }
   }
   return result;
+}
+
+export interface ReviewStart {
+  readonly queued: number;
+  readonly reserved: boolean;
+}
+
+export async function startEvidenceReviews(reportCode: string): Promise<ReviewStart> {
+  const payload = await apiSend("/evidence/reviews", "POST", { reportCode });
+  if (!isRecord(payload) || typeof payload["queued"] !== "number" || typeof payload["reserved"] !== "boolean") {
+    throw new Error("evidence_reviews_failed");
+  }
+  return { queued: payload["queued"], reserved: payload["reserved"] };
+}
+
+export interface ScreenTicket {
+  readonly ticket: string | null;
+  readonly reason: EvidenceUncheckedReason | null;
+}
+
+export async function startScreen(count: number): Promise<ScreenTicket> {
+  const payload = await apiSend("/evidence/screen/start", "POST", { count });
+  if (!isRecord(payload)) {
+    throw new Error("evidence_screen_failed");
+  }
+  const ticket = typeof payload["ticket"] === "string" ? payload["ticket"] : null;
+  if (ticket !== null) {
+    return { ticket, reason: null };
+  }
+  return { ticket: null, reason: payload["reason"] === "ai_unavailable" ? "ai_unavailable" : "ai_quota" };
+}
+
+export async function screenEvidence(input: {
+  ticket: string;
+  questionCode: string;
+  file: File;
+}): Promise<EvidenceReview> {
+  const body = new FormData();
+  body.append("ticket", input.ticket);
+  body.append("questionCode", input.questionCode);
+  body.append("file", input.file, input.file.name);
+  const response = await apiFetch("/evidence/screen", { method: "POST", body });
+  const payload: unknown = await response.json().catch(() => null);
+  const review = evidenceReviewSchema.safeParse(payload);
+  if (!review.success) {
+    throw new Error("evidence_screen_failed");
+  }
+  return review.data;
+}
+
+export async function finishScreen(ticket: string): Promise<void> {
+  await apiSend("/evidence/screen/finish", "POST", { ticket });
 }

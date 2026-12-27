@@ -21,6 +21,7 @@ import type { ReportValidation } from "../lib/report-validation";
 import { postReportAttach, postReportClaim } from "../services/report-archive.service";
 import type { ReportExportResult } from "../services/report-archive.service";
 import { createReportBlob, createReportDocxBlob } from "../report/create-report";
+import type { EvidencePassProgress, EvidenceReviewTracker } from "./use-evidence-reviews";
 import type { AnswerMap, GroupEntry } from "../types";
 
 interface UseReportExportInput {
@@ -28,6 +29,7 @@ interface UseReportExportInput {
   entries: readonly GroupEntry[];
   answers: AnswerMap;
   logo: File | null;
+  evidenceReviews: EvidenceReviewTracker;
 }
 
 interface ReportExport {
@@ -41,6 +43,7 @@ interface ReportExport {
   error: string | null;
   validation: ReportValidation | null;
   closeValidation: () => void;
+  evidenceProgress: EvidencePassProgress | null;
 }
 
 export function useReportExport({
@@ -48,6 +51,7 @@ export function useReportExport({
   entries,
   answers,
   logo,
+  evidenceReviews,
 }: UseReportExportInput): ReportExport {
   const t = useT();
   const locale = useLocale();
@@ -56,6 +60,7 @@ export function useReportExport({
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validation, setValidation] = useState<ReportValidation | null>(null);
+  const [evidenceProgress, setEvidenceProgress] = useState<EvidencePassProgress | null>(null);
   const blobs = useRef<Partial<Record<ReportFormat, Promise<Blob>>>>({});
   const blobsKey = useRef<string | null>(null);
   const archived = useRef<{ key: string; result: ReportExportResult } | null>(null);
@@ -68,7 +73,7 @@ export function useReportExport({
       theme: loadBrandTheme(),
       locale,
       logo,
-    });
+    }) + evidenceReviews.signature();
   }
 
   function getBlob(format: ReportFormat): Promise<Blob> {
@@ -81,7 +86,7 @@ export function useReportExport({
     if (cached) {
       return cached;
     }
-    const input = { company, entries, answers, logo, t, locale };
+    const input = { company, entries, answers, logo, t, locale, reviewOf: evidenceReviews.statusOf };
     const created =
       format === "docx" ? createReportDocxBlob(input) : createReportBlob(input);
     blobs.current[format] = created;
@@ -180,6 +185,13 @@ export function useReportExport({
         return;
       }
 
+      try {
+        await evidenceReviews.runPass(setEvidenceProgress);
+      } catch {
+        setEvidenceProgress(null);
+      }
+      setEvidenceProgress(null);
+      await evidenceReviews.settle();
       await archive(false);
       setIsDownloadOpen(true);
       if (saveFailed) {
@@ -227,5 +239,6 @@ export function useReportExport({
     error,
     validation,
     closeValidation: () => setValidation(null),
+    evidenceProgress,
   };
 }

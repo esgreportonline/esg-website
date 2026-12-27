@@ -199,7 +199,7 @@ function LoadedSurveyWorkspace({
   const serverDraft = useServerDraft(isVerified);
   const [reminder, setReminder] = useState<EmailReminderReason | null>(null);
   const evidenceReviews = useEvidenceReviewTracker();
-  const { track: trackEvidence, release: releaseEvidence } = evidenceReviews;
+  const { register: registerEvidence, track: trackEvidence, release: releaseEvidence } = evidenceReviews;
   const answersRef = useRef(answers);
   useEffect(() => {
     answersRef.current = answers;
@@ -210,6 +210,7 @@ function LoadedSurveyWorkspace({
       ...baseActions,
       addEvidence: (questionId: string, file: File) => {
         baseActions.addEvidence(questionId, file);
+        registerEvidence(file, questionId);
         const reportCode = getClaimToken() === null ? getReportCode() : null;
         if (!isVerified) {
           setReminder("evidence");
@@ -220,7 +221,9 @@ function LoadedSurveyWorkspace({
         }
         void uploadEvidence({ reportCode, questionCode: questionId, file })
           .then((item) => {
-            trackEvidence(file, item);
+            if (!trackEvidence(file, item)) {
+              void deleteEvidence(item.id).catch(() => undefined);
+            }
           })
           .catch(() => undefined);
       },
@@ -238,7 +241,7 @@ function LoadedSurveyWorkspace({
         }
       },
     }),
-    [baseActions, isVerified, trackEvidence, releaseEvidence],
+    [baseActions, isVerified, registerEvidence, trackEvidence, releaseEvidence],
   );
 
   const {
@@ -593,6 +596,7 @@ function LoadedSurveyWorkspace({
         isPreviewLoading={reportPreview.isLoading}
         isExporting={reportExport.isExporting}
         error={reportExport.error ?? reportPreview.error}
+        evidenceProgress={reportExport.evidenceProgress}
         draftState={draftState}
         onJump={jumpToDraftTarget}
       />

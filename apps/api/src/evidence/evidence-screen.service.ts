@@ -37,6 +37,7 @@ export interface ScreenStart {
   reserved: boolean;
   ticket: string | null;
   expiresAt: string | null;
+  reason: "ai_unavailable" | "ai_quota" | null;
 }
 
 export interface ScreenResult {
@@ -78,12 +79,22 @@ export class EvidenceScreenService {
   async start(ip: string, count: number): Promise<ScreenStart> {
     const ai = await this.settings.evidenceAi();
     if (this.reviewer === null || !ai.enabled) {
-      return { reserved: false, ticket: null, expiresAt: null };
+      return {
+        reserved: false,
+        ticket: null,
+        expiresAt: null,
+        reason: "ai_unavailable",
+      };
     }
     const ipHash = this.hashIp(ip);
     const reserved = await this.budgets.reserve(this.rules(ai, ipHash), count);
     if (!reserved) {
-      return { reserved: false, ticket: null, expiresAt: null };
+      return {
+        reserved: false,
+        ticket: null,
+        expiresAt: null,
+        reason: "ai_quota",
+      };
     }
     this.sweep();
     const id = randomBytes(9).toString("base64url");
@@ -100,6 +111,7 @@ export class EvidenceScreenService {
       reserved: true,
       ticket: `${id}.${count}.${expiresAt}.${this.sign(id, count, expiresAt, ipHash)}`,
       expiresAt: new Date(expiresAt).toISOString(),
+      reason: null,
     };
   }
 

@@ -125,7 +125,7 @@ describe("kiểm tra minh chứng khi chưa đăng nhập", () => {
   it("không đủ hạn mức cho cả đợt thì không giữ chỗ và không kiểm tra tệp nào", async () => {
     const refused = await startScreen(4);
 
-    expect(refused).toMatchObject({ reserved: false, ticket: null });
+    expect(refused).toMatchObject({ reserved: false, ticket: null, reason: "ai_quota" });
     expect(await used("evidence_review_ip")).toBe(0);
     expect(await used("evidence_review")).toBe(0);
   });

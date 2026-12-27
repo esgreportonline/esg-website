@@ -1366,5 +1366,6 @@
   "Ý nghĩa của trạng thái": "La signification de l'état",
   "Yêu cầu ngành": "exigences de l'industrie",
   "Yêu cầu thị trường": "Demande du marché",
-  "Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo.": "Le fichier sera vérifié par l'IA lors de la création du rapport."
+  "Tệp sẽ được AI kiểm tra khi bạn tạo báo cáo.": "Le fichier sera vérifié par l'IA lors de la création du rapport.",
+  "Đang kiểm tra minh chứng ({done}/{total})": "Vérification des justificatifs ({done}/{total})"
 }

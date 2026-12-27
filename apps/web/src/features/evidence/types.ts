@@ -6,7 +6,8 @@ export interface EvidenceItem {
 }
 
 export interface EvidenceReviewState {
-  readonly serverId: string;
+  readonly questionCode: string;
+  readonly serverId: string | null;
   readonly review: EvidenceReview;
   readonly rechecking: boolean;
 }

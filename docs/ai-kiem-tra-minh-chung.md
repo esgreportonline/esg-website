@@ -2,7 +2,7 @@
 
 Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, hiện trạng thái trên thẻ câu hỏi, đã lên production). **Giai đoạn 2 xong** (đưa kết quả vào báo cáo PDF và Word, mục 8). **Giai đoạn 3 xong** (trang quản trị Minh chứng, ghi đè, công tắc và giới hạn ngày, mục 9; không làm bộ ca thử riêng vì AI tự đọc câu hỏi và minh chứng để đánh giá).
 
-## 0. Luồng mới (giai đoạn 4, backend xong ngày 26/12/2026, web làm ở giai đoạn 2 của đợt này)
+## 0. Luồng mới (giai đoạn 4, backend xong ngày 26/12/2026, web xong ngày 27/12/2026)
 
 - AI chạy **một lượt khi người dùng bấm Tạo hoặc Xuất báo cáo**, không chạy lúc tải lên. Tải lên chỉ giữ tệp, ghi `unchecked/awaiting_report` (hoặc `ai_unavailable` nếu AI tắt).
 - Người đã đăng nhập: `POST /evidence/reviews` với `{ reportCode }` đưa mọi tệp `unchecked` (chưa ghi đè, dưới 5 lượt) của báo cáo vào hàng đợi, trả `{ queued, reserved }`.
@@ -11,6 +11,9 @@ Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, 
 - Chuỗi model: danh sách model có thứ tự (trang quản trị), mỗi model giãn cách `spacingMs` giữa hai lần gọi (mặc định 4,5 giây, khoảng 13 lần mỗi phút), gặp 429 thì model nghỉ 60 giây, 5 phút, 30 phút rồi chuyển model kế; chờ tối đa 5 phút (màn hình chưa đăng nhập 120 giây vì proxy cắt ở 180 giây).
 - Hạn mức mặc định: 300 tệp mỗi IP, 300 mỗi người, 2000 toàn hệ thống mỗi 24 giờ. Tính theo **tệp**, không theo báo cáo.
 - Lưu ý một tiến trình API: phiếu, nhịp gọi và thời gian nghỉ model nằm trong bộ nhớ.
+- Web: mọi tệp được đăng ký ngay khi thêm (`register`, trạng thái `unchecked/awaiting_report`); người đã xác minh email thì tệp còn được tải lên máy chủ. Khi bấm Tạo báo cáo, `runPass` gọi `POST /evidence/reviews` cho tệp đã lưu và `screen/start` + `screen` + `screen/finish` cho tệp chưa lưu (người chưa đăng nhập), hiện thanh tiến trình "Đang kiểm tra minh chứng (x/y)". Xem trước không chạy AI.
+- Kết quả hợp lệ/không hợp lệ được nhớ theo khóa câu hỏi + tên + dung lượng + ngày sửa, nên thêm lại cùng tệp không tốn lượt. Lỗi AI không chặn xuất báo cáo, tệp ở lại `unchecked`.
+- Nút Kiểm tra lại với tệp chưa lưu dùng `screen/start` với count 1.
 - Phần mô tả bên dưới (mục 2) là luồng cũ kiểm tra lúc tải lên; mục 5 và 9 đã cập nhật số liệu mới.
 
 ## 1. Mục tiêu
