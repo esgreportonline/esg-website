@@ -16,7 +16,7 @@ interface DraftBarProps {
 function getStatus(props: DraftBarProps, t: TFunction, locale: Locale): string {
   if (props.saveFailed) {
     return t(
-      "Không lưu được vào trình duyệt này. Vui lòng kiểm tra chế độ riêng tư hoặc dung lượng lưu trữ.",
+      "Chưa lưu được bản nháp. Vui lòng kiểm tra chế độ riêng tư hoặc dung lượng lưu trữ.",
     );
   }
   if (props.isDirty) {

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
+import { runLocaleSwitchHandler } from "@/features/leave-guard/lib/locale-switch";
 import { useLeaveGuardStore } from "@/features/leave-guard/store/leave-guard-store";
 import { cn } from "@/lib/cn";
 
@@ -19,9 +20,7 @@ export function LanguageSwitcher() {
   const t = useT();
   const locale = useLocale();
   const barePathname = useBarePathname();
-  const isGuarded = useLeaveGuardStore((state) => state.guard !== null);
   const pendingHref = useLeaveGuardStore((state) => state.pendingHref);
-  const requestLeave = useLeaveGuardStore((state) => state.requestLeave);
   const [isPending, startTransition] = useTransition();
   const [pendingLocale, setPendingLocale] = useState<Locale | null>(null);
 
@@ -50,10 +49,7 @@ export function LanguageSwitcher() {
       `${barePathname}${window.location.search}${window.location.hash}`,
       next,
     );
-    if (isGuarded) {
-      requestLeave(target);
-      return;
-    }
+    runLocaleSwitchHandler();
     setPendingLocale(next);
     startTransition(() => {
       router.push(target);

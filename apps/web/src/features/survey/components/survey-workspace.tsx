@@ -24,7 +24,8 @@ import { FeedbackCard } from "@/features/contact";
 import { useT } from "@/features/locale";
 import { GuidancePanel } from "@/features/guidance";
 import { EvidenceReviewsProvider } from "@/features/evidence";
-import { LeaveDialog, useLeaveGuard } from "@/features/leave-guard";
+import type { EvidenceItem } from "@/features/evidence";
+import { LeaveDialog, registerLocaleSwitchHandler, useLeaveGuard } from "@/features/leave-guard";
 import { StandardsStrip, isReferenceGroupCode } from "@/features/reference-standards";
 
 import { useSessionEmail } from "@/features/account";
@@ -50,7 +51,8 @@ import {
 } from "../lib/sample-evidence";
 import { createSampleAnswers, createSampleCompany } from "../lib/sample-fill";
 import { clearPlan, loadPlan, savePlan } from "../lib/plan-storage";
-import { countCompleted } from "../lib/progress";
+import { clearLocaleHandoff, peekLocaleHandoff, stashLocaleHandoff } from "../lib/locale-handoff";
+import { EMPTY_DRAFT, countCompleted } from "../lib/progress";
 import type { QuestionIssue } from "../lib/report-validation";
 import { flattenGroups } from "../lib/survey-tree";
 import { toReportAnswers, toSurvey } from "../report/create-report";
@@ -170,7 +172,8 @@ function LoadedSurveyWorkspace({
     initial.savedAt !== null,
   );
   const [company, setCompany] = useState<CompanyFormValues>(initial.company);
-  const [logo, setLogo] = useState<File | null>(null);
+  const [handoff] = useState(() => peekLocaleHandoff());
+  const [logo, setLogo] = useState<File | null>(() => handoff?.logo ?? null);
   const [plan, setPlan] = useState<ImprovementPlanInput>(() => loadPlan());
   const survey = useMemo(
     () =>
@@ -193,7 +196,18 @@ function LoadedSurveyWorkspace({
     () => entries.flatMap((entry) => entry.group.questions),
     [entries],
   );
-  const { answers, actions: baseActions } = useSurveyAnswers(initial.answers);
+  const { answers, actions: baseActions } = useSurveyAnswers(
+    useMemo(() => {
+      if (handoff === null) {
+        return initial.answers;
+      }
+      const merged = { ...initial.answers };
+      for (const [questionId, evidence] of Object.entries(handoff.evidence)) {
+        merged[questionId] = { ...(merged[questionId] ?? EMPTY_DRAFT), evidence: [...evidence] };
+      }
+      return merged;
+    }, [handoff, initial.answers]),
+  );
   const session = useSessionEmail();
   const isVerified = session.email !== null;
   const serverDraft = useServerDraft(isVerified);
@@ -204,6 +218,17 @@ function LoadedSurveyWorkspace({
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
+  const { restore: restoreReviews, snapshotStates } = evidenceReviews;
+  useEffect(() => {
+    if (handoff !== null) {
+      restoreReviews(handoff.reviews);
+      clearLocaleHandoff();
+    }
+  }, [handoff, restoreReviews]);
+  const logoRef = useRef(logo);
+  useEffect(() => {
+    logoRef.current = logo;
+  }, [logo]);
 
   const actions = useMemo(
     () => ({
@@ -266,6 +291,26 @@ function LoadedSurveyWorkspace({
     hasEvidence: draft.hasEvidence,
     onSave: draft.persist,
   });
+
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  useEffect(() => {
+    registerLocaleSwitchHandler(() => {
+      if (draftRef.current.isDirty) {
+        draftRef.current.persist();
+      }
+      const evidence: Record<string, EvidenceItem[]> = {};
+      for (const [questionId, answer] of Object.entries(answersRef.current)) {
+        if (answer.evidence.length > 0) {
+          evidence[questionId] = [...answer.evidence];
+        }
+      }
+      stashLocaleHandoff({ evidence, logo: logoRef.current, reviews: snapshotStates() });
+    });
+    return () => registerLocaleSwitchHandler(null);
+  }, [snapshotStates]);
 
   const suggestions = useMemo(
     () => listImprovementSuggestions(toSurvey(entries), toReportAnswers(entries, answers)),

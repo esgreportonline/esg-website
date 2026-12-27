@@ -78,7 +78,7 @@ export function MyCoursesView() {
         ) : null}
         {state.kind === "ready" && session.email === null && !session.isChecking && state.courses.length > 0 ? (
           <p className="rounded-control bg-surface-muted p-3 text-sm text-muted">
-            {t("Bạn chưa cần đăng nhập. Tiến độ đang lưu trên trình duyệt này; hãy xác nhận email khi tải chứng nhận để không bị mất.")}
+            {t("Bạn chưa cần đăng nhập. Tiến độ đang được lưu trên thiết bị này; hãy xác nhận email khi tải chứng nhận để không bị mất.")}
           </p>
         ) : null}
         {state.kind === "signed-out" ? <EmailOtpForm

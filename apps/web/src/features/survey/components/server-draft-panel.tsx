@@ -25,39 +25,39 @@ export function ServerDraftPanel({ isVerified, state, onRequestVerify }: ServerD
           <Cloud aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span>
             {state.status === "synced" && state.syncedAt !== null
-              ? t("Đã lưu trên máy chủ lúc {time}", {
+              ? t("Đã lưu lúc {time}", {
                   time: formatSavedAt(state.syncedAt, locale),
                 })
               : state.status === "syncing"
-                ? t("Đang lưu trên máy chủ...")
+                ? t("Đang lưu...")
                 : state.status === "error"
-                  ? t("Chưa lưu được trên máy chủ. Bản nháp vẫn nằm trong trình duyệt.")
-                  : t("Bản nháp được lưu trên máy chủ khi bạn lưu.")}
+                  ? t("Chưa lưu được bản nháp. Vui lòng thử lại.")
+                  : t("Bản nháp sẽ được lưu khi bạn bấm lưu.")}
           </span>
         </p>
       ) : (
         <div className="space-y-2">
           <p className="flex items-start gap-2 text-xs text-muted">
             <CloudOff aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-            <span>{t("Bản nháp và tệp minh chứng đang chỉ lưu trong trình duyệt này.")}</span>
+            <span>{t("Bản nháp đang được giữ trên thiết bị này.")}</span>
           </p>
           <Button variant="secondary" size="sm" className="w-full" onClick={onRequestVerify}>
-            {t("Xác nhận email để lưu trên máy chủ")}
+            {t("Xác nhận email để xem lại báo cáo sau")}
           </Button>
         </div>
       )}
       {remote !== null ? (
-        <Modal title={t("Đã có bản nháp trên máy chủ")} onClose={state.keepLocal} dismissible={false} size="sm">
+        <Modal title={t("Bạn đã có một bản nháp đã lưu")} onClose={state.keepLocal} dismissible={false} size="sm">
           <p className="text-sm text-muted">
             {t(
-              "Máy chủ đang có một bản nháp khác (lưu lúc {time}). Bạn muốn dùng bản nào?",
+              "Tài khoản của bạn đã có một bản nháp khác (lưu lúc {time}). Bạn muốn dùng bản nào?",
               { time: formatSavedAt(remote.snapshot.savedAt, locale) },
             )}
           </p>
           <div className="mt-5 flex flex-col gap-2">
-            <Button onClick={state.useRemote}>{t("Dùng bản trên máy chủ")}</Button>
+            <Button onClick={state.useRemote}>{t("Dùng bản đã lưu trong tài khoản")}</Button>
             <Button variant="secondary" onClick={state.keepLocal}>
-              {t("Giữ bản trong trình duyệt và ghi đè")}
+              {t("Giữ bản hiện tại và ghi đè")}
             </Button>
           </div>
         </Modal>

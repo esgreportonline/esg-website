@@ -19,7 +19,7 @@ export const HOW_IT_WORKS_STEPS: readonly HowItWorksStep[] = [
   {
     title: msg("Lưu bản nháp"),
     description:
-      msg("Hệ thống tự lưu khi bạn trả lời xong một nhóm, hoặc bạn có thể bấm Lưu bản nháp bất cứ lúc nào. Mặc định bản nháp nằm trong trình duyệt này, tệp bằng chứng chưa được lưu và cần tải lại. Nếu xác nhận email, bản nháp và tệp bằng chứng được lưu trên máy chủ để bạn làm tiếp ở thiết bị khác."),
+      msg("Hệ thống tự lưu khi bạn trả lời xong một nhóm, hoặc bạn có thể bấm Lưu bản nháp bất cứ lúc nào. Tệp minh chứng nên được giữ sẵn vì khi tải lại trang bạn có thể cần thêm lại. Nếu xác nhận email, bạn có thể xem lại báo cáo ở lần sau, kể cả trên thiết bị khác."),
   },
   {
     title: msg("Kế hoạch cải thiện ESG (tùy chọn)"),

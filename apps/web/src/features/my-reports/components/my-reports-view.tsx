@@ -106,7 +106,7 @@ export function MyReportsView() {
     try {
       const { snapshot, reportCode } = await fetchMyReportSnapshot(report.exportId);
       if (!applyReportSnapshot(snapshot, reportCode)) {
-        setNotice(t("Không lưu được bản nháp vào trình duyệt. Vui lòng kiểm tra dung lượng lưu trữ."));
+        setNotice(t("Chưa mở được báo cáo này. Vui lòng kiểm tra dung lượng lưu trữ."));
         setBusy(null);
         setPending(null);
         return;
@@ -306,7 +306,7 @@ export function MyReportsView() {
         >
           <p className="text-sm leading-relaxed text-muted">
             {t(
-              "Câu trả lời, hồ sơ doanh nghiệp, kế hoạch và giao diện của báo cáo này sẽ được nạp vào trình duyệt, thay cho bản nháp hiện có. Ảnh và tệp minh chứng không được lưu nên bạn cần tải lại nếu muốn.",
+              "Câu trả lời, hồ sơ doanh nghiệp, kế hoạch và giao diện của báo cáo này sẽ được nạp vào, thay cho bản nháp hiện có. Ảnh và tệp minh chứng không được lưu nên bạn cần tải lại nếu muốn.",
             )}
           </p>
           <div className="mt-6 flex justify-end gap-3">

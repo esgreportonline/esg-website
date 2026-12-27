@@ -55,6 +55,8 @@ export interface EvidenceReviewTracker {
   readonly signature: () => string;
   readonly settle: (maxMs?: number) => Promise<void>;
   readonly pendingCount: () => number;
+  readonly snapshotStates: () => ReadonlyArray<readonly [File, EvidenceReviewState]>;
+  readonly restore: (states: ReadonlyArray<readonly [File, EvidenceReviewState]>) => void;
   readonly runPass: (onProgress: (progress: EvidencePassProgress) => void) => Promise<void>;
 }
 
@@ -101,6 +103,24 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
       remember(file, state);
       refresh();
       return true;
+    },
+    [refresh, remember],
+  );
+
+  const snapshotStates = useCallback(
+    (): ReadonlyArray<readonly [File, EvidenceReviewState]> => [...statesRef.current.entries()],
+    [],
+  );
+
+  const restore = useCallback(
+    (states: ReadonlyArray<readonly [File, EvidenceReviewState]>) => {
+      lastTrackedAt.current = Date.now();
+      for (const [file, state] of states) {
+        const next = { ...state, rechecking: false };
+        statesRef.current.set(file, next);
+        remember(file, next);
+      }
+      refresh();
     },
     [refresh, remember],
   );
@@ -389,5 +409,5 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
     [snapshot, recheck],
   );
 
-  return { value, register, track, release, statusOf, signature, settle, pendingCount, runPass };
+  return { value, register, track, release, snapshotStates, restore, statusOf, signature, settle, pendingCount, runPass };
 }

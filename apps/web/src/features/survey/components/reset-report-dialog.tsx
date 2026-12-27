@@ -18,7 +18,7 @@ export function ResetReportDialog({
       <div className="space-y-3 text-sm text-muted">
         <p>
           {t(
-            "Thông tin doanh nghiệp, các câu trả lời, mô tả, tệp bằng chứng và bản nháp đã lưu trên trình duyệt này sẽ bị xóa hết. Sau đó bạn sẽ điền lại từ câu đầu tiên, và không thể lấy lại nội dung cũ.",
+            "Thông tin doanh nghiệp, các câu trả lời, mô tả, tệp bằng chứng và bản nháp đã lưu sẽ bị xóa hết. Sau đó bạn sẽ điền lại từ câu đầu tiên, và không thể lấy lại nội dung cũ.",
           )}
         </p>
         <p>

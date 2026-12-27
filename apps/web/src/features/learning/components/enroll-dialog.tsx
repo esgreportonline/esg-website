@@ -14,7 +14,7 @@ import type { CatalogLevel, LearningIndustry } from "../types";
 
 function enrollErrorMessage(caught: unknown, t: ReturnType<typeof useT>): string {
   if (!(caught instanceof ApiError)) {
-    return t("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+    return t("Không kết nối được. Kiểm tra mạng rồi thử lại.");
   }
   if (caught.status === 400) {
     return t("Họ tên chưa hợp lệ. Dùng chữ cái, khoảng trắng, dấu chấm, gạch nối, 2 đến 80 ký tự.");

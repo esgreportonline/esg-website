@@ -19,14 +19,14 @@ export function EmailReminderDialog({
 }: EmailReminderDialogProps) {
   const t = useT();
   return (
-    <Modal title={t("Xác nhận email để lưu trên máy chủ")} onClose={onClose} size="sm">
+    <Modal title={t("Xác nhận email để xem lại báo cáo sau")} onClose={onClose} size="sm">
       <p className="text-sm text-muted">
         {reason === "evidence"
           ? t(
-              "Tệp minh chứng chỉ được lưu trên máy chủ khi email của bạn đã được xác nhận. Nếu chưa xác nhận, tệp chỉ nằm trong trình duyệt này và sẽ mất khi bạn tải lại trang.",
+              "Xác nhận email để xem lại báo cáo này ở lần sau. Hãy giữ sẵn tệp minh chứng của bạn, vì khi tải lại trang bạn có thể cần thêm lại.",
             )
           : t(
-              "Bản nháp của bạn đang được lưu trong trình duyệt này. Xác nhận email để lưu thêm trên máy chủ và mở lại ở thiết bị khác.",
+              "Xác nhận email để xem lại báo cáo này ở lần sau, kể cả khi dùng thiết bị khác.",
             )}
       </p>
       <div className="mt-5">
@@ -34,7 +34,7 @@ export function EmailReminderDialog({
       </div>
       <div className="mt-5 border-t border-border pt-4">
         <Button variant="secondary" className="w-full" onClick={onClose}>
-          {t("Để sau, giữ trong trình duyệt")}
+          {t("Để sau")}
         </Button>
       </div>
     </Modal>

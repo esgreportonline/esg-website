@@ -42,7 +42,7 @@ export function GroupFooter({
           </p>
           <p className={saveFailed ? "text-danger-600" : undefined}>
             {saveFailed
-              ? t("Không lưu được vào trình duyệt này")
+              ? t("Chưa lưu được bản nháp")
               : isDirty
                 ? t("Có thay đổi chưa lưu")
                 : t("Tự động lưu sau mỗi nhóm")}

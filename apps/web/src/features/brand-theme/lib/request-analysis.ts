@@ -26,7 +26,7 @@ export async function requestBrandAnalysis(
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
-    throw new BrandAnalysisError(msg("Không kết nối được tới máy chủ. Vui lòng thử lại."));
+    throw new BrandAnalysisError(msg("Không kết nối được. Vui lòng thử lại."));
   }
 
   const payload: unknown = await response.json().catch(() => null);
