@@ -30,6 +30,7 @@ import type {
   ReportAnswerInput,
   ReportAppendixRow,
   ReportEvidenceGroup,
+  ReportEvidenceInput,
   ReportEvidenceRow,
   ReportGap,
   ReportItem,
@@ -142,6 +143,10 @@ function orNull(value: string | undefined): string | null {
 function joinSentences(parts: readonly (string | null)[]): string | null {
   const text = parts.filter((part): part is string => part !== null && part !== "").join(" ");
   return text === "" ? null : text;
+}
+
+function acceptedEvidence(draft: ReportAnswerInput): readonly ReportEvidenceInput[] {
+  return draft.evidence.filter((file) => file.review !== "invalid");
 }
 
 function describeEvidence(question: Question, fileName: string): string {
@@ -333,9 +338,13 @@ function buildModel(input: ReportBuildInput): ReportModel {
     if (!fields.evidence) {
       return NO_EVIDENCE;
     }
-    return draft.evidence.length > 0
-      ? t("Đã đính kèm {count} tệp; chưa xác minh", { count: draft.evidence.length })
-      : t("Chưa đính kèm bằng chứng");
+    const accepted = acceptedEvidence(draft);
+    if (accepted.length === 0) {
+      return t("Chưa đính kèm bằng chứng");
+    }
+    return accepted.some((file) => file.review === "valid")
+      ? t("Đã đính kèm {count} tệp; đã sàng lọc, chưa xác minh độc lập", { count: accepted.length })
+      : t("Đã đính kèm {count} tệp; chưa được kiểm tra", { count: accepted.length });
   }
 
   function item(id: string): ReportItem | null {
@@ -562,7 +571,7 @@ function buildModel(input: ReportBuildInput): ReportModel {
       openItemsCount += 1;
     }
     if (getAnswerFields(question.inputType, draft.value).evidence) {
-      evidenceCount += draft.evidence.length;
+      evidenceCount += acceptedEvidence(draft).length;
     }
     const isGap =
       question.inputType === "PRACTICE"
@@ -787,7 +796,7 @@ function buildModel(input: ReportBuildInput): ReportModel {
       return false;
     }
     const value = draftOf(id).value;
-    return (value === "yes" || value === "partial") && draftOf(id).evidence.length === 0;
+    return (value === "yes" || value === "partial") && acceptedEvidence(draftOf(id)).length === 0;
   });
   const followups =
     missingEvidence.length > 0
@@ -813,13 +822,16 @@ function buildModel(input: ReportBuildInput): ReportModel {
     });
     if (getAnswerFields(question.inputType, draft.value).evidence) {
       const files: { code: string; name: string }[] = [];
-      for (const file of draft.evidence) {
+      for (const file of acceptedEvidence(draft)) {
         const code = `EV-${String(evidenceRows.length + 1).padStart(3, "0")}`;
         evidenceRows.push({
           id: code,
           description: describeEvidence(question, file.name),
           scope: period,
-          status: t("Đã đính kèm; chưa xác minh"),
+          status:
+            file.review === "valid"
+              ? t("Đã đính kèm; đã sàng lọc, chưa xác minh độc lập")
+              : t("Đã đính kèm; chưa được kiểm tra"),
         });
         files.push({ code, name: file.name });
       }

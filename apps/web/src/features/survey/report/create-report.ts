@@ -1,4 +1,5 @@
-import { buildReportModel } from "@esg/shared";
+import { buildReportModel, toReportEvidenceReview } from "@esg/shared";
+import type { EvidenceReviewStatus } from "@esg/shared";
 import type { ReportAnswerInput, Survey } from "@esg/shared";
 
 import { getReportCode } from "@/features/company";
@@ -25,7 +26,12 @@ interface CreateReportInput {
   logo?: File | null;
   t: TFunction;
   locale: Locale;
+  reviewOf?: ReviewLookup;
 }
+
+export type ReviewLookup = (file: File) => EvidenceReviewStatus | null;
+
+const NO_REVIEW: ReviewLookup = () => null;
 
 export function toSurvey(entries: readonly GroupEntry[]): Survey {
   const pillars: Survey = [];
@@ -49,6 +55,7 @@ export function toSurvey(entries: readonly GroupEntry[]): Survey {
 export function toReportAnswers(
   entries: readonly GroupEntry[],
   answers: AnswerMap,
+  reviewOf: ReviewLookup = NO_REVIEW,
 ): Record<string, ReportAnswerInput> {
   const result: Record<string, ReportAnswerInput> = {};
   for (const entry of entries) {
@@ -61,6 +68,7 @@ export function toReportAnswers(
         evidence: draft.evidence.map((item) => ({
           name: item.file.name,
           mimeType: item.file.type,
+          review: toReportEvidenceReview(reviewOf(item.file)),
         })),
       };
     }
@@ -75,7 +83,7 @@ async function prepareReport(input: CreateReportInput) {
   const model = buildReportModel({
     survey: toSurvey(entries),
     company,
-    answers: toReportAnswers(entries, answers),
+    answers: toReportAnswers(entries, answers, input.reviewOf),
     reportCode: getReportCode(),
     generatedAt: new Date().toISOString(),
     contentVersion: input.t(CONTENT_VERSION),
@@ -86,7 +94,7 @@ async function prepareReport(input: CreateReportInput) {
   const logo = input.logo
     ? await prepareReportLogo(input.logo).catch(() => null)
     : null;
-  const images = await collectEvidenceImages(entries, answers);
+  const images = await collectEvidenceImages(entries, answers, input.reviewOf);
   return {
     model,
     theme: loadBrandTheme(),

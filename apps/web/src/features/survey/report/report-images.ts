@@ -1,4 +1,5 @@
-import { getAnswerFields } from "@esg/shared";
+import { getAnswerFields, toReportEvidenceReview } from "@esg/shared";
+import type { EvidenceReviewStatus } from "@esg/shared";
 
 import { getDraft } from "../lib/progress";
 import type { AnswerMap, GroupEntry } from "../types";
@@ -31,6 +32,7 @@ async function toDataUrl(file: File): Promise<string> {
 export async function collectEvidenceImages(
   entries: readonly GroupEntry[],
   answers: AnswerMap,
+  reviewOf: (file: File) => EvidenceReviewStatus | null = () => null,
 ): Promise<EvidenceImage[]> {
   const images: EvidenceImage[] = [];
   let counter = 0;
@@ -41,6 +43,9 @@ export async function collectEvidenceImages(
         continue;
       }
       for (const item of draft.evidence) {
+        if (toReportEvidenceReview(reviewOf(item.file)) === "invalid") {
+          continue;
+        }
         counter += 1;
         if (images.length >= MAX_IMAGES || !item.file.type.startsWith("image/")) {
           continue;

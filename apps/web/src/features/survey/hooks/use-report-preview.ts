@@ -6,12 +6,14 @@ import { useLocale, useT } from "@/features/locale";
 import { validateReport } from "../lib/report-validation";
 import { createReportBlob } from "../report/create-report";
 import type { AnswerMap, GroupEntry } from "../types";
+import type { EvidenceReviewTracker } from "./use-evidence-reviews";
 
 interface UseReportPreviewInput {
   company: CompanyFormValues;
   entries: readonly GroupEntry[];
   answers: AnswerMap;
   logo: File | null;
+  evidenceReviews: EvidenceReviewTracker;
 }
 
 export interface ReportPreview {
@@ -32,6 +34,7 @@ export function useReportPreview({
   entries,
   answers,
   logo,
+  evidenceReviews,
 }: UseReportPreviewInput): ReportPreviewState {
   const t = useT();
   const locale = useLocale();
@@ -55,6 +58,7 @@ export function useReportPreview({
           : t("Còn {count} mục chưa hoàn thành, nội dung có thể thay đổi khi bạn điền thêm.", {
               count: missingCount,
             });
+      await evidenceReviews.settle();
       const blob = await createReportBlob({
         company,
         entries,
@@ -63,6 +67,7 @@ export function useReportPreview({
         logo,
         t,
         locale,
+        reviewOf: evidenceReviews.statusOf,
       });
       setPreview((current) => {
         if (current) {

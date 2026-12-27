@@ -1,8 +1,10 @@
+import type { ReportEvidenceReview } from "./evidence-review";
 import { msg } from "./i18n";
 
 export interface ReportEvidenceInput {
   readonly name: string;
   readonly mimeType: string;
+  readonly review?: ReportEvidenceReview;
 }
 
 export interface ReportAnswerInput {

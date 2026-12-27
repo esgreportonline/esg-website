@@ -331,9 +331,37 @@ describe("buildReportModel", () => {
 
   it("trạng thái bằng chứng không bao giờ là đã xác minh", () => {
     const row = model.appendix.rows.find((entry) => entry.id === "C-002");
-    assert.equal(row?.evidence, "Đã đính kèm 1 tệp; chưa xác minh");
+    assert.equal(row?.evidence, "Đã đính kèm 1 tệp; chưa được kiểm tra");
     assert.equal(model.evidence.rows.length, 2);
     assert.doesNotMatch(JSON.stringify(model.evidence), /đã xác minh/);
+  });
+
+  it("tệp bị loại không vào báo cáo, tệp hợp lệ ghi đã sàng lọc", () => {
+    const reviewed = build({
+      "C-001": {
+        ...a("yes", "", "Có đầu mối"),
+        evidence: [
+          { name: "mau.png", mimeType: "image/png", review: "invalid" },
+          { name: "that.png", mimeType: "image/png", review: "valid" },
+        ],
+      },
+      "C-002": {
+        ...a("known", "9600", "Hóa đơn"),
+        evidence: [{ name: "hd.png", mimeType: "image/png", review: "invalid" }],
+      },
+    });
+    const c001 = reviewed.appendix.rows.find((entry) => entry.id === "C-001");
+    const c002 = reviewed.appendix.rows.find((entry) => entry.id === "C-002");
+    assert.equal(c001?.evidence, "Đã đính kèm 1 tệp; đã sàng lọc, chưa xác minh độc lập");
+    assert.equal(c002?.evidence, "Chưa đính kèm bằng chứng");
+    assert.equal(reviewed.summary.evidenceCount, 1);
+    assert.equal(reviewed.evidence.rows.length, 1);
+    assert.equal(reviewed.evidence.rows[0]?.status, "Đã đính kèm; đã sàng lọc, chưa xác minh độc lập");
+    assert.deepEqual(
+      reviewed.evidence.groups.flatMap((group) => group.files.map((file) => file.name)),
+      ["that.png"],
+    );
+    assert.doesNotMatch(JSON.stringify(reviewed.evidence), /mau\.png|hd\.png/);
   });
 
   it("câu chưa trả lời vào danh sách chưa khai báo", () => {

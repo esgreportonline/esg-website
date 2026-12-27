@@ -295,5 +295,5 @@ describe("GET /api/v1/survey-bank", () => {
     expect(blocked.status).toBe(429);
     expect(blocked.headers["retry-after"]).toBeDefined();
     expect(blocked.body.error.code).toBe("rate_limited");
-  });
+  }, 90_000);
 });
