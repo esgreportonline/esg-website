@@ -1101,7 +1101,7 @@ export function ReportDocument({
                 <Panel label={t("Giới hạn dữ liệu")} text={evidence.limitations} />
               </View>
               <View style={{ width: "50%" }}>
-                <Panel label={t("Tình trạng xác minh")} text={evidence.verificationStatement} soft />
+                <Panel label={t("Chưa có xác nhận bên ngoài")} text={evidence.verificationStatement} soft />
               </View>
             </Cols>
             <Panel label={t("Tham chiếu công bố được phép")} text={evidence.permittedReferences} />

@@ -10,17 +10,19 @@ import { REVIEW_REASON_TEXT, canRecheck } from "../lib/review-text";
 interface EvidenceReviewBadgeProps {
   review: EvidenceReview;
   rechecking: boolean;
+  included: boolean;
   onRecheck: () => void;
+  onInclude: (included: boolean) => void;
 }
 
-export function EvidenceReviewBadge({ review, rechecking, onRecheck }: EvidenceReviewBadgeProps) {
+export function EvidenceReviewBadge({ review, rechecking, included, onRecheck, onInclude }: EvidenceReviewBadgeProps) {
   const t = useT();
 
   if (review.status === "pending" || rechecking) {
     return (
       <p role="status" className="flex items-center gap-1.5 text-xs text-subtle">
         <Loader2 aria-hidden className="size-3.5 animate-spin" />
-        {t("AI đang kiểm tra tệp...")}
+        {t("Đang kiểm tra tệp...")}
       </p>
     );
   }
@@ -29,7 +31,7 @@ export function EvidenceReviewBadge({ review, rechecking, onRecheck }: EvidenceR
     return (
       <p className="flex items-center gap-1.5 text-xs text-primary-700">
         <CircleCheck aria-hidden className="size-3.5 shrink-0" />
-        {t("AI kiểm tra sơ bộ: tệp có vẻ phù hợp.")}
+        {t("Đã kiểm tra: tệp phù hợp.")}
       </p>
     );
   }
@@ -44,16 +46,30 @@ export function EvidenceReviewBadge({ review, rechecking, onRecheck }: EvidenceR
       : t(REVIEW_REASON_TEXT[review.reason]);
 
   if (review.status === "invalid") {
+    const locked = review.reason === "admin_rejected";
     return (
       <div className="space-y-1">
         <p className="flex items-start gap-1.5 text-xs text-danger-600">
           <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span>
-            {t("AI thấy tệp này chưa phù hợp.")} {reason}
+            {t("Tệp tải lên chưa hợp lệ.")} {reason}
           </span>
         </p>
-        <p className="pl-5 text-xs text-subtle">
-          {t("Tệp này sẽ không được đưa vào báo cáo. Bạn có thể thay bằng tệp khác.")}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-5 text-xs text-subtle">
+          <span>
+            {included
+              ? t("Tệp sẽ được đưa vào báo cáo.")
+              : t("Tệp sẽ không được đưa vào báo cáo. Bạn có thể thay bằng tệp khác.")}
+          </span>
+          {locked ? null : (
+            <button
+              type="button"
+              onClick={() => onInclude(!included)}
+              className="rounded-md px-1.5 py-0.5 font-medium text-foreground hover:bg-surface-muted"
+            >
+              {included ? t("Hoàn tác") : t("Vẫn đưa vào báo cáo")}
+            </button>
+          )}
         </p>
       </div>
     );

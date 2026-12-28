@@ -94,7 +94,9 @@ export function EvidenceUploader({
                   <EvidenceReviewBadge
                     review={state.review}
                     rechecking={state.rechecking}
+                    included={state.included}
                     onRecheck={() => reviews.recheck(item.file)}
+                    onInclude={(included) => reviews.setIncluded(item.file, included)}
                   />
                 ) : null}
               </li>

@@ -1380,7 +1380,7 @@ export async function generateReportDocx(input: DocxInput): Promise<Blob> {
         evidence.rows.map((row) => [row.id, row.description, row.scope, row.status]),
       ),
       ...panel(t("Giới hạn dữ liệu"), evidence.limitations),
-      ...panel(t("Tình trạng xác minh"), evidence.verificationStatement),
+      ...panel(t("Chưa có xác nhận bên ngoài"), evidence.verificationStatement),
       ...panel(t("Tham chiếu công bố được phép"), evidence.permittedReferences),
       note(t(COPY.evidenceNote)),
     ]),

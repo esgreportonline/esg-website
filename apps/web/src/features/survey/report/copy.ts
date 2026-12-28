@@ -8,16 +8,16 @@ export const COPY = {
     msg("Thông tin được tổng hợp từ các câu trả lời và tài liệu do doanh nghiệp cung cấp cho kỳ báo cáo đã xác định. Mỗi nhận định cần được đọc cùng phạm vi, nguồn dữ liệu và tình trạng minh chứng liên quan."),
   layersTitle: msg("Ba lớp thông tin"),
   layersBody:
-    msg("Tự khai phản ánh câu trả lời của doanh nghiệp. Minh chứng đính kèm giúp truy xuất căn cứ, nhưng việc có tệp chưa tự xác nhận tính đúng của nội dung. Xác minh độc lập chỉ được ghi nhận cho phần có tài liệu nêu rõ tổ chức, phạm vi và kết quả xác minh."),
+    msg("Thông tin trong báo cáo do doanh nghiệp tự khai. Tệp minh chứng giúp người đọc tìm được căn cứ, nhưng có tệp không có nghĩa là nội dung chắc chắn đúng. Báo cáo chỉ ghi nhận phần đã được tổ chức bên ngoài kiểm chứng khi có tài liệu nêu rõ tổ chức đó, phạm vi và kết quả."),
   aboutNote:
-    msg("Tiến độ trả lời và mức độ đầy đủ minh chứng không phải điểm đạt ESG, chứng nhận hoặc kết luận tuân thủ một tiêu chuẩn."),
+    msg("Tiến độ trả lời và mức độ đầy đủ của minh chứng không phải điểm ESG, không phải chứng nhận và không kết luận doanh nghiệp đạt một tiêu chuẩn nào."),
   tocIntro:
     msg("Các phần được sắp xếp theo hành trình từ phạm vi hoạt động đến thông tin ESG, ưu tiên cải thiện và căn cứ hỗ trợ."),
   tocNote:
     msg("Việc tham chiếu tới tài liệu được thực hiện theo mã minh chứng. Các tài liệu có giới hạn chia sẻ được quản lý theo quyền truy cập của hồ sơ và không mặc nhiên đính kèm vào bản báo cáo được chia sẻ."),
   coverTagline: msg("Từ thông tin được ghi nhận đến những ưu tiên có thể hành động."),
   coverNote:
-    msg("Hồ sơ tự khai phục vụ quản trị nội bộ. Phạm vi và tình trạng xác minh được trình bày trong báo cáo."),
+    msg("Hồ sơ tự khai phục vụ quản trị nội bộ. Phạm vi và giới hạn của thông tin được trình bày trong báo cáo."),
   summaryIntro:
     msg("Bức tranh ESG cần được đọc cùng bối cảnh hoạt động và độ đầy đủ của dữ liệu. Phần tóm tắt tập trung vào thông tin đã được ghi nhận, những vấn đề cần làm rõ và các gợi ý ưu tiên."),
   summaryNote:
@@ -67,7 +67,7 @@ export const COPY = {
   supplyIntro:
     msg("Tác động ESG có thể phát sinh qua việc mua sắm và quan hệ nhà cung cấp. Việc nhận diện nhóm đối tác quan trọng và tiêu chí lựa chọn giúp doanh nghiệp xác định phần cần rà soát trong chuỗi giá trị."),
   supplyNote:
-    msg("Tên pháp lý của đối tác chỉ được thể hiện khi đã được phép chia sẻ. Tự khai có tiêu chí mua sắm không đồng nghĩa toàn bộ nhà cung cấp đã được đánh giá độc lập."),
+    msg("Tên pháp lý của đối tác chỉ được thể hiện khi đã được phép chia sẻ. Việc doanh nghiệp tự khai có tiêu chí mua sắm không có nghĩa toàn bộ nhà cung cấp đã được bên ngoài đánh giá."),
   dataIntro:
     msg("Dữ liệu cần được quản lý từ lúc thu thập tới khi sử dụng, chia sẻ và lưu trữ. Các cơ chế kiểm tra báo cáo và duy trì hoạt động được xem xét cùng quyền truy cập và căn cứ cho những tuyên bố được công bố."),
   dataNote:
@@ -96,15 +96,15 @@ export const COPY = {
   imagesNote:
     msg("Chỉ sử dụng hình ảnh đã được cho phép và phù hợp với quyền chia sẻ của bản báo cáo. Một hình ảnh không tự chứng minh kết quả cho cả kỳ hoặc toàn bộ cơ sở."),
   evidenceIntro:
-    msg("Danh mục tạo liên kết giữa nội dung trình bày và tài liệu được sử dụng. Người đọc cần phân biệt tài liệu đã đính kèm, nội dung đã rà soát và phạm vi xác minh thực tế."),
+    msg("Danh mục cho biết nội dung nào trong báo cáo dựa trên tài liệu nào. Có tài liệu đính kèm chưa có nghĩa nội dung đã được tổ chức bên ngoài kiểm chứng."),
   evidenceNote:
-    msg("Trừ phần có tài liệu xác minh được nêu rõ, các thông tin trong hồ sơ dựa trên dữ liệu do doanh nghiệp tự cung cấp và chưa được xác minh độc lập. Việc tạo báo cáo không tự cấp chứng nhận hoặc xác lập mức đạt ESG."),
+    msg("Trừ phần có tài liệu của tổ chức bên ngoài nêu rõ kết quả kiểm chứng, thông tin trong báo cáo là dữ liệu doanh nghiệp tự cung cấp. Việc tạo báo cáo không cấp chứng nhận và không xác định mức đạt ESG."),
   appendixIntro:
     msg("Phụ lục ghi lại nội dung thuộc bộ câu hỏi áp dụng cho kỳ báo cáo. Mỗi câu trả lời đi cùng trạng thái dữ liệu và mã căn cứ; nội dung không thuộc phạm vi đã chọn không được cộng vào tổng hợp."),
   appendixNote:
     msg("Các trạng thái Chưa rõ, Chưa có và Không áp dụng được giữ theo đúng ý nghĩa khai báo. Số không đã được xác nhận được thể hiện bằng 0; phần không có dữ liệu không được thay bằng số không. Tài liệu riêng tư không được xuất kèm chỉ vì đã được tải lên hệ thống."),
   confirmIntro:
-    msg("Việc xác nhận giúp ghi nhận trách nhiệm đối với nội dung được cung cấp và thời điểm chốt hồ sơ. Thông tin này không thay thế một cuộc đánh giá hoặc xác minh độc lập."),
+    msg("Xác nhận cho biết doanh nghiệp chịu trách nhiệm về nội dung đã cung cấp và thời điểm chốt hồ sơ. Việc này không thay thế đánh giá của tổ chức bên ngoài."),
   confirmNote:
     msg("Chữ ký hoặc dấu chỉ hiển thị khi có tệp hợp lệ được phép sử dụng. Không tự sinh chữ ký, dấu xác nhận, QR chứng nhận hoặc tên đơn vị xác minh."),
   closing: msg("Thông tin có căn cứ. Ưu tiên rõ ràng. Cải thiện có thể theo dõi."),

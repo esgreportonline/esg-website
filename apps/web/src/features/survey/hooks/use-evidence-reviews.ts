@@ -81,6 +81,7 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
         serverId: null,
         review: cached ?? AWAITING,
         rechecking: false,
+        included: false,
       });
       refresh();
     },
@@ -98,6 +99,7 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
         serverId: item.id,
         review: item.review,
         rechecking: false,
+        included: statesRef.current.get(file)?.included ?? false,
       };
       statesRef.current.set(file, state);
       remember(file, state);
@@ -219,9 +221,27 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
     [refresh, remember, screenOne],
   );
 
-  const statusOf = useCallback(
-    (file: File): EvidenceReviewStatus | null => statesRef.current.get(file)?.review.status ?? null,
-    [],
+  const statusOf = useCallback((file: File): EvidenceReviewStatus | null => {
+    const state = statesRef.current.get(file);
+    if (state === undefined) {
+      return null;
+    }
+    if (state.included && state.review.status === "invalid") {
+      return "unchecked";
+    }
+    return state.review.status;
+  }, []);
+
+  const setIncluded = useCallback(
+    (file: File, included: boolean) => {
+      const state = statesRef.current.get(file);
+      if (state === undefined || state.review.status !== "invalid" || state.review.reason === "admin_rejected") {
+        return;
+      }
+      statesRef.current.set(file, { ...state, included });
+      refresh();
+    },
+    [refresh],
   );
 
   const signature = useCallback(
@@ -229,7 +249,7 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
       [...statesRef.current.entries()]
         .map(
           ([file, state]) =>
-            `${state.serverId ?? fileKey(state.questionCode, file)}:${state.review.status}`,
+            `${state.serverId ?? fileKey(state.questionCode, file)}:${state.review.status}${state.included ? "+" : ""}`,
         )
         .sort()
         .join("|"),
@@ -405,8 +425,9 @@ export function useEvidenceReviewTracker(): EvidenceReviewTracker {
     () => ({
       get: (file) => snapshot.get(file) ?? null,
       recheck,
+      setIncluded,
     }),
-    [snapshot, recheck],
+    [snapshot, recheck, setIncluded],
   );
 
   return { value, register, track, release, snapshotStates, restore, statusOf, signature, settle, pendingCount, runPass };

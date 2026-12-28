@@ -331,12 +331,12 @@ describe("buildReportModel", () => {
 
   it("trạng thái bằng chứng không bao giờ là đã xác minh", () => {
     const row = model.appendix.rows.find((entry) => entry.id === "C-002");
-    assert.equal(row?.evidence, "Đã đính kèm 1 tệp; chưa được AI kiểm tra");
+    assert.equal(row?.evidence, "Đã đính kèm 1 tệp; chưa kiểm tra");
     assert.equal(model.evidence.rows.length, 2);
     assert.doesNotMatch(JSON.stringify(model.evidence), /đã xác minh/);
   });
 
-  it("tệp bị loại không vào báo cáo, tệp hợp lệ ghi đã sàng lọc", () => {
+  it("tệp bị loại không vào báo cáo, tệp hợp lệ ghi đã kiểm tra", () => {
     const reviewed = build({
       "C-001": {
         ...a("yes", "", "Có đầu mối"),
@@ -352,11 +352,11 @@ describe("buildReportModel", () => {
     });
     const c001 = reviewed.appendix.rows.find((entry) => entry.id === "C-001");
     const c002 = reviewed.appendix.rows.find((entry) => entry.id === "C-002");
-    assert.equal(c001?.evidence, "Đã đính kèm 1 tệp; AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh");
-    assert.equal(c002?.evidence, "Đã tải 1 tệp nhưng chưa phù hợp nên không đưa vào báo cáo");
+    assert.equal(c001?.evidence, "Đã đính kèm 1 tệp; đã kiểm tra");
+    assert.equal(c002?.evidence, "Minh chứng tải lên chưa hợp lệ");
     assert.equal(reviewed.summary.evidenceCount, 1);
     assert.equal(reviewed.evidence.rows.length, 1);
-    assert.equal(reviewed.evidence.rows[0]?.status, "Đã đính kèm; AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh");
+    assert.equal(reviewed.evidence.rows[0]?.status, "Đã đính kèm; đã kiểm tra");
     assert.deepEqual(
       reviewed.evidence.groups.flatMap((group) => group.files.map((file) => file.name)),
       ["that.png"],

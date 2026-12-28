@@ -10,4 +10,5 @@ export interface EvidenceReviewState {
   readonly serverId: string | null;
   readonly review: EvidenceReview;
   readonly rechecking: boolean;
+  readonly included: boolean;
 }

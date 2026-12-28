@@ -341,14 +341,14 @@ function buildModel(input: ReportBuildInput): ReportModel {
     const accepted = acceptedEvidence(draft);
     if (accepted.length === 0) {
       return draft.evidence.length > 0
-        ? t("Đã tải {count} tệp nhưng chưa phù hợp nên không đưa vào báo cáo", { count: draft.evidence.length })
+        ? t("Minh chứng tải lên chưa hợp lệ")
         : t("Chưa đính kèm bằng chứng");
     }
     return accepted.some((file) => file.review === "valid")
-      ? t("Đã đính kèm {count} tệp; AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh", {
+      ? t("Đã đính kèm {count} tệp; đã kiểm tra", {
           count: accepted.length,
         })
-      : t("Đã đính kèm {count} tệp; chưa được AI kiểm tra", { count: accepted.length });
+      : t("Đã đính kèm {count} tệp; chưa kiểm tra", { count: accepted.length });
   }
 
   function item(id: string): ReportItem | null {
@@ -560,6 +560,7 @@ function buildModel(input: ReportBuildInput): ReportModel {
 
   let answeredCount = 0;
   let evidenceCount = 0;
+  let rejectedCount = 0;
   let openItemsCount = 0;
   const unanswered: string[] = [];
   for (const { question } of entries) {
@@ -576,6 +577,7 @@ function buildModel(input: ReportBuildInput): ReportModel {
     }
     if (getAnswerFields(question.inputType, draft.value).evidence) {
       evidenceCount += acceptedEvidence(draft).length;
+      rejectedCount += draft.evidence.length - acceptedEvidence(draft).length;
     }
     const isGap =
       question.inputType === "PRACTICE"
@@ -686,11 +688,13 @@ function buildModel(input: ReportBuildInput): ReportModel {
         : null,
       ...incidentNotes,
       evidenceCount > 0
-        ? t("{count} tệp minh chứng được đính kèm; việc đính kèm chưa đồng nghĩa nội dung đã được xác minh.", {
+        ? t("{count} tệp minh chứng được đính kèm; việc đính kèm không đồng nghĩa nội dung đã được kiểm chứng.", {
             count: evidenceCount,
           })
-        : t("Chưa có tệp minh chứng nào được đưa vào báo cáo."),
-      t("Thông tin là tự khai và chưa được xác minh độc lập."),
+        : rejectedCount > 0
+          ? t("Chưa có tệp minh chứng hợp lệ nào được đính kèm.")
+          : t("Chưa có tệp minh chứng nào được đính kèm."),
+      t("Thông tin do doanh nghiệp tự khai, chưa được tổ chức bên ngoài kiểm chứng."),
     ]) ?? "";
 
   const electricity = metric("C-002");
@@ -834,8 +838,8 @@ function buildModel(input: ReportBuildInput): ReportModel {
           scope: period,
           status:
             file.review === "valid"
-              ? t("Đã đính kèm; AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh")
-              : t("Đã đính kèm; chưa được AI kiểm tra"),
+              ? t("Đã đính kèm; đã kiểm tra")
+              : t("Đã đính kèm; chưa kiểm tra"),
         });
         files.push({ code, name: file.name });
       }
@@ -864,7 +868,7 @@ function buildModel(input: ReportBuildInput): ReportModel {
 
   const limitationParts = [
     orNull(company["dataLimitations"]),
-    t("Số liệu và thực hành do doanh nghiệp tự cung cấp; chưa có xác minh độc lập."),
+    t("Số liệu và thực hành do doanh nghiệp tự cung cấp; chưa được tổ chức bên ngoài kiểm chứng."),
     unanswered.length > 0
       ? t("{count} nội dung trong phạm vi chưa được khai báo.", { count: unanswered.length })
       : null,
@@ -905,8 +909,8 @@ function buildModel(input: ReportBuildInput): ReportModel {
       answerVersion: formatVersionStamp(input.generatedAt),
       reportVersion: input.isDraft ? t("Bản nháp") : "1.0",
       reviewStatus: confirmed
-        ? t("Doanh nghiệp đã xác nhận thông tin; chưa rà soát độc lập")
-        : t("Chưa xác nhận; chưa rà soát độc lập"),
+        ? t("Doanh nghiệp đã xác nhận thông tin; chưa có kiểm chứng bên ngoài")
+        : t("Chưa xác nhận; chưa có kiểm chứng bên ngoài"),
       countries: orNull(company["countries"]),
       reportReference: `${reportId} • ESG Report Online`,
     },
@@ -1019,14 +1023,14 @@ function buildModel(input: ReportBuildInput): ReportModel {
       limitations: joinSentences(limitationParts) ?? "",
       permittedReferences: input.contentVersion,
       verificationStatement:
-        t("Không có xác minh độc lập, chứng nhận, chữ ký số hoặc dấu xác nhận của tổ chức bên ngoài."),
+        t("Báo cáo chưa có chứng nhận, chữ ký số hoặc dấu của tổ chức bên ngoài."),
     },
     appendix: { rows: appendixRows, unansweredSummary },
     confirmation: {
       role: orNull(company["confirmingRole"]),
       confirmedAt: confirmed ? issuedAt : null,
       status: confirmed
-        ? t("Doanh nghiệp đã xác nhận thông tin; không có xác nhận pháp lý")
+        ? t("Doanh nghiệp đã xác nhận thông tin; đây không phải xác nhận pháp lý")
         : t("Chưa xác nhận"),
     },
     charts: {

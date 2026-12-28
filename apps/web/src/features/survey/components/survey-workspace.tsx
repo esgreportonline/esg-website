@@ -23,7 +23,7 @@ import { BrandThemeCard, useBrandTheme } from "@/features/brand-theme";
 import { FeedbackCard } from "@/features/contact";
 import { useT } from "@/features/locale";
 import { GuidancePanel } from "@/features/guidance";
-import { EvidenceReviewsProvider } from "@/features/evidence";
+import { EvidenceReviewsProvider, REVIEW_REASON_TEXT } from "@/features/evidence";
 import type { EvidenceItem } from "@/features/evidence";
 import { LeaveDialog, registerLocaleSwitchHandler, useLeaveGuard } from "@/features/leave-guard";
 import { StandardsStrip, isReferenceGroupCode } from "@/features/reference-standards";
@@ -67,6 +67,7 @@ import { getReportDraftState } from "../lib/report-draft-state";
 import type { DraftJumpTarget } from "../lib/report-draft-state";
 import { ReportActions } from "./report-actions";
 import { ReportDownloadDialog } from "./report-download-dialog";
+import type { RejectedEvidenceItem } from "./report-download-dialog";
 import { ReportPreviewDialog } from "./report-preview-dialog";
 import { ResetReportDialog } from "./reset-report-dialog";
 
@@ -383,7 +384,34 @@ function LoadedSurveyWorkspace({
     });
   }
 
-  function jumpToQuestion(issue: QuestionIssue) {
+  const evidenceReviewsValue = evidenceReviews.value;
+  const rejectedEvidence = useMemo<RejectedEvidenceItem[]>(() => {
+    const items: RejectedEvidenceItem[] = [];
+    for (const entry of entries) {
+      for (const question of entry.group.questions) {
+        for (const item of answers[question.id]?.evidence ?? []) {
+          const state = evidenceReviewsValue.get(item.file);
+          if (state === null || state.review.status !== "invalid" || state.included) {
+            continue;
+          }
+          items.push({
+            key: item.id,
+            questionId: question.id,
+            groupId: entry.group.id,
+            questionText: question.text,
+            fileName: item.file.name,
+            reason:
+              state.review.reason === null || state.review.reason === "awaiting_report"
+                ? null
+                : t(REVIEW_REASON_TEXT[state.review.reason]),
+          });
+        }
+      }
+    }
+    return items;
+  }, [answers, entries, evidenceReviewsValue, t]);
+
+  function jumpToQuestion(issue: Pick<QuestionIssue, "groupId" | "questionId">) {
     reportExport.closeValidation();
     selectGroup(issue.groupId);
     setFocusedQuestionId(issue.questionId);
@@ -598,6 +626,11 @@ function LoadedSurveyWorkspace({
             onJump={(target) => {
               reportExport.closeDownload();
               jumpToDraftTarget(target);
+            }}
+            rejectedEvidence={rejectedEvidence}
+            onJumpToEvidence={(item) => {
+              reportExport.closeDownload();
+              jumpToQuestion(item);
             }}
             exportingFormat={reportExport.exportingFormat}
             error={reportExport.error}

@@ -15,7 +15,9 @@ Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, 
 - Kết quả hợp lệ/không hợp lệ được nhớ theo khóa câu hỏi + tên + dung lượng + ngày sửa, nên thêm lại cùng tệp không tốn lượt. Lỗi AI không chặn xuất báo cáo, tệp ở lại `unchecked`.
 - Nút Kiểm tra lại với tệp chưa lưu dùng `screen/start` với count 1.
 - Đổi ngôn ngữ (27/12/2026): `LanguageSwitcher` không còn đi qua hộp thoại rời trang. Nó gọi `runLocaleSwitchHandler()`, màn hình khảo sát tự lưu nháp (nếu có thay đổi) và gửi tệp minh chứng, logo, trạng thái kiểm tra vào kho trong bộ nhớ `survey/lib/locale-handoff.ts` (sống 60 giây qua điều hướng); trang mới nạp lại kho này khi dựng. Tải lại trang hoặc rời bằng liên kết vẫn mất tệp và vẫn có hộp thoại.
-- Sửa 28/12/2026: bỏ hộp thoại xác nhận email khi tải tệp minh chứng (hộp thoại chỉ còn mở từ khung bản nháp); thẻ tệp chưa kiểm tra không hiện dòng chờ AI; trạng thái trong báo cáo ghi rõ "AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh" hoặc "chưa được AI kiểm tra"; câu chỉ có tệp bị loại ghi "Đã tải N tệp nhưng chưa phù hợp nên không đưa vào báo cáo" (không còn "Chưa đính kèm bằng chứng" cho trường hợp này).
+- Sửa 28/12/2026: bỏ hộp thoại xác nhận email khi tải tệp minh chứng (hộp thoại chỉ còn mở từ khung bản nháp). Chữ cho người dùng (thẻ tệp và báo cáo) không nhắc AI hay kỹ thuật: tệp hợp lệ ghi "Đã đính kèm; đã kiểm tra", tệp chưa kiểm tra (hết hạn mức, lỗi, tắt) ghi "Đã đính kèm; chưa kiểm tra", câu chỉ có tệp bị loại ghi "Minh chứng tải lên chưa hợp lệ". Khung báo cáo đổi tên "Chưa có xác nhận bên ngoài"; các câu cảnh báo chung dùng "kiểm chứng bởi tổ chức bên ngoài" thay cho "xác minh độc lập".
+- Nút **Vẫn đưa vào báo cáo** trên thẻ tệp bị loại (không hiện khi nhân viên đã từ chối, có **Hoàn tác**): `EvidenceReviewState.included`, `statusOf` trả `unchecked` cho tệp đó nên báo cáo ghi "chưa kiểm tra". Chỉ lưu ở trình duyệt, trang quản trị vẫn thấy kết quả "Không hợp lệ".
+- Hộp thoại Tải báo cáo có mục thu gọn "Minh chứng tải lên chưa hợp lệ (N)" liệt kê câu hỏi, tên tệp, lý do và nút Đi đến câu hỏi (`RejectedEvidenceItem` ở `report-download-dialog.tsx`).
 - Nút điền mẫu tạo 4 tệp (hợp lệ, không liên quan, trắng, hợp lệ); 2 tệp không liên quan và trắng bị AI loại nên báo cáo chỉ có 2.
 - Chữ giao diện không dùng "máy chủ" hay "trình duyệt"; hộp thoại xác nhận email chỉ nói xem lại báo cáo ở lần sau và nhắc giữ sẵn tệp minh chứng.
 - Phần mô tả bên dưới (mục 2) là luồng cũ kiểm tra lúc tải lên; mục 5 và 9 đã cập nhật số liệu mới.
@@ -83,8 +85,8 @@ Gói Gemini miễn phí (AI Studio) có hạn mức thấp (theo mô hình, có 
 ## 8. Trong báo cáo (giai đoạn 2)
 
 - Báo cáo (PDF, Word, bản xem trước) được tạo ở trình duyệt. Mỗi tệp minh chứng mang trạng thái `valid`, `invalid` hoặc `unchecked` (`pending` và tệp không có dòng kiểm tra tính là `unchecked`) vào `ReportEvidenceInput.review` (`packages/shared/src/report-types.ts`).
-- Tệp `invalid` bị loại hoàn toàn: không vào bảng căn cứ (mã EV-...), không vào mục hình ảnh, không tính vào số tài liệu đính kèm, và câu chỉ có tệp `invalid` ghi "Chưa đính kèm bằng chứng" (kể cả mục nhắc bổ sung căn cứ). Mã EV-... được đánh lại liên tục theo tệp còn lại, khớp giữa bảng và hình.
-- Tệp `valid` ghi "đã sàng lọc, chưa xác minh độc lập"; chỉ có tệp `unchecked` thì ghi "chưa được kiểm tra" nhưng vẫn vào báo cáo.
+- Tệp `invalid` bị loại hoàn toàn: không vào bảng căn cứ (mã EV-...), không vào mục hình ảnh, không tính vào số tài liệu đính kèm, và câu chỉ có tệp `invalid` ghi "Minh chứng tải lên chưa hợp lệ" (kể cả mục nhắc bổ sung căn cứ). Mã EV-... được đánh lại liên tục theo tệp còn lại, khớp giữa bảng và hình.
+- Tệp `valid` ghi "đã kiểm tra"; chỉ có tệp `unchecked` (kể cả tệp người dùng chọn vẫn đưa vào) thì ghi "chưa kiểm tra" nhưng vẫn vào báo cáo.
 - Trước khi xem trước hoặc xuất, web chờ tối đa 30 giây cho tệp còn `pending` (`settle()` ở `use-evidence-reviews.ts`), rồi dùng kết quả hiện có. Khóa bộ nhớ đệm file đã tạo gồm cả trạng thái kiểm tra, nên kiểm tra lại xong thì báo cáo được tạo lại.
 - Không đổi API, cơ sở dữ liệu hay biến môi trường. Câu chữ "Không có xác minh độc lập, chứng nhận..." của báo cáo giữ nguyên.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FileDown, FileText, Info, LoaderCircle } from "lucide-react";
+import { ChevronDown, FileDown, FileText, Info, LoaderCircle } from "lucide-react";
 
 import { Button, Modal } from "@/components/ui";
 import { EmailOtpForm } from "@/features/account";
@@ -9,10 +9,21 @@ import { useT } from "@/features/locale";
 import type { DraftJumpTarget, DraftReason } from "../lib/report-draft-state";
 import type { ReportFormat } from "../lib/report-file-name";
 
+export interface RejectedEvidenceItem {
+  readonly key: string;
+  readonly questionId: string;
+  readonly groupId: string;
+  readonly questionText: string;
+  readonly fileName: string;
+  readonly reason: string | null;
+}
+
 interface ReportDownloadDialogProps {
   isDraft: boolean;
   reasons: readonly DraftReason[];
   onJump: (target: DraftJumpTarget) => void;
+  rejectedEvidence?: readonly RejectedEvidenceItem[];
+  onJumpToEvidence?: (item: RejectedEvidenceItem) => void;
   exportingFormat: ReportFormat | null;
   error: string | null;
   themeLabel?: string | null;
@@ -25,6 +36,8 @@ export function ReportDownloadDialog({
   isDraft,
   reasons,
   onJump,
+  rejectedEvidence = [],
+  onJumpToEvidence,
   exportingFormat,
   error,
   themeLabel = null,
@@ -100,6 +113,43 @@ export function ReportDownloadDialog({
         </div>
       </div>
 
+      {rejectedEvidence.length > 0 ? (
+        <details className="group mt-5 rounded-card border border-border bg-surface-muted">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium">
+            <span>
+              {t("Minh chứng tải lên chưa hợp lệ ({count})", { count: rejectedEvidence.length })}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="border-t border-border px-4 py-3">
+            <ul className="space-y-3">
+              {rejectedEvidence.map((item) => (
+                <li key={item.key} className="text-sm">
+                  <p className="line-clamp-2 font-medium">{item.questionText}</p>
+                  <p className="mt-0.5 break-all text-xs text-muted">{item.fileName}</p>
+                  {item.reason ? <p className="mt-0.5 text-xs text-danger-600">{item.reason}</p> : null}
+                  {onJumpToEvidence ? (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToEvidence(item)}
+                      className="mt-1 text-xs font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900"
+                    >
+                      {t("Đi đến câu hỏi")}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted">
+              {t("Sau khi sửa, hãy bấm Tạo báo cáo lại.")}
+            </p>
+          </div>
+        </details>
+      ) : null}
+
       {isDraft ? (
         <div
           role="note"
@@ -156,7 +206,7 @@ export function ReportDownloadDialog({
           {t("Quay lại chỉnh sửa")}
         </Button>
         <p className="mt-3 text-xs text-muted">
-          {t("Hồ sơ tự khai, chưa được thẩm định độc lập.")}
+          {t("Hồ sơ do doanh nghiệp tự khai, chưa được tổ chức bên ngoài kiểm chứng.")}
         </p>
       </div>
     </Modal>
