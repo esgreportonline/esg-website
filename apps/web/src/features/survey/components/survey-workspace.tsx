@@ -35,7 +35,6 @@ import { useReportExport } from "../hooks/use-report-export";
 import { useServerDraft } from "../hooks/use-server-draft";
 import { deleteEvidence, uploadEvidence } from "../services/evidence.service";
 import { EmailReminderDialog } from "./email-reminder-dialog";
-import type { EmailReminderReason } from "./email-reminder-dialog";
 import { PendingReportBanner } from "./pending-report-banner";
 import { ServerDraftPanel } from "./server-draft-panel";
 import { useReportPreview } from "../hooks/use-report-preview";
@@ -211,7 +210,7 @@ function LoadedSurveyWorkspace({
   const session = useSessionEmail();
   const isVerified = session.email !== null;
   const serverDraft = useServerDraft(isVerified);
-  const [reminder, setReminder] = useState<EmailReminderReason | null>(null);
+  const [reminder, setReminder] = useState(false);
   const evidenceReviews = useEvidenceReviewTracker();
   const { register: registerEvidence, track: trackEvidence, release: releaseEvidence } = evidenceReviews;
   const answersRef = useRef(answers);
@@ -237,11 +236,7 @@ function LoadedSurveyWorkspace({
         baseActions.addEvidence(questionId, file);
         registerEvidence(file, questionId);
         const reportCode = getClaimToken() === null ? getReportCode() : null;
-        if (!isVerified) {
-          setReminder("evidence");
-          return;
-        }
-        if (reportCode === null) {
+        if (!isVerified || reportCode === null) {
           return;
         }
         void uploadEvidence({ reportCode, questionCode: questionId, file })
@@ -476,7 +471,7 @@ function LoadedSurveyWorkspace({
           <ServerDraftPanel
             isVerified={isVerified}
             state={serverDraft}
-            onRequestVerify={() => setReminder("draft")}
+            onRequestVerify={() => setReminder(true)}
           />
           <CompanyProfileForm
             values={company}
@@ -650,14 +645,13 @@ function LoadedSurveyWorkspace({
 
       <FeedbackCard />
 
-      {reminder !== null ? (
+      {reminder ? (
         <EmailReminderDialog
-          reason={reminder}
           onVerified={async () => {
             await session.refresh();
-            setReminder(null);
+            setReminder(false);
           }}
-          onClose={() => setReminder(null)}
+          onClose={() => setReminder(false)}
         />
       ) : null}
     </EvidenceReviewsProvider>

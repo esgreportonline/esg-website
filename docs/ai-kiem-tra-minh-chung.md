@@ -15,6 +15,8 @@ Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, 
 - Kết quả hợp lệ/không hợp lệ được nhớ theo khóa câu hỏi + tên + dung lượng + ngày sửa, nên thêm lại cùng tệp không tốn lượt. Lỗi AI không chặn xuất báo cáo, tệp ở lại `unchecked`.
 - Nút Kiểm tra lại với tệp chưa lưu dùng `screen/start` với count 1.
 - Đổi ngôn ngữ (27/12/2026): `LanguageSwitcher` không còn đi qua hộp thoại rời trang. Nó gọi `runLocaleSwitchHandler()`, màn hình khảo sát tự lưu nháp (nếu có thay đổi) và gửi tệp minh chứng, logo, trạng thái kiểm tra vào kho trong bộ nhớ `survey/lib/locale-handoff.ts` (sống 60 giây qua điều hướng); trang mới nạp lại kho này khi dựng. Tải lại trang hoặc rời bằng liên kết vẫn mất tệp và vẫn có hộp thoại.
+- Sửa 28/12/2026: bỏ hộp thoại xác nhận email khi tải tệp minh chứng (hộp thoại chỉ còn mở từ khung bản nháp); thẻ tệp chưa kiểm tra không hiện dòng chờ AI; trạng thái trong báo cáo ghi rõ "AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh" hoặc "chưa được AI kiểm tra"; câu chỉ có tệp bị loại ghi "Đã tải N tệp nhưng chưa phù hợp nên không đưa vào báo cáo" (không còn "Chưa đính kèm bằng chứng" cho trường hợp này).
+- Nút điền mẫu tạo 4 tệp (hợp lệ, không liên quan, trắng, hợp lệ); 2 tệp không liên quan và trắng bị AI loại nên báo cáo chỉ có 2.
 - Chữ giao diện không dùng "máy chủ" hay "trình duyệt"; hộp thoại xác nhận email chỉ nói xem lại báo cáo ở lần sau và nhắc giữ sẵn tệp minh chứng.
 - Phần mô tả bên dưới (mục 2) là luồng cũ kiểm tra lúc tải lên; mục 5 và 9 đã cập nhật số liệu mới.
 

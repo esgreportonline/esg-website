@@ -29,12 +29,19 @@ export function EvidenceReviewBadge({ review, rechecking, onRecheck }: EvidenceR
     return (
       <p className="flex items-center gap-1.5 text-xs text-primary-700">
         <CircleCheck aria-hidden className="size-3.5 shrink-0" />
-        {t("AI đã kiểm tra: tệp phù hợp.")}
+        {t("AI kiểm tra sơ bộ: tệp có vẻ phù hợp.")}
       </p>
     );
   }
 
-  const reason = review.reason === null ? null : t(REVIEW_REASON_TEXT[review.reason]);
+  if (review.status === "unchecked" && review.reason === "awaiting_report") {
+    return null;
+  }
+
+  const reason =
+    review.reason === null || review.reason === "awaiting_report"
+      ? null
+      : t(REVIEW_REASON_TEXT[review.reason]);
 
   if (review.status === "invalid") {
     return (
@@ -42,11 +49,11 @@ export function EvidenceReviewBadge({ review, rechecking, onRecheck }: EvidenceR
         <p className="flex items-start gap-1.5 text-xs text-danger-600">
           <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span>
-            {t("Chưa xác minh được tệp này.")} {reason}
+            {t("AI thấy tệp này chưa phù hợp.")} {reason}
           </span>
         </p>
         <p className="pl-5 text-xs text-subtle">
-          {t("Tệp này sẽ không được tính là minh chứng trong báo cáo. Bạn có thể thay bằng tệp khác.")}
+          {t("Tệp này sẽ không được đưa vào báo cáo. Bạn có thể thay bằng tệp khác.")}
         </p>
       </div>
     );

@@ -340,11 +340,15 @@ function buildModel(input: ReportBuildInput): ReportModel {
     }
     const accepted = acceptedEvidence(draft);
     if (accepted.length === 0) {
-      return t("Chưa đính kèm bằng chứng");
+      return draft.evidence.length > 0
+        ? t("Đã tải {count} tệp nhưng chưa phù hợp nên không đưa vào báo cáo", { count: draft.evidence.length })
+        : t("Chưa đính kèm bằng chứng");
     }
     return accepted.some((file) => file.review === "valid")
-      ? t("Đã đính kèm {count} tệp; đã sàng lọc, chưa xác minh độc lập", { count: accepted.length })
-      : t("Đã đính kèm {count} tệp; chưa được kiểm tra", { count: accepted.length });
+      ? t("Đã đính kèm {count} tệp; AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh", {
+          count: accepted.length,
+        })
+      : t("Đã đính kèm {count} tệp; chưa được AI kiểm tra", { count: accepted.length });
   }
 
   function item(id: string): ReportItem | null {
@@ -685,7 +689,7 @@ function buildModel(input: ReportBuildInput): ReportModel {
         ? t("{count} tệp minh chứng được đính kèm; việc đính kèm chưa đồng nghĩa nội dung đã được xác minh.", {
             count: evidenceCount,
           })
-        : t("Chưa có tệp minh chứng nào được đính kèm."),
+        : t("Chưa có tệp minh chứng nào được đưa vào báo cáo."),
       t("Thông tin là tự khai và chưa được xác minh độc lập."),
     ]) ?? "";
 
@@ -830,8 +834,8 @@ function buildModel(input: ReportBuildInput): ReportModel {
           scope: period,
           status:
             file.review === "valid"
-              ? t("Đã đính kèm; đã sàng lọc, chưa xác minh độc lập")
-              : t("Đã đính kèm; chưa được kiểm tra"),
+              ? t("Đã đính kèm; AI kiểm tra sơ bộ thấy phù hợp, chưa có bên thứ ba xác minh")
+              : t("Đã đính kèm; chưa được AI kiểm tra"),
         });
         files.push({ code, name: file.name });
       }
