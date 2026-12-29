@@ -85,22 +85,25 @@ function draw(plan: SampleEvidencePlan, context: CanvasRenderingContext2D) {
     }
   };
   if (plan.kind === "relevant") {
-    write("CÔNG TY TNHH MẪU XANH", "bold 26px sans-serif", 40);
+    write("CÔNG TY TNHH XANH VIỆT", "bold 26px sans-serif", 40);
+    write("Số: 12/QĐ-XV", "20px sans-serif", 32);
+    write("TP. Hồ Chí Minh, ngày 02 tháng 01 năm 2026", "italic 20px sans-serif", 36);
     write("QUYẾT ĐỊNH BAN HÀNH QUY ĐỊNH NỘI BỘ", "bold 22px sans-serif", 36);
-    y += 10;
+    y += 6;
     write(
-      `Nội dung liên quan đến câu hỏi: ${plan.questionText}`,
+      `Về nội dung: ${plan.questionText}`,
       "20px sans-serif",
       32,
     );
-    y += 10;
+    y += 6;
     write(
-      "Công ty đã ban hành, áp dụng và lưu trữ quy định, quy trình, biểu mẫu và hồ sơ thực hiện nội dung nêu trên trong kỳ báo cáo. Người chịu trách nhiệm: Giám đốc vận hành. Hiệu lực từ ngày 01/01.",
+      "Giám đốc vận hành được phân công chịu trách nhiệm thực hiện, theo dõi và lưu hồ sơ nội dung nêu trên, báo cáo kết quả hằng quý cho Ban giám đốc. Quy định có hiệu lực từ ngày 01/01/2026 và hồ sơ được lưu tại phòng Hành chính.",
       "20px sans-serif",
       32,
     );
-    y += 20;
+    y += 14;
     write("Giám đốc (ký, đóng dấu)", "italic 20px sans-serif", 32);
+    write("Nguyễn Văn An", "bold 20px sans-serif", 32);
     return;
   }
   write("HÓA ĐƠN QUÁN CÀ PHÊ GÓC PHỐ", "bold 26px sans-serif", 40);
