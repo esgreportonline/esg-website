@@ -15,16 +15,16 @@ export function GeneralStandardsLine() {
     return null;
   }
   return (
-    <div className="mt-3 flex max-w-4xl flex-col gap-x-6 sm:flex-row sm:items-start">
+    <div className="mt-3 flex max-w-4xl flex-col sm:flex-row sm:items-start sm:gap-x-4">
       <p className="flex h-12 shrink-0 items-center text-muted sm:h-14">{t("Chuẩn và khung tham chiếu")}:</p>
-      <div className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 sm:gap-x-6">
+      <div className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 sm:gap-x-5">
         {standards.map((standard) => (
           <StandardLogoButton
             key={standard.id}
             standard={standard}
             onOpen={() => open(config.general, standard.id)}
-            className="w-[calc((100%-1.5rem)/4)] sm:w-24"
-            boxClassName="h-12 sm:h-14"
+            className="w-[calc((100%-1.5rem)/4)] sm:w-auto"
+            boxClassName="h-12 sm:h-14 sm:w-auto"
           />
         ))}
       </div>

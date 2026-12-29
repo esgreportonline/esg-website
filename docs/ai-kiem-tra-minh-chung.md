@@ -19,6 +19,7 @@ Trạng thái (26/12/2026): **giai đoạn 1 xong** (kiểm tra khi tải lên, 
 - Nút **Vẫn đưa vào báo cáo** trên thẻ tệp bị loại (không hiện khi nhân viên đã từ chối, có **Hoàn tác**): `EvidenceReviewState.included`, `statusOf` trả `unchecked` cho tệp đó nên báo cáo ghi "chưa kiểm tra". Chỉ lưu ở trình duyệt, trang quản trị vẫn thấy kết quả "Không hợp lệ".
 - Hộp thoại Tải báo cáo có mục thu gọn "Minh chứng tải lên chưa hợp lệ (N)" liệt kê câu hỏi, tên tệp, lý do và nút Đi đến câu hỏi (`RejectedEvidenceItem` ở `report-download-dialog.tsx`).
 - Nút điền mẫu tạo 4 tệp (hợp lệ, không liên quan, trắng, hợp lệ); 2 tệp không liên quan và trắng bị AI loại nên báo cáo chỉ có 2.
+- Sửa 29/12/2026: ảnh mẫu "hợp lệ" của nút điền mẫu (`survey/lib/sample-evidence.ts`) từng bị Gemini loại với lý do "có dấu hiệu là mẫu hoặc chưa hoàn chỉnh" vì tiêu đề có chữ "MẪU" và nội dung chung chung (đúng loại `looks_fabricated`). Ảnh nay ghi "CÔNG TY TNHH XANH VIỆT", số quyết định, ngày ký, người ký và nội dung cụ thể. Đây là hành vi đúng của AI, không sửa phía AI. Cần thử lại với khóa Gemini thật.
 - Chữ giao diện không dùng "máy chủ" hay "trình duyệt"; hộp thoại xác nhận email chỉ nói xem lại báo cáo ở lần sau và nhắc giữ sẵn tệp minh chứng.
 - Phần mô tả bên dưới (mục 2) là luồng cũ kiểm tra lúc tải lên; mục 5 và 9 đã cập nhật số liệu mới.
 
