@@ -186,6 +186,8 @@ Cấu trúc trên theo các file đã làm việc; kiểm tra lại với repo t
   - [Thay đổi cần chốt so với bản demo](docs/backend-quyet-dinh-can-chot.md)
 - [Cài đặt Apps Script (cũ, chỉ còn làm đường lui)](docs/huong-dan-cai-dat-apps-script.md)
 - [Trang quản trị v2](docs/huong-dan-trang-quan-tri.md)
-- [Quản trị bộ câu hỏi (file mẫu nhập vào trang quản trị)](docs/huong-dan-quan-tri-bo-cau-hoi.md)
-- [Đối chiếu biến mẫu và nguồn dữ liệu](docs/doi-chieu-bien-mau-nguon-du-lieu.md)
+- [Học và Chứng nhận ESG cho cá nhân](docs/hoc-va-chung-nhan.md)
+- [AI kiểm tra tệp minh chứng](docs/ai-kiem-tra-minh-chung.md)
+- [Công cụ AI điền dữ liệu thử và xuất Word](docs/cong-cu-ai-va-xuat-word.md)
+- [Kế hoạch kiểm thử và coverage](docs/ke-hoach-kiem-thu-coverage.md)
 - Hướng dẫn Apps Script và mã trong `docs/apps-script` không còn được website dùng; giữ làm đường lui, xóa sau thời gian chạy song song ở [backend-migration.md](docs/backend-migration.md).
