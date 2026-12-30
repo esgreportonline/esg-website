@@ -39,7 +39,7 @@ Lệnh (PowerShell, `D:\workspace\esg-website`): `pnpm db:up`, `pnpm dev:api`, `
 | AI kiểm tra tệp minh chứng | `ai-kiem-tra-minh-chung.md` |
 | Đa ngôn ngữ vi/en/fr/zh, checklist tính năng mới | `da-ngon-ngu.md` (mục 9) |
 | Giao diện báo cáo theo thương hiệu | `thuong-hieu-bao-cao.md` |
-| Công cụ AI điền dữ liệu thử, xuất Word | `ban-giao-ai-va-xuat-word.md`, `quy-trinh-du-lieu-thu-ai.md` |
+| Công cụ AI điền dữ liệu thử, xuất Word | `cong-cu-ai-va-xuat-word.md` |
 | Kế hoạch kiểm thử và coverage | `ke-hoach-kiem-thu-coverage.md` |
 
 ## 4. Mô hình câu trả lời

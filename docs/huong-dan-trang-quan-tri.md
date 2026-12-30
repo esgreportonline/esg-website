@@ -216,7 +216,7 @@ Lưu ý:
 Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải file kỹ thuật**. File theo định dạng Google Sheet cũ, có tab 01–10, `12 Logic cho Bình`, `18 Quy tắc minh chứng`, `19 Ca mẫu kiểm thử AI`. Chỉ dùng khi lập trình viên cần sửa ba tab cuối; sửa xong nhập lại bằng **Nhập từ Excel**.
 
 - Tab 12: cấu hình của từng câu (định tuyến theo ngành, loại dữ liệu, trạng thái triển khai).
-- Tab 18 và 19: dữ liệu chuẩn bị cho tính năng AI đánh giá minh chứng, chưa làm. Hiện khảo sát và báo cáo không dùng.
+- Tab 18 và 19: dữ liệu quy tắc minh chứng và ca thử AI từ bản Sheet cũ. Khảo sát, báo cáo và tính năng AI kiểm tra minh chứng (mục 10) hiện không đọc hai tab này.
 
 ### 4.6 Khác với Google Sheet
 
@@ -228,53 +228,6 @@ Cuối trang sửa bộ câu hỏi có mục **File kỹ thuật** → **Tải f
 | Lịch sử sửa từng ô, hoàn tác như Sheet | Không có. Có phiên bản: xóa bản nháp để bỏ mọi sửa đổi, hoặc xuất bản lại bản cũ |
 | Nhiều người sửa cùng lúc | Được, nhưng hai người cùng sửa một ô thì người lưu sau thắng |
 | Thêm lĩnh vực (ngành) mới | Cần lập trình viên, như trước |
-
-## 4.1 Học và chứng nhận (`/quan-tri/hoc-tap`)
-
-Quyền: `admin`, `content`. Nội dung học được soạn ngay trên web, hoặc nhập từ file Excel (tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH, BAI_THUC_HANH, RUBRIC), không dùng Google Sheet.
-
-**Luồng làm việc gợi ý.** (a) Bấm **Tải file mẫu** để lấy file Excel đúng định dạng (có tab HUONG_DAN và danh sách chọn sẵn), hoặc mở một phiên bản rồi bấm **Tải Excel** để lấy nội dung hiện có. (b) Sửa trong Excel rồi **Nhập từ Excel**, hoặc bỏ qua Excel và sửa trực tiếp trong bản nháp. (c) Tải ảnh và video, duyệt câu, kiểm tra khung Lỗi. (d) **Xuất bản**. Muốn sửa bản đang dùng: mở bản đó, bấm **Tạo bản nháp để sửa** (chỉ tạo được khi chưa có bản nháp nào), sửa rồi xuất bản lại. Bản đã xuất bản hoặc lưu trữ chỉ xem, không sửa.
-
-1. **Nhập từ Excel**: chọn file, tùy chọn đặt tên phiên bản và ghi chú. File chỉ được nhập khi không còn lỗi (mã câu trùng, đáp án ngoài A đến D, mã học liệu không có trong HOC_LIEU, thiếu ma trận đề, thiếu câu ngành Level 4...). Mỗi lần nhập thay **bản nháp** đang có; ảnh/video đã tải được giữ theo mã.
-2. Cột **Nhóm năng lực** (ENVIRONMENT, SOCIAL, GOVERNANCE, DATA_EVIDENCE, REPORTING_ACTION) thêm vào các tab LEVEL. Production chỉ xuất bản khi mọi câu dùng được đã có nhóm.
-3. Trang chi tiết bản nháp: bảng số câu theo cấp, danh sách học liệu. **Tải tệp** cho từng mã (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB). Bốn video bắt buộc ghi nhãn “Bắt buộc”.
-4. Khung **Lưu ý/Lỗi** cho biết còn thiếu gì. Nút **Xuất bản** chỉ bật khi hết lỗi. Production chỉ nhận câu “Đã duyệt”.
-5. Xuất bản bản mới giữ tiến độ học viên nếu tệp học liệu không đổi; đổi tệp thì học viên phải xem lại học liệu đó.
-
-Trang chi tiết bản nháp có 5 thẻ:
-
-| Thẻ | Làm được gì |
-| --- | --- |
-| Tổng quan | Khung Lỗi/Lưu ý và bảng số câu theo cấp (đã duyệt, thiếu nhóm năng lực, cấp đang mở) |
-| Câu hỏi | Lọc theo cấp, trạng thái, cụm, nhóm năng lực, tìm theo mã hoặc nội dung. **Thêm**, **sửa**, **xóa** câu. Chọn nhiều câu rồi đổi trạng thái hoặc gán nhóm năng lực hàng loạt. Duyệt một câu thì hệ thống ghi tên người duyệt và ngày. Sửa nội dung (câu hỏi, lựa chọn, đáp án, giải thích) của câu đã duyệt mà không chọn lại trạng thái thì câu về “Chờ duyệt” để duyệt lại. Câu hình ảnh hoặc video: chọn học liệu có sẵn, hoặc bấm **Tải ảnh hoặc video mới cho câu này** để chọn tệp từ máy, hệ thống tự tạo học liệu, tải tệp lên và gán cho câu (hủy hoặc đổi sang học liệu khác thì tệp vừa tải được dọn) |
-| Học liệu | Thêm, sửa tên, mô tả, thời lượng, trạng thái, đánh dấu video bắt buộc; tải hoặc thay tệp; xóa (không xóa được học liệu đang được câu hỏi dùng hoặc đang bắt buộc) |
-| Thực hành | Thêm, sửa, xóa bài thực hành và tiêu chí chấm (tổng trọng số bằng 100, mỗi cấp và mỗi ngành Level 4 một bài) |
-| Cấu hình | **Cấp học viên được đăng ký học và thi** (học viên tự chọn cấp, không cần đạt cấp trước; từ Level 2 phải có bài thực hành mới xuất bản được), **điểm đạt** cả bài và riêng phần cách dùng nền tảng, thời gian chờ thi lại, thời gian xem ảnh, tỷ lệ xem video, tốc độ xem tối đa, **cấu trúc đề thi** từng cấp (số câu ESG, số câu cách dùng nền tảng, thời gian làm bài). Cột **Ghi chú nội bộ** chỉ để quản trị viên nhớ, học viên không thấy và không ảnh hưởng chấm. Mỗi ô có câu giải thích ngay dưới nhãn |
-
-Mọi thao tác sửa đều ghi nhật ký (không ghi nội dung câu). Trong file Excel, cấp đang mở nằm ở dòng `open_levels` của tab CAU_HINH (ví dụ `1|2|3|4|5`); file không có dòng này thì chỉ Level 1 mở.
-
-**Sau khi nhập file lên (checklist đưa nội dung lên production).**
-
-1. Bấm **Sửa** ở bản nháp vừa nhập. Cột Câu hỏi và Học liệu ở danh sách hiện đúng số câu và số học liệu đã nhập.
-2. Thẻ **Tổng quan**: đọc khung Lỗi/Lưu ý. Mọi dòng Lỗi phải hết thì nút **Xuất bản** mới bật.
-3. Thẻ **Học liệu**: tải tệp cho từng mã còn nhãn “chưa có tệp” (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB).
-
-**Học liệu của từng cấp lấy từ đâu:** không có chỗ gán trực tiếp. Mỗi cấp học = các video bắt buộc chung (tab Cấu hình) + học liệu mà câu hỏi của cấp đó dùng ở mục “Video phải xem trước khi thi”, hoặc ở “Học liệu của câu” khi bật “Học viên phải học xong…”. Xem kết quả ở khối “Học viên sẽ học gì ở từng cấp” (tab Tổng quan) và cột “Dùng ở cấp nào” (tab Học liệu). Học liệu không câu nào dùng sẽ có cảnh báo khi xuất bản.
-4. Thẻ **Câu hỏi**: gán **Nhóm năng lực** cho các câu còn thiếu (lọc Nhóm năng lực = “Chưa có”, bấm **Chọn cả N câu đang lọc**, chọn nhóm, **Áp dụng**). Sau khi rà nội dung, lọc trạng thái “Chờ duyệt”, **Chọn cả N câu đang lọc**, đổi trạng thái “Đã duyệt”, **Áp dụng**. Production chỉ dùng câu “Đã duyệt”.
-5. Thẻ **Cấu hình**: tick cấp muốn mở (file Excel không có dòng `open_levels` thì chỉ Level 1 mở), kiểm tra ngưỡng đạt và ma trận đề.
-6. Thẻ **Tổng quan** hết Lỗi thì bấm **Xuất bản**. Có thể xuất bản chỉ Level 1 trước rồi mở thêm cấp sau bằng **Tạo bản nháp để sửa**.
-
-### 4.1b Chứng nhận đã cấp (`/quan-tri/hoc-tap/chung-nhan`)
-
-Tra theo mã hoặc tên, lọc theo trạng thái. Chỉ quản trị viên bấm **Thu hồi** (bắt buộc nhập lý do, có nhật ký). Chứng nhận bị thu hồi vẫn mở được trang xác minh nhưng hiện "đã thu hồi"; người học được thi lại. Việc nền mới: tự nộp bài quá hạn (2 phút/lần) và xóa lượt thi trống quá 30 ngày (xem **Dữ liệu tự xóa**).
-
-### 4.1c Chấm bài thực hành (`/quan-tri/hoc-tap/thuc-hanh`)
-
-Hàng đợi lọc theo trạng thái và tìm theo tên hoặc email. Mở bài để xem tóm tắt, liên kết, tệp; chấm từng tiêu chí 0 đến 4 (tổng điểm hiện ngay), chọn quyết định Duyệt, Yêu cầu sửa hoặc Từ chối. Duyệt chỉ được khi đủ 80 điểm và mọi tiêu chí bắt buộc từ 2; yêu cầu sửa và từ chối phải có nhận xét từ 10 ký tự. Duyệt xong hệ thống tự cấp chứng nhận và gửi thư kết quả. Quyết định không sửa được sau khi lưu.
-
-### 4.1d Thống kê học tập (`/quan-tri/hoc-tap/thong-ke`)
-
-Theo từng cấp: số ghi danh, lượt thi, tỷ lệ đạt, điểm trung bình, chứng nhận đã cấp và thu hồi; thực hành đang chờ, thời gian chấm trung bình, bài chờ lâu nhất; số chứng nhận cấp mỗi ngày trong 30 ngày.
 
 ## 5. Hệ thống (chỉ quản trị viên)
 
@@ -291,7 +244,7 @@ Thêm tài khoản, đổi họ tên, vai trò, đặt lại mật khẩu, tắt
 | Thư | Thư gửi lỗi, đang chờ, đã gửi. **Gửi lại** hoặc **Xóa** thư lỗi. Thư chứa mã OTP không gửi lại được |
 | Tệp lưu trữ | Tệp bị mất trên đĩa, tệp thừa (xóa được nếu cũ hơn 24 giờ), tệp đang chờ dọn, dung lượng theo loại |
 
-## 5.1 Lịch sử thao tác theo từng mục
+### 5.3 Lịch sử thao tác theo từng mục
 
 Mỗi trang quản trị có nút **Lịch sử** ở đầu trang (chỉ tài khoản vai trò Quản trị viên thấy). Bấm vào sẽ mở danh sách thao tác chỉ của mục đó, ví dụ Bài viết cho biết ai đã tạo, sửa hoặc xóa bài.
 
@@ -299,17 +252,6 @@ Mỗi trang quản trị có nút **Lịch sử** ở đầu trang (chỉ tài k
 - Lọc theo người thực hiện, hành động và khoảng ngày (tính theo giờ Việt Nam). Mỗi trang 20 dòng.
 - Các mục có lịch sử: Yêu cầu tư vấn, Doanh nghiệp, Phản hồi, Bài viết, Số liệu thành tựu, Bản dịch, Bộ câu hỏi, Học và chứng nhận, Chấm bài thực hành, Chứng nhận đã cấp, Tài khoản (kể cả đăng nhập, đăng xuất, đổi mật khẩu), Trạng thái và cài đặt, Dữ liệu tự xóa. Mục Giải pháp carbon chưa lưu dữ liệu nên chưa có.
 - Lịch sử chỉ đọc, không sửa hoặc xóa được từ trang quản trị.
-
-## 5.2 Bản dịch nội dung học tập
-
-Trong trang chi tiết phiên bản học tập có thẻ **Bản dịch**. Thẻ liệt kê toàn bộ chữ học viên đọc (câu hỏi, đáp án, học liệu, bài thực hành) và tình trạng dịch sang tiếng Anh, Pháp, Trung.
-
-1. Bấm **Dịch phần còn thiếu** để máy dịch (cần khóa dịch trên máy chủ). Nếu chưa có khóa, vẫn sửa tay được.
-2. Lọc “Chưa dịch” để xem đoạn còn thiếu, hoặc tìm theo chữ.
-3. Bấm **Sửa** để gõ bản dịch riêng. Bản sửa tay luôn được ưu tiên hơn bản máy.
-4. Đoạn chưa dịch sẽ hiện bằng tiếng Việt cho học viên. Trang Tổng quan có cảnh báo số đoạn còn thiếu, nhưng không chặn xuất bản.
-
-Bản dịch dùng chung cho mọi phiên bản và cho trang Bản dịch chung: câu giống nhau chỉ phải dịch một lần.
 
 ## 6. Giải pháp carbon
 
@@ -380,12 +322,72 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 - Tệp của dữ liệu đã dọn còn trên máy chủ thêm 7 ngày. Cần lấy lại một tệp thì báo bộ phận kỹ thuật ngay trong thời gian này; cách này không đưa hồ sơ đã xóa trở lại danh sách.
 - Các quy tắc trên áp dụng cho mọi báo cáo tạo trên website từ giai đoạn 8. Báo cáo cũ còn trên Google Drive chưa nằm trong hệ thống này.
 
-### 5.3 Nhận xét chấm bài và chứng nhận đa ngôn ngữ
+## 8. Học và chứng nhận (`/quan-tri/hoc-tap`)
+
+### 8.1 Soạn và xuất bản nội dung
+
+Quyền: `admin`, `content`. Nội dung học được soạn ngay trên web, hoặc nhập từ file Excel (tab LEVEL_1 đến LEVEL_5, HOC_LIEU, CAU_HINH, BAI_THUC_HANH, RUBRIC), không dùng Google Sheet.
+
+**Luồng làm việc gợi ý.** (a) Bấm **Tải file mẫu** để lấy file Excel đúng định dạng (có tab HUONG_DAN và danh sách chọn sẵn), hoặc mở một phiên bản rồi bấm **Tải Excel** để lấy nội dung hiện có. (b) Sửa trong Excel rồi **Nhập từ Excel**, hoặc bỏ qua Excel và sửa trực tiếp trong bản nháp. (c) Tải ảnh và video, duyệt câu, kiểm tra khung Lỗi. (d) **Xuất bản**. Muốn sửa bản đang dùng: mở bản đó, bấm **Tạo bản nháp để sửa** (chỉ tạo được khi chưa có bản nháp nào), sửa rồi xuất bản lại. Bản đã xuất bản hoặc lưu trữ chỉ xem, không sửa.
+
+1. **Nhập từ Excel**: chọn file, tùy chọn đặt tên phiên bản và ghi chú. File chỉ được nhập khi không còn lỗi (mã câu trùng, đáp án ngoài A đến D, mã học liệu không có trong HOC_LIEU, thiếu ma trận đề, thiếu câu ngành Level 4...). Mỗi lần nhập thay **bản nháp** đang có; ảnh/video đã tải được giữ theo mã.
+2. Cột **Nhóm năng lực** (ENVIRONMENT, SOCIAL, GOVERNANCE, DATA_EVIDENCE, REPORTING_ACTION) thêm vào các tab LEVEL. Production chỉ xuất bản khi mọi câu dùng được đã có nhóm.
+3. Trang chi tiết bản nháp: bảng số câu theo cấp, danh sách học liệu. **Tải tệp** cho từng mã (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB). Bốn video bắt buộc ghi nhãn “Bắt buộc”.
+4. Khung **Lưu ý/Lỗi** cho biết còn thiếu gì. Nút **Xuất bản** chỉ bật khi hết lỗi. Production chỉ nhận câu “Đã duyệt”.
+5. Xuất bản bản mới giữ tiến độ học viên nếu tệp học liệu không đổi; đổi tệp thì học viên phải xem lại học liệu đó.
+
+Trang chi tiết bản nháp có 5 thẻ:
+
+| Thẻ | Làm được gì |
+| --- | --- |
+| Tổng quan | Khung Lỗi/Lưu ý và bảng số câu theo cấp (đã duyệt, thiếu nhóm năng lực, cấp đang mở) |
+| Câu hỏi | Lọc theo cấp, trạng thái, cụm, nhóm năng lực, tìm theo mã hoặc nội dung. **Thêm**, **sửa**, **xóa** câu. Chọn nhiều câu rồi đổi trạng thái hoặc gán nhóm năng lực hàng loạt. Duyệt một câu thì hệ thống ghi tên người duyệt và ngày. Sửa nội dung (câu hỏi, lựa chọn, đáp án, giải thích) của câu đã duyệt mà không chọn lại trạng thái thì câu về “Chờ duyệt” để duyệt lại. Câu hình ảnh hoặc video: chọn học liệu có sẵn, hoặc bấm **Tải ảnh hoặc video mới cho câu này** để chọn tệp từ máy, hệ thống tự tạo học liệu, tải tệp lên và gán cho câu (hủy hoặc đổi sang học liệu khác thì tệp vừa tải được dọn) |
+| Học liệu | Thêm, sửa tên, mô tả, thời lượng, trạng thái, đánh dấu video bắt buộc; tải hoặc thay tệp; xóa (không xóa được học liệu đang được câu hỏi dùng hoặc đang bắt buộc) |
+| Thực hành | Thêm, sửa, xóa bài thực hành và tiêu chí chấm (tổng trọng số bằng 100, mỗi cấp và mỗi ngành Level 4 một bài) |
+| Cấu hình | **Cấp học viên được đăng ký học và thi** (học viên tự chọn cấp, không cần đạt cấp trước; từ Level 2 phải có bài thực hành mới xuất bản được), **điểm đạt** cả bài và riêng phần cách dùng nền tảng, thời gian chờ thi lại, thời gian xem ảnh, tỷ lệ xem video, tốc độ xem tối đa, **cấu trúc đề thi** từng cấp (số câu ESG, số câu cách dùng nền tảng, thời gian làm bài). Cột **Ghi chú nội bộ** chỉ để quản trị viên nhớ, học viên không thấy và không ảnh hưởng chấm. Mỗi ô có câu giải thích ngay dưới nhãn |
+
+Mọi thao tác sửa đều ghi nhật ký (không ghi nội dung câu). Trong file Excel, cấp đang mở nằm ở dòng `open_levels` của tab CAU_HINH (ví dụ `1|2|3|4|5`); file không có dòng này thì chỉ Level 1 mở.
+
+**Sau khi nhập file lên (checklist đưa nội dung lên production).**
+
+1. Bấm **Sửa** ở bản nháp vừa nhập. Cột Câu hỏi và Học liệu ở danh sách hiện đúng số câu và số học liệu đã nhập.
+2. Thẻ **Tổng quan**: đọc khung Lỗi/Lưu ý. Mọi dòng Lỗi phải hết thì nút **Xuất bản** mới bật.
+3. Thẻ **Học liệu**: tải tệp cho từng mã còn nhãn “chưa có tệp” (ảnh PNG/JPG/WEBP, video MP4 H.264 hoặc WEBM, tối đa 50 MB).
+
+**Học liệu của từng cấp lấy từ đâu:** không có chỗ gán trực tiếp. Mỗi cấp học = các video bắt buộc chung (tab Cấu hình) + học liệu mà câu hỏi của cấp đó dùng ở mục “Video phải xem trước khi thi”, hoặc ở “Học liệu của câu” khi bật “Học viên phải học xong…”. Xem kết quả ở khối “Học viên sẽ học gì ở từng cấp” (tab Tổng quan) và cột “Dùng ở cấp nào” (tab Học liệu). Học liệu không câu nào dùng sẽ có cảnh báo khi xuất bản.
+4. Thẻ **Câu hỏi**: gán **Nhóm năng lực** cho các câu còn thiếu (lọc Nhóm năng lực = “Chưa có”, bấm **Chọn cả N câu đang lọc**, chọn nhóm, **Áp dụng**). Sau khi rà nội dung, lọc trạng thái “Chờ duyệt”, **Chọn cả N câu đang lọc**, đổi trạng thái “Đã duyệt”, **Áp dụng**. Production chỉ dùng câu “Đã duyệt”.
+5. Thẻ **Cấu hình**: tick cấp muốn mở (file Excel không có dòng `open_levels` thì chỉ Level 1 mở), kiểm tra ngưỡng đạt và ma trận đề.
+6. Thẻ **Tổng quan** hết Lỗi thì bấm **Xuất bản**. Có thể xuất bản chỉ Level 1 trước rồi mở thêm cấp sau bằng **Tạo bản nháp để sửa**.
+
+### 8.2 Chứng nhận đã cấp (`/quan-tri/hoc-tap/chung-nhan`)
+
+Tra theo mã hoặc tên, lọc theo trạng thái. Chỉ quản trị viên bấm **Thu hồi** (bắt buộc nhập lý do, có nhật ký). Chứng nhận bị thu hồi vẫn mở được trang xác minh nhưng hiện "đã thu hồi"; người học được thi lại. Việc nền mới: tự nộp bài quá hạn (2 phút/lần) và xóa lượt thi trống quá 30 ngày (xem **Dữ liệu tự xóa**).
+
+### 8.3 Chấm bài thực hành (`/quan-tri/hoc-tap/thuc-hanh`)
+
+Hàng đợi lọc theo trạng thái và tìm theo tên hoặc email. Mở bài để xem tóm tắt, liên kết, tệp; chấm từng tiêu chí 0 đến 4 (tổng điểm hiện ngay), chọn quyết định Duyệt, Yêu cầu sửa hoặc Từ chối. Duyệt chỉ được khi đủ 80 điểm và mọi tiêu chí bắt buộc từ 2; yêu cầu sửa và từ chối phải có nhận xét từ 10 ký tự. Duyệt xong hệ thống tự cấp chứng nhận và gửi thư kết quả. Quyết định không sửa được sau khi lưu.
+
+### 8.4 Thống kê học tập (`/quan-tri/hoc-tap/thong-ke`)
+
+Theo từng cấp: số ghi danh, lượt thi, tỷ lệ đạt, điểm trung bình, chứng nhận đã cấp và thu hồi; thực hành đang chờ, thời gian chấm trung bình, bài chờ lâu nhất; số chứng nhận cấp mỗi ngày trong 30 ngày.
+
+### 8.5 Bản dịch nội dung học tập
+
+Trong trang chi tiết phiên bản học tập có thẻ **Bản dịch**. Thẻ liệt kê toàn bộ chữ học viên đọc (câu hỏi, đáp án, học liệu, bài thực hành) và tình trạng dịch sang tiếng Anh, Pháp, Trung.
+
+1. Bấm **Dịch phần còn thiếu** để máy dịch (cần khóa dịch trên máy chủ). Nếu chưa có khóa, vẫn sửa tay được.
+2. Lọc “Chưa dịch” để xem đoạn còn thiếu, hoặc tìm theo chữ.
+3. Bấm **Sửa** để gõ bản dịch riêng. Bản sửa tay luôn được ưu tiên hơn bản máy.
+4. Đoạn chưa dịch sẽ hiện bằng tiếng Việt cho học viên. Trang Tổng quan có cảnh báo số đoạn còn thiếu, nhưng không chặn xuất bản.
+
+Bản dịch dùng chung cho mọi phiên bản và cho trang Bản dịch chung: câu giống nhau chỉ phải dịch một lần.
+
+### 8.6 Nhận xét chấm bài và chứng nhận đa ngôn ngữ
 
 - Nhận xét bạn viết khi chấm bài thực hành sẽ xuất hiện ở trang **Bản dịch** (hệ thống) để dịch máy hoặc sửa tay; học viên chọn en, fr, zh sẽ thấy bản dịch, chưa dịch thì thấy tiếng Việt. Viết nhận xét ngắn, rõ ý để dịch chính xác.
 - File PDF chứng nhận tự đổi theo ngôn ngữ học viên đang chọn, không cần cấu hình gì ở trang quản trị.
 
-### 5.4 Ảnh và video riêng cho từng ngôn ngữ
+### 8.7 Ảnh và video riêng cho từng ngôn ngữ
 
 1. Vào bản nháp, thẻ **Học liệu**, bấm biểu tượng quả địa cầu ở dòng học liệu (ảnh chụp màn hình hoặc video có chữ).
 2. Với Tiếng Anh, Tiếng Pháp hoặc Tiếng Trung, bấm **Tải tệp riêng** và chọn tệp cùng loại (ảnh PNG, JPG, WEBP hoặc video MP4, WEBM).
@@ -394,12 +396,13 @@ Bài viết (lượt thích mất theo); bản nháp bộ câu hỏi và câu h�
 5. Video riêng nên cùng nội dung và độ dài tương đương với video chung.
 6. Chỉ làm được trên bản nháp. Bản đã xuất bản cần bấm **Tạo bản nháp để sửa** trước; các tệp riêng được mang sang bản nháp.
 
-### 5.5 Học viên chưa xác nhận email (19/12/2026)
+### 8.8 Học viên chưa xác nhận email (19/12/2026)
 
 Học viên có thể học, thi và nộp thực hành mà chưa nhập email; email chỉ được hỏi khi họ tải chứng nhận. Trong hàng đợi chấm thực hành, người chưa xác nhận hiện "(chưa xác nhận email)" và không nhận thư kết quả (kết quả xem tại trang thực hành). Học viên cũng được thi mà chưa học xong học liệu. Công việc hệ thống `cleanup-guests` tự xóa tài khoản khách quá 45 ngày và hết phiên.
 
+## 9. Nội dung bổ sung
 
-### 5.6 Chuẩn tham chiếu (19/12/2026)
+### 9.1 Chuẩn tham chiếu (19/12/2026)
 
 Menu Nội dung → **Chuẩn tham chiếu** quản lý logo và thông tin các chuẩn (GRI, OECD, UNGC, GHG Protocol, ILO, COSO...) hiện ở trang Tạo báo cáo.
 
@@ -408,8 +411,7 @@ Menu Nội dung → **Chuẩn tham chiếu** quản lý logo và thông tin các
 - Một chuẩn dùng được ở nhiều vị trí. Xóa chuẩn thì tự bỏ khỏi mọi vị trí. Logo bị thay hoặc bỏ được dọn tự động; logo tải lên mà chưa lưu bị xóa sau thời gian giữ file chưa dùng.
 - Chữ nhập ở đây được dịch ở mục Bản dịch như các nội dung khác; chữ cố định (tiêu đề, tên tab) nằm trong code.
 
-
-### 5.7 Khách hàng và đối tác tiêu biểu (22/12/2026)
+### 9.2 Khách hàng và đối tác tiêu biểu (22/12/2026)
 
 Menu Nội dung → **Khách hàng và đối tác** quản lý khối "Khách hàng & đối tác tiêu biểu" hiện ở đầu trang Về ESG Report Online, trên cả ba tab Thành tựu, Báo chí và Truyền hình, Tin tức (không hiện ở trang chi tiết bài viết).
 
@@ -421,11 +423,11 @@ Menu Nội dung → **Khách hàng và đối tác** quản lý khối "Khách h
 
 Khung **Giao diện trên trang web** chọn cách hiện: **Chia tab theo ngành nghề** (khi đã có nhiều logo) hoặc **Hiện tất cả logo** (khi còn ít logo, website hiện mọi logo cùng lúc, không chia tab). Trang quản trị luôn chia tab ngành nghề và đổi thứ tự như cũ. Logo giãn cách rộng hơn từ 25/12/2026.
 
-### 5.8 Chuyên mục bài viết (25/12/2026)
+### 9.3 Chuyên mục bài viết (25/12/2026)
 
 Menu Nội dung → **Chuyên mục bài viết**: thêm, đổi tên, đổi thứ tự (mũi tên lên, xuống) và xóa chuyên mục của mục Thành tựu và mục Tin tức. Thứ tự này là thứ tự các nút lọc trên website. Đổi tên chuyên mục đổi tên ở mọi bài thuộc chuyên mục, không bài nào bị mất. Chuyên mục đang có bài chỉ xóa được khi chọn chuyên mục khác cùng mục để chuyển bài sang; chuyên mục chưa có bài xóa ngay. Mỗi mục giữ ít nhất một chuyên mục, tối đa 30. Tên nhập tiếng Việt, được dịch ở mục Bản dịch. Chỉ lên website sau khi bấm **Lưu chuyên mục**.
 
-### 5.9 Báo chí và truyền hình (25/12/2026)
+### 9.4 Báo chí và truyền hình (25/12/2026)
 
 Menu Nội dung → **Báo chí và truyền hình** quản lý tab Báo chí và Truyền hình của trang Về ESG Report Online (nằm giữa Thành tựu và Tin tức).
 
@@ -436,7 +438,7 @@ Menu Nội dung → **Báo chí và truyền hình** quản lý tab Báo chí v�
 - Tiêu đề, nguồn, mô tả được dịch ở mục Bản dịch. Video tải lên mà chưa lưu bị xóa sau 24 giờ; video gỡ khỏi danh sách bị đánh dấu xóa.
 - Chỉ lên website sau khi bấm **Lưu báo chí và truyền hình**.
 
-### 5.10 Minh chứng và AI kiểm tra (26/12/2026)
+## 10. Minh chứng và AI kiểm tra (26/12/2026)
 
 Menu Khách hàng → **Minh chứng** (quản trị viên và vận hành). AI chỉ sàng lọc tệp minh chứng doanh nghiệp tải lên, không chứng thực giấy tờ.
 

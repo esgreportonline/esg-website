@@ -248,7 +248,7 @@ Thứ tự 2-6 có thể đổi nếu bạn muốn ưu tiên khác. **GĐ 8 đã
 ### 1.20 Các việc sau GĐ 10 (12/2026, tóm tắt)
 
 - Học và Chứng nhận cá nhân (migration `0007` đến `0011`, 5 cấp, thi, thực hành, chứng nhận, học viên khách): xem [hoc-va-chung-nhan.md](hoc-va-chung-nhan.md).
-- Nội dung: chuẩn và khung tham chiếu, khách hàng và đối tác tiêu biểu (migration `0013`), số liệu thành tựu tách bảng (`0014`), chuyên mục bài viết và báo chí (`0020`); cách dùng ở [huong-dan-trang-quan-tri.md](huong-dan-trang-quan-tri.md), mục 5.6 đến 5.9.
+- Nội dung: chuẩn và khung tham chiếu, khách hàng và đối tác tiêu biểu (migration `0013`), số liệu thành tựu tách bảng (`0014`), chuyên mục bài viết và báo chí (`0020`); cách dùng ở [huong-dan-trang-quan-tri.md](huong-dan-trang-quan-tri.md), mục 9.
 - AI kiểm tra minh chứng (migration `0012`, `0021`, `0022`): giai đoạn 1 ở mục 1.19; giai đoạn 2 đến 4 ở [ai-kiem-tra-minh-chung.md](ai-kiem-tra-minh-chung.md). Đến 29/12/2026 migration `0021` và `0022` chưa chạy trên production.
 - Dọn dẹp cấu trúc dữ liệu (migration `0015` đến `0019`): xem mục 4.
 - Kiểm thử và coverage: [ke-hoach-kiem-thu-coverage.md](ke-hoach-kiem-thu-coverage.md).

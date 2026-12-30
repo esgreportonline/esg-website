@@ -174,7 +174,7 @@ Nghiệm thu: 12 tình huống ở mục 12 của tài liệu gốc (chưa xem h
 
 - Danh sách phiên bản (`GET /admin/learning/releases`) đếm Câu hỏi và Học liệu luôn bằng 0: truy vấn con so sánh `release_id` với cột `id` không có tên bảng, nên SQL hiểu là `id` của chính bảng câu hỏi hoặc học liệu. Đã đổi sang `learning_releases.id`. Dữ liệu nhập không bị ảnh hưởng, chỉ cột hiển thị sai.
 - Thẻ Câu hỏi: thêm liên kết **Chọn cả N câu đang lọc** để duyệt hoặc gán nhóm năng lực cho toàn bộ kết quả lọc (tối đa 500) mà không phải bấm **Xem thêm** nhiều lần.
-- `huong-dan-trang-quan-tri.md` mục 4.1: thêm checklist sau khi nhập file lên.
+- `huong-dan-trang-quan-tri.md` mục 8: thêm checklist sau khi nhập file lên.
 
 ### 15.2 Chỉnh chữ cho dễ hiểu (16/12/2026)
 
