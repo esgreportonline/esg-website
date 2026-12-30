@@ -1,6 +1,6 @@
 # ESGstudio v2: Tài liệu tổng quan Backend
 
-Tài liệu này thay thế hoàn toàn bản `backend-spec.md` cũ (thời Express + Google Sheet). Nó mô tả bản **production v2**: viết lại backend bằng NestJS, tự host PostgreSQL, bỏ Google Sheet, Apps Script và Vercel. Giai đoạn 1 đến 7 (khung và database, đăng nhập OTP, ngân hàng câu hỏi, báo cáo và tệp, quản trị và CRM, nội dung và dịch, giao diện quản trị; 23–28/11/2026) đã code; các giai đoạn còn lại vẫn là thiết kế, xem trạng thái ở `backend-roadmap.md`.
+Tài liệu này thay thế hoàn toàn bản `backend-spec.md` cũ (thời Express + Google Sheet). Nó mô tả bản **production v2**: viết lại backend bằng NestJS, tự host PostgreSQL, bỏ Google Sheet, Apps Script và Vercel. Mọi giai đoạn 1 đến 10 đã xong; website chạy production trên VPS từ 09/12/2026. Trạng thái chi tiết ở `backend-roadmap.md`.
 
 Bộ tài liệu backend v2 gồm:
 
@@ -24,7 +24,7 @@ Bộ tài liệu backend v2 gồm:
 - Tệp minh chứng chỉ lưu cho người dùng **đã xác thực email**.
 - Bản nháp lưu trên server chỉ khi đã xác thực email; chưa xác thực thì giữ trong trình duyệt, kèm dialog nhắc xác thực để khỏi mất bản nháp.
 - CRM (Data khách hàng, Đăng ký Tư vấn & Kiểm định) nằm hoàn toàn trong trang quản trị, có nút xuất file.
-- AI đánh giá minh chứng **chưa làm**: chỉ lưu tệp, thiết kế để mở rộng dễ (mục 8 và `backend-roadmap.md`).
+- AI kiểm tra minh chứng **đã làm từ 21/12/2026** (xem `ai-kiem-tra-minh-chung.md`); thiết kế gốc ở mục 8.
 - Hạ tầng (VPS, nơi lưu sao lưu ngoài máy, DNS, quyết định Cloudflare) làm sau cùng. Tên miền đã mua ở PA Vietnam.
 
 ## 2. Công nghệ
@@ -122,7 +122,7 @@ Giữ nguyên mô hình dữ liệu dùng chung ở `@esg/shared` để frontend
 
 1. Tệp minh chứng đã lưu theo `question_code` + `report_id`, kèm sha256, mime, kích thước.
 2. Quy tắc minh chứng theo câu hỏi nằm trong ngân hàng câu hỏi (cột `evidence_rule` kiểu `jsonb`, nạp từ tab 18/19 của file kỹ thuật) và được giữ theo mã câu khi nhập file Excel đơn giản, dù chưa được dùng.
-3. Tên bảng dự trữ `evidence_reviews` (chưa tạo): kết quả đánh giá, mô hình, phiên bản prompt, độ tin cậy, trạng thái duyệt của người.
+3. Bảng `evidence_reviews` (đã tạo, migration `0012`): kết quả đánh giá, mô hình, phiên bản prompt, độ tin cậy, trạng thái duyệt của người.
 4. `EvidenceModule` phát sự kiện nội bộ `evidence.uploaded`; hiện không có bên nghe. Sau này một worker đăng ký nghe là đủ.
 
 Chi tiết nằm ở `backend-roadmap.md`, mục "Tính năng làm sau".

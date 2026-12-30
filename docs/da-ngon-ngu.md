@@ -56,7 +56,7 @@ Tài liệu bàn giao cho người phát triển và người quản trị. Ch�
 ## 7. Danh sách kiểm thử thủ công
 
 1. Mở `/`, `/en`, `/fr`, `/zh`: ngôn ngữ đúng, công cụ đổi ngôn ngữ hoạt động, liên kết nội bộ giữ đúng tiền tố, đang có bản nháp chưa lưu thì đổi ngôn ngữ hiện hộp cảnh báo.
-2. Xóa cookie rồi mở với `?lang=` khác nhau và thử `Accept-Language`; trên Vercel thử từ quốc gia khác nhau.
+2. Xóa cookie rồi mở với `?lang=` khác nhau và thử `Accept-Language`; trên máy chủ thật thử từ quốc gia khác nhau.
 3. Điền khảo sát ở từng ngôn ngữ, lưu doanh nghiệp, gửi liên hệ và ý kiến; thông báo lỗi hiện đúng ngôn ngữ; dữ liệu trong trang quản trị luôn là tiếng Việt chuẩn.
 4. Xuất PDF và Word ở từng ngôn ngữ; với tiếng Trung kiểm tra không có ô trống và chữ không đè; xem trước và xuất đều đúng ngôn ngữ.
 5. Xem nguồn trang: canonical, hreflang, `og:locale`, không `noindex` ở ngôn ngữ đã mở; `/sitemap.xml` có đủ 4 ngôn ngữ.
@@ -71,7 +71,7 @@ Tài liệu bàn giao cho người phát triển và người quản trị. Ch�
 - Dịch máy có thể sai thuật ngữ; dùng glossary, overrides và cột sửa tay để sửa.
 - Chữ hiếm ngoài bộ 7.500 chữ của phông Noto Sans SC trong PDF sẽ hiện ô trống.
 - Trang quản trị, email thông báo nội bộ, công cụ AI nhập liệu (`cong-cu-ai`) và `features/survey/lib/report-data.ts` (không còn được dùng) vẫn là tiếng Việt.
-- Gói Vercel miễn phí giới hạn thời gian hàm; nút "Dịch sẵn nội dung" có thể phải bấm lại.
+- Bản dịch nội dung chạy nền theo hạn mức Gemini mỗi ngày (`TRANSLATION_DAILY_LIMIT`); hết hạn mức thì phần còn lại được dịch vào ngày sau.
 
 ## 9. Checklist khi phát triển tính năng mới (bắt buộc đọc)
 
